@@ -25,3 +25,7 @@ Open `index.html` in a browser. To check the maths:
     node --test tests/*.test.js
 
 Topics live in `js/topics.js`, `js/percent.js`, `js/aptitude.js` and `js/finance.js`. The guide is in `js/guide.js`. Each topic has a trick with an example, a target time and a `make()` that returns a question, its answer and its steps.
+
+## Poetry Path
+
+`poetry-path/` is a separate app for learning English words and writing poems. See its [README](poetry-path/README.md).
