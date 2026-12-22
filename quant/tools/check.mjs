@@ -1,0 +1,106 @@
+/* Runs everything in content/ on the same engines the page uses.
+   node tools/check.mjs [name ...] [--write] [--fresh] [-v]
+   --write fills in the ```out blocks with real output. --fresh ignores results remembered from earlier runs. */
+import { fork, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TRACKS, LANGS, parseModule } from '../js/parse.js';
+import { toText } from '../js/run/text.js';
+import { explore } from '../js/run/threads.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url);
+if (process.send) await worker(); else await main();
+
+/* ---- one engine per process ---- */
+async function worker() {
+  const E = await import('./engines.mjs'); const made = {}; const engine = (l) => (made[l] ||= E[l]()); process.on('message', async (t) => {
+    try { process.send({ id: t.id, r: await job(t, engine) }); } catch (e) { process.send({ id: t.id, r: { fail: `the engine failed: ${e.stack || e}`.slice(0, 900) } }); }
+  }); process.send({ ready: true });
+}
+async function job(t, engine) {
+  if (t.do === 'native') return native(t);
+  const r = await engine(t.lang === 'py' ? 'python' : t.lang === 'cpp' ? 'cpp' : 'sql');
+  if (t.do === 'run') { const { out } = await r.run({ lang: t.lang, code: t.code, q: t.q }); return { text: toText(out, t.lang), error: out.some((x) => x.type === 'error') }; }
+  const c = await r.check({ lang: t.lang, code: t.code, q: t.q }); const bad = c.checks.find((x) => !x.ok);
+  return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text || c.error.message : bad ? `${bad.label}: ${bad.why || bad.error || `got ${bad.got}, expected ${bad.want}`}` : c.checks.length ? '' : 'no checks ran', compile: !!c.error, out: toText(c.out || [], t.lang).slice(0, 400) };
+}
+/* Threads do not start inside a browser page, so these run on this machine, C++ twice: once plainly, once under the race detector. */
+function native(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-')); try {
+    if (t.lang === 'py') { fs.writeFileSync(path.join(dir, 'a.py'), `${t.q.given?.py || ''}\n${t.code}`); return { text: execFileSync('python3', ['-I', path.join(dir, 'a.py')], { encoding: 'utf8', timeout: 40000, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd() }; }
+    fs.writeFileSync(path.join(dir, 'a.cpp'), `${t.q.given?.cpp || ''}\n${t.code}`); const o = { encoding: 'utf8', timeout: 100000, stdio: ['ignore', 'pipe', 'pipe'], cwd: dir };
+    execFileSync('g++', ['-std=c++23', '-O2', '-Wall', '-Wextra', 'a.cpp', '-o', 'a', '-pthread'], o); const text = execFileSync('./a', [], o).trimEnd();
+    if (!/races/.test(t.role)) { execFileSync('g++', ['-std=c++23', '-O1', '-g', '-fsanitize=thread', 'a.cpp', '-o', 'b', '-pthread'], o); execFileSync('./b', [], { ...o, env: { ...process.env, TSAN_OPTIONS: 'halt_on_error=1' } }); }
+    return { text };
+  } catch (e) { return { text: '', fail: String(e.stderr || e.message).slice(0, 900) }; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+/* ---- the list of jobs ---- */
+function fences(src) { // every runnable block with the place of its "out" block
+  const L = src.split('\n'), out = []; let i = 0;
+  while (i < L.length) {
+    const m = /^```(\w+)\s+(.*)$/.exec(L[i]); if (!m) { if (/^```\S*/.test(L[i])) { i++; while (i < L.length && L[i].trim() !== '```') i++; } i++; continue; }
+    let j = i + 1; while (L[j].trim() !== '```') j++; const f = { lang: m[1], role: m[2].trim(), code: L.slice(i + 1, j).join('\n'), line: i + 1, end: j }; let k = j + 1; while (k < L.length && !L[k].trim()) k++;
+    if (/^```out/.test(L[k] || '')) { let e = k + 1; while (L[e].trim() !== '```') e++; f.out = { from: k, to: e, text: L.slice(k + 1, e).join('\n') }; }
+    if (/^(run|native|trace)\b/.test(f.role)) out.push(f); i = j + 1;
+  }
+  return out;
+}
+async function main() {
+  const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], ids = new Set(); let questions = 0;
+  const fail = (where, why) => fails.push(`${where}\n    ${String(why).replace(/\n/g, '\n    ')}`);
+  const files = TRACKS.flatMap((t) => { const d = path.join(root, 'content', t.id); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ track: t.id, file: f, at: path.join(d, f) })) : []; }).filter((f) => !names.length || names.some((n) => `${f.track}/${f.file}`.includes(n)));
+  const add = (t) => tasks.push({ id: tasks.length, ...t });
+  for (const f of files) {
+    f.src = fs.readFileSync(f.at, 'utf8'); let mod; try { mod = parseModule(f.src, f.track, f.file); } catch (e) { fail(`${f.track}/${f.file}`, e.message); continue; }
+    if (!mod.questions.length) fail(mod.id, 'no practice questions'); if (!mod.lesson.length) fail(mod.id, 'no lesson');
+    const outs = fences(f.src); let n = 0; const given = {}, setup = {};
+    const compare = (fence, where, varies) => (r) => {
+      if (r.fail) return fail(where, r.fail); if (fence.role.includes('fails') ? !r.error : r.error) return fail(where, fence.role.includes('fails') ? 'meant to fail, but it ran' : r.text);
+      if (varies && fence.out) return; if (!fence.out || fence.out.text !== r.text) { if (flag('--write')) { f.edits ||= []; f.edits.push({ fence, text: r.text }); } else fail(where, `${fence.out ? 'the output shown is not what it prints' : 'no output recorded'} (run with --write)\n${r.text.slice(0, 500)}`); }
+    };
+    for (const b of mod.lesson) {
+      if (b.text) continue; if (b.role === 'given') { given[b.lang] = [given[b.lang], b.code].filter(Boolean).join('\n'); continue; } if (b.role === 'setup') { setup[b.lang] = [setup[b.lang], b.code].filter(Boolean).join('\n'); continue; }
+      if (!/^(run|native)\b/.test(b.role)) continue; const fence = outs[n++], where = `${mod.id}, line ${fence.line}`; if (fence.code !== b.code) { fail(where, 'blocks out of step'); break; }
+      add({ do: b.role.startsWith('native') ? 'native' : 'run', role: b.role, lang: b.lang, code: b.code, q: { tables: mod.tables, given: { ...given }, setup: setup[b.lang] }, then: compare(fence, where, /varies|native/.test(b.role)) });
+    }
+    for (const q of mod.questions) {
+      questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
+      need(q.ask.length, 'no question text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"');
+      const slim = (l) => ({ tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: { [l]: q.code[l] }, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output });
+      const passes = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
+      const fails2 = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
+      const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l];
+      if (q.kind === 'trace') { const fence = outs[n++]; need(q.trace && fence?.role === 'trace', 'no "trace" block'); if (fence) add({ do: 'run', lang: q.lang, code: q.trace, q: { tables: q.tables, given: q.given, setup: q.setup }, then: compare(fence, q.id) }); continue; }
+      if (q.kind === 'interleave') { const r = explore(q.threads || ''); need(r.bad > 0, 'no order of steps breaks it'); need(r.bad < r.total, 'every order breaks it'); continue; }
+      if (q.kind === 'number') { const l = Object.keys(q.code)[0]; need(q.answer !== undefined && Number.isFinite(Number(q.answer)), 'no "answer:" number'); need(l, 'no code that works the answer out'); if (l) add({ do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given }, then: (r) => { const v = Number(/(-?[\d.]+(?:e-?\d+)?)\D*$/i.exec(r.text || '')?.[1]); if (r.fail || r.error || !(Math.abs(v - Number(q.answer)) <= Number(q.tolerance || 0) + 1e-12)) fail(q.id, `answer says ${q.answer}, the code prints ${r.text || r.fail}`); } }); continue; }
+      need(Object.keys(q.code).length, 'no model answer');
+      for (const l of Object.keys(q.code)) {
+        need(graded(l) || q.kind === 'bug', `no ${l} tests`); if (!graded(l)) continue; passes(l, q.code[l], 'The model answer'); (q.alt[l] || []).forEach((a) => passes(l, a, 'The other answer'));
+        if (q.kind === 'code' && (l === 'py' || l === 'cpp')) { need(q.starter[l], `no ${l} starter`); if (q.starter[l]) fails2(l, q.starter[l], 'The starter'); }
+      }
+      if (q.kind === 'bug') { need(q.bugLines?.length, 'no line marked !bug'); if (graded(q.lang)) fails2(q.lang, q.buggy, 'The buggy version'); }
+      if (q.kind === 'order') need(q.code[q.lang].split('\n').filter((x) => x.trim()).length > 2, 'too short to arrange');
+    }
+  }
+  await runAll(tasks, flag('--fresh'), flag('-v'));
+  for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = ['```out', ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
+  for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${fails.length} problems`); process.exit(fails.length ? 1 : 0);
+}
+async function runAll(tasks, fresh, verbose) {
+  const hash = (s) => createHash('sha1').update(s).digest('hex'), stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
+  stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js'); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
+  const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
+  const todo = { py: [], sql: [], cpp: [] };
+  for (const t of tasks) { const { id, then, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
+  const share = { py: 1, sql: 1, cpp: 2 }; if (!todo.cpp.length) { share.py = 2; share.sql = 2; } if (!todo.py.length) share.cpp++; if (!todo.sql.length) share.cpp++;
+  await Promise.all(Object.entries(todo).flatMap(([k, list]) => Array.from({ length: Math.min(share[k], Math.ceil(list.length / 3)) }, () => new Promise((done) => {
+    const w = fork(me, [], { silent: true }); let now = null, timer; const give = () => { now = list.shift(); if (!now) { w.kill(); return done(); } clearTimeout(timer); timer = setTimeout(() => { now.then({ fail: 'took longer than 90 seconds' }); w.kill(); done(); }, 90000).unref(); const { then, ...t } = now; w.send(t); };
+    let noise = ''; w.stderr.on('data', (d) => { noise = (noise + d).slice(-1500); }); w.on('exit', (c) => { if (c && now) { now.then({ fail: `the engine process ended: ${noise}` }); done(); } });
+    w.on('message', (m) => { if (m.ready) return give(); if (verbose) console.log(now.lang, now.do, JSON.stringify(m.r).slice(0, 200)); if (!m.r.fail) next[now.key] = m.r; now.then(m.r); give(); });
+  }))));
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(next));
+}

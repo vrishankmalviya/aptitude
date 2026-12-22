@@ -1,0 +1,173 @@
+/* Runs Python and its checks inside Pyodide. */
+import { rules } from './compare.js';
+
+export const HARNESS = String.raw`
+import ast, asyncio, builtins, io, json, linecache, math, sys, time, tokenize, traceback
+from asyncio import base_events, events, runners
+
+class _Selector:
+    def __init__(self, loop): self.loop = loop
+    def select(self, timeout=None):
+        if timeout is None: raise RuntimeError('Every task is waiting for something that never comes (a deadlock).')
+        if timeout > 0: self.loop._now += timeout
+        return []
+    def close(self): pass
+
+class DeskLoop(base_events.BaseEventLoop):
+    """An event loop on a pretend clock: asyncio.sleep(5) takes no real time, and runs are repeatable."""
+    def __init__(self): super().__init__(); self._now = 0.0; self._selector = _Selector(self)
+    def time(self): return self._now
+    def _process_events(self, event_list): pass
+    def _write_to_self(self): pass
+
+def _run(main, *, debug=None, loop_factory=None):
+    outer = events._get_running_loop(); events._set_running_loop(None)
+    try:
+        with runners.Runner(debug=debug, loop_factory=DeskLoop) as r: return r.run(main)
+    finally: events._set_running_loop(outer)
+asyncio.run = _run
+
+class Verdict:
+    def __init__(self, ok, got, want): self.ok, self.got, self.want = ok, got, want
+def raises(kind, fn, *args):
+    try: r = fn(*args)
+    except kind as e: return Verdict(True, type(e).__name__, kind.__name__)
+    except Exception as e: return Verdict(False, f'{type(e).__name__}: {e}', f'{kind.__name__}')
+    return Verdict(False, f'no error, it returned {show(r)}', f'{kind.__name__}')
+def near(got, want, tol): return Verdict(got is not None and abs(got - want) <= tol, show(got), f'{show(want)} give or take {tol}')
+def within(seconds, fn):
+    t = time.perf_counter(); fn(); d = time.perf_counter() - t
+    return Verdict(d <= seconds, f'{d:.2f} s', f'under {seconds} s')
+
+def same(a, b, tol=1e-6):
+    if a is b: return True
+    pd, np = sys.modules.get('pandas'), sys.modules.get('numpy')
+    if pd is not None:
+        if isinstance(b, pd.DataFrame): return isinstance(a, pd.DataFrame) and list(a.columns) == list(b.columns) and len(a) == len(b) and same(list(a.index), list(b.index)) and all(same(a[c].tolist(), b[c].tolist()) for c in b.columns)
+        if isinstance(b, pd.Series): return isinstance(a, pd.Series) and len(a) == len(b) and same(list(a.index), list(b.index)) and same(a.tolist(), b.tolist())
+        if isinstance(a, (pd.Series, pd.Index)): return same(a.tolist(), b)
+        if (a is pd.NaT or a is pd.NA) or (b is pd.NaT or b is pd.NA): return bool(pd.isna(a)) and bool(pd.isna(b))
+    if np is not None and (isinstance(a, np.ndarray) or isinstance(b, np.ndarray)):
+        try: x, y = np.asarray(a), np.asarray(b)
+        except Exception: return False
+        if x.shape != y.shape: return False
+        if x.dtype.kind in 'fiub' and y.dtype.kind in 'fiub': return bool(np.allclose(x.astype(float), y.astype(float), rtol=tol, atol=1e-9, equal_nan=True))
+        return same(x.tolist(), y.tolist())
+    if isinstance(b, (list, tuple)): return isinstance(a, (list, tuple)) and len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    if isinstance(b, dict): return isinstance(a, dict) and a.keys() == b.keys() and all(same(a[k], b[k]) for k in b)
+    try:
+        if isinstance(a, float) or isinstance(b, float) or (np is not None and (isinstance(a, np.floating) or isinstance(b, np.floating))):
+            x, y = float(a), float(b)
+            return (math.isnan(x) and math.isnan(y)) or x == y or math.isclose(x, y, rel_tol=tol, abs_tol=1e-9)
+    except (TypeError, ValueError): return False
+    try: return bool(a == b)
+    except Exception: return False
+
+def show(v, limit=600):
+    pd, np = sys.modules.get('pandas'), sys.modules.get('numpy')
+    try:
+        if pd is not None and isinstance(v, (pd.DataFrame, pd.Series)): s = v.to_string(max_rows=20)
+        elif np is not None and isinstance(v, np.generic): s = repr(v.item())
+        elif isinstance(v, float): s = repr(round(v, 10))
+        else: s = repr(v)
+    except Exception as e: s = f'<{type(v).__name__}: repr failed with {e}>'
+    return s if len(s) <= limit else s[:limit] + ' …'
+
+def chart(data, title='', kind='line', x=None):
+    """chart({'name': values, ...}) draws a small chart under the code."""
+    pd = sys.modules.get('pandas')
+    if pd is not None and isinstance(data, pd.Series): data = data.to_frame(data.name or 'value')
+    if pd is not None and isinstance(data, pd.DataFrame): x = list(data.index) if x is None else x; data = {str(c): data[c].tolist() for c in data.columns}
+    clean = lambda v: None if v is None or (isinstance(v, float) and not math.isfinite(v)) else float(v)
+    label = lambda v: v.strftime('%Y-%m-%d') if hasattr(v, 'strftime') else v if isinstance(v, (int, float, str)) else str(v)
+    n = max((len(v) for v in data.values()), default=0)
+    _emit(json.dumps({'type': 'chart', 'title': title, 'kind': kind, 'x': [label(v) for v in (x if x is not None else range(n))], 'series': [{'name': k, 'values': [clean(y) for y in v]} for k, v in data.items()]}))
+
+class _Out(io.TextIOBase):
+    def __init__(self, kind): self.kind, self.buf, self.all, self.count, self.keep = kind, '', [], 0, None
+    def writable(self): return True
+    def write(self, s):
+        self.count += len(s)
+        if self.count > 200000: raise RuntimeError('Stopped: more than 200,000 characters printed.')
+        self.all.append(s)
+        if self.keep is not None: self.keep.append(s); return len(s)
+        self.buf += s
+        if '\n' in self.buf: done, self.buf = self.buf.rsplit('\n', 1); _emit(json.dumps({'type': self.kind, 'text': done + '\n'}))
+        return len(s)
+    def flush(self):
+        if self.buf and self.keep is None: _emit(json.dumps({'type': self.kind, 'text': self.buf})); self.buf = ''
+
+MINE = {'your code', 'given code', 'checks'}
+def _problem(e):
+    t = traceback.TracebackException.from_exception(e); frames = [f for f in t.stack if f.filename in MINE]; line = None
+    if isinstance(e, SyntaxError) and e.filename in MINE: line = e.lineno if e.filename == 'your code' else None
+    else:
+        for f in t.stack:
+            if f.filename == 'your code': line = f.lineno
+    t.stack = traceback.StackSummary.from_list(frames[-6:])
+    text = ''.join(t.format(chain=False)); return {'type': 'error', 'message': ''.join(t.format_exception_only()).strip().splitlines()[-1], 'text': text.strip(), 'line': line}
+
+def _exec(src, name, ns, show_last):
+    linecache.cache[name] = (len(src), None, src.splitlines(True), name)
+    tree = ast.parse(src, name); last = tree.body[-1] if tree.body and isinstance(tree.body[-1], ast.Expr) and show_last else None
+    if last is not None: tree.body.pop()
+    exec(compile(tree, name, 'exec'), ns)
+    if last is not None:
+        v = eval(compile(ast.Expression(last.value), name, 'eval'), ns)
+        if v is not None:
+            pd = sys.modules.get('pandas'); print(v.to_string() if pd is not None and isinstance(v, (pd.DataFrame, pd.Series)) else repr(v))
+
+def _comments(src):
+    out = {}
+    try:
+        for t in tokenize.generate_tokens(io.StringIO(src).readline):
+            if t.type == tokenize.COMMENT: out[t.start[0]] = t.string.lstrip('# ').strip()
+    except Exception: pass
+    return out
+
+def _checks(tests, ns, out):
+    linecache.cache['checks'] = (len(tests), None, tests.splitlines(True), 'checks'); notes = _comments(tests); res = []
+    for node in ast.parse(tests, 'checks').body:
+        if not isinstance(node, ast.Expr): exec(compile(ast.Module([node], []), 'checks', 'exec'), ns); continue
+        v, src = node.value, ast.get_source_segment(tests, node); ev = lambda n: eval(compile(ast.Expression(n), 'checks', 'eval'), ns)
+        r = {'label': src, 'note': notes.get(node.end_lineno, '')}; out.keep = []
+        try:
+            if isinstance(v, ast.Compare) and len(v.ops) == 1 and isinstance(v.ops[0], ast.Eq):
+                r['label'] = ast.get_source_segment(tests, v.left); want = ev(v.comparators[0]); got = ev(v.left); r.update(ok=same(got, want), got=show(got), want=show(want))
+            else:
+                got = ev(v)
+                if isinstance(got, Verdict): r.update(ok=bool(got.ok), got=str(got.got), want=str(got.want))
+                else: r.update(ok=bool(got), got=show(got), want='True')
+        except Exception as e:
+            p = _problem(e); r.update(ok=False, error=p['message'], line=p['line'], trace=p['text'])
+        printed = ''.join(out.keep)[:1500]; out.keep = None
+        if printed: r['printed'] = printed
+        res.append(r)
+    return res
+
+def desk_run(given, code, tests, emit):
+    global _emit; _emit = emit; out, err = _Out('text'), _Out('err'); old = sys.stdout, sys.stderr; sys.stdout, sys.stderr = out, err; res = {'checks': []}
+    ns = {'__name__': '__main__', '__builtins__': builtins, 'chart': chart, 'raises': raises, 'near': near, 'within': within, 'output': lambda: ''.join(out.all)}; import random; random.seed(7)
+    if 'numpy' in sys.modules: sys.modules['numpy'].random.seed(7)
+    try:
+        if given: _exec(given, 'given code', ns, False)
+        _exec(code, 'your code', ns, tests is None); out.flush()
+        if tests is not None: res['checks'] = _checks(tests, ns, out)
+    except SystemExit: pass
+    except BaseException as e: res['error'] = _problem(e)
+    finally: out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
+    return json.dumps(res)
+`;
+
+export class PythonRunner {
+  constructor(py) { this.py = py; py.runPython(HARNESS); this.fn = py.globals.get('desk_run'); }
+  async go(given, code, tests, emit) {
+    const all = [given, code, tests].filter(Boolean).join('\n'); try { await this.py.loadPackagesFromImports(all, { messageCallback() {}, errorCallback() {} }); } catch { /* a syntax error is reported by the run */ }
+    return JSON.parse(this.fn(given || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s))));
+  }
+  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
+  async check({ code, q, lang = 'py' }, emit = () => {}) {
+    const out = []; const r = await this.go(q.given?.[lang], code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
+    const broken = rules(q, code); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
+  }
+}
