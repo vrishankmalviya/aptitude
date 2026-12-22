@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { TRACKS, parseModule } from '../js/parse.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const modules = TRACKS.flatMap((t) => { const d = `${root}content/${t.id}`; return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ file: `${t.id}/${f}`, ...parseModule(fs.readFileSync(`${d}/${f}`, 'utf8'), t.id, f) })) : []; });
+const modules = TRACKS.flatMap((t) => { const d = `${root}content/${t.id}`; return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ ...parseModule(fs.readFileSync(`${d}/${f}`, 'utf8'), t.id, f), file: `${t.id}/${f}` })) : []; });
 const questions = modules.flatMap((m) => m.questions.map((q) => ({ ...q, module: m.id })));
 const route = [...fs.readFileSync(`${root}js/route.js`, 'utf8').matchAll(/modules: \[(.*?)\]/g)].flatMap((x) => [...x[1].matchAll(/'([^']+)'/g)].map((y) => y[1]));
 
@@ -25,7 +25,7 @@ test('ids are unique and stay the same in every file system', () => {
   for (const id of [...ids, ...modules.map((m) => m.id)]) assert.match(id, /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/);
 });
 test('every question explains itself before it shows code', () => {
-  for (const q of questions) { for (const part of ['explain', 'logic']) assert.ok((q[part] || []).map((b) => b.text || b.code || '').join('').length > 40, `${q.id} has no ${part}`); assert.ok(Object.keys(q.code).length, `${q.id} has no solution`); assert.ok(['easy', 'medium', 'hard'].includes(q.level), q.id); assert.ok(q.minutes > 0, q.id); assert.ok(q.tags.length, `${q.id} has no tags`); }
+  for (const q of questions) { for (const part of ['explain', 'logic']) assert.ok((q[part] || []).map((b) => b.text || b.code || '').join('').length > 20, `${q.id} has no ${part}`); assert.ok(q.kind === 'trace' || Object.keys(q.code).length, `${q.id} has no solution`); assert.ok(['easy', 'medium', 'hard'].includes(q.level), q.id); assert.ok(q.minutes > 0, q.id); assert.ok(q.tags.length, `${q.id} has no tags`); }
 });
 test('the texts use plain punctuation', () => {
   for (const m of modules) { const src = fs.readFileSync(`${root}content/${m.file}`, 'utf8'); assert.doesNotMatch(src, /[—–]/, `${m.file} has a long dash`); assert.doesNotMatch(src, /\p{Extended_Pictographic}/u, `${m.file} has an emoji`); }

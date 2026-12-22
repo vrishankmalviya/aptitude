@@ -14,7 +14,7 @@ export function learn(host, only) {
 }
 export function logic(host) {
   const ms = content.inTrack('logic'), qs = ms.flatMap((m) => m.questions), next = ms.find((m) => !finished(m));
-  host.replaceChildren(el(`<div class="page"><header class="head"><h1>Logic gym</h1><p>If you understand the code but cannot start it, train here. Every question can be answered in Python or C++.</p></header>
+  host.replaceChildren(el(`<div class="page"><header class="head"><h1>Logic gym</h1><p>If you understand the code but cannot start it, train here. The examples are in Python, and you can write your answers in Python or C++.</p></header>
     <section class="routine"><h2>The routine, every time</h2><ol><li><b>Say it back.</b> What goes in, what comes out, in one sentence.</li><li><b>Do one by hand.</b> Take the smallest example that is not trivial and write down each move.</li><li><b>Name the state.</b> What did you have to remember between moves? Those are your variables.</li><li><b>Write the plan in words.</b> Three to six lines. No code yet.</li><li><b>Break it.</b> Empty input, one item, all equal, negative numbers.</li><li><b>Then type.</b> Check, and compare your plan with ours.</li></ol></section>
     <ol class="mods">${ms.map((m) => line(m, m === next)).join('')}</ol><p class="small">${ms.length} modules and ${qs.length} questions.</p></div>`));
 }

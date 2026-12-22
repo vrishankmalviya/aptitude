@@ -12,7 +12,7 @@ import { toText } from '../js/run/text.js';
 import { explore } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url);
+const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60;
 if (process.send) await worker(); else await main();
 
 /* ---- one engine per process ---- */
@@ -54,7 +54,7 @@ async function main() {
   const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], ids = new Set(); let questions = 0;
   const fail = (where, why) => fails.push(`${where}\n    ${String(why).replace(/\n/g, '\n    ')}`);
   const files = TRACKS.flatMap((t) => { const d = path.join(root, 'content', t.id); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ track: t.id, file: f, at: path.join(d, f) })) : []; }).filter((f) => !names.length || names.some((n) => `${f.track}/${f.file}`.includes(n)));
-  const add = (t) => tasks.push({ id: tasks.length, ...t });
+  const add = (t) => { const task = { id: tasks.length, ...t, then: (r) => { task.answered = true; t.then(r); } }; tasks.push(task); };
   for (const f of files) {
     f.src = fs.readFileSync(f.at, 'utf8'); let mod; try { mod = parseModule(f.src, f.track, f.file); } catch (e) { fail(`${f.track}/${f.file}`, e.message); continue; }
     if (!mod.questions.length) fail(mod.id, 'no practice questions'); if (!mod.lesson.length) fail(mod.id, 'no lesson');
@@ -89,6 +89,7 @@ async function main() {
     }
   }
   await runAll(tasks, flag('--fresh'), flag('-v'));
+  const lost = tasks.filter((t) => !t.answered); if (lost.length) fail('the checker itself', `${lost.length} tasks were never run`);
   for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = ['```out', ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
   for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${fails.length} problems`); process.exit(fails.length ? 1 : 0);
 }
@@ -97,12 +98,16 @@ async function runAll(tasks, fresh, verbose) {
   stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js') + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [] };
-  for (const t of tasks) { const { id, then, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
+  for (const t of tasks) { const { id, then, answered, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
   const share = { py: 1, sql: 1, cpp: 2 }; if (!todo.cpp.length) { share.py = 2; share.sql = 2; } if (!todo.py.length) share.cpp++; if (!todo.sql.length) share.cpp++;
-  await Promise.all(Object.entries(todo).flatMap(([k, list]) => Array.from({ length: Math.min(share[k], Math.ceil(list.length / 3)) }, () => new Promise((done) => {
-    const w = fork(me, [], { silent: true }); let now = null, timer; const give = () => { now = list.shift(); if (!now) { w.kill(); return done(); } clearTimeout(timer); timer = setTimeout(() => { now.then({ fail: 'took longer than 90 seconds' }); w.kill(); done(); }, 90000).unref(); const { then, ...t } = now; w.send(t); };
-    let noise = ''; w.stderr.on('data', (d) => { noise = (noise + d).slice(-1500); }); w.on('exit', (c) => { if (c && now) { now.then({ fail: `the engine process ended: ${noise}` }); done(); } });
+  /* One lane works through the list with one process. If that hangs or dies, the task fails and a new process takes the rest. */
+  const lane = (list) => new Promise((done) => {
+    const w = fork(me, [], { silent: true }); let now = null, timer, noise = '', over = false;
+    const end = (why) => { if (over) return; over = true; clearTimeout(timer); if (why) (now || list.shift())?.then({ fail: why }); w.kill('SIGKILL'); done(); };
+    const give = () => { now = list.shift(); if (!now) return end(); clearTimeout(timer); timer = setTimeout(() => end(`took longer than ${LIMIT} seconds`), LIMIT * 1000); const { then, ...t } = now; w.send(t); };
+    w.stderr.on('data', (d) => { noise = (noise + d).slice(-1500); }); w.on('exit', () => end(`the engine process ended: ${noise}`));
     w.on('message', (m) => { if (m.ready) return give(); if (verbose) console.log(now.lang, now.do, JSON.stringify(m.r).slice(0, 200)); if (!m.r.fail) next[now.key] = m.r; now.then(m.r); give(); });
-  }))));
+  });
+  await Promise.all(Object.entries(todo).flatMap(([k, list]) => Array.from({ length: Math.min(share[k], Math.ceil(list.length / 3)) }, async () => { while (list.length) await lane(list); })));
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(next));
 }
