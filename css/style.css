@@ -1,0 +1,138 @@
+:root{
+  color-scheme:light dark;
+  --sun:light-dark(#ffc629,#3b2210);
+  --page:light-dark(#fff,#1d120b);
+  --ink:light-dark(#2b150c,#fff1d6);
+  --soft:light-dark(#6d5548,#cdb59f);
+  --line:light-dark(#e9ddd2,#4a3223);
+  --wood:light-dark(#7a2f1a,#8f4326);
+  --well:light-dark(#fff3cf,#24140a);
+  --key:light-dark(#fff,#4d2f1a);
+  --go:light-dark(#2b150c,#ffc629);
+  --go-ink:light-dark(#fff,#2b150c);
+  --right:light-dark(#0b6b3a,#7fdca6);
+  --wrong:light-dark(#b3200f,#ff9d8c);
+  --l1:#d93a2b;--l2:#1762c4;--l3:#0c7a55;--l4:#a3337f;--l5:#3f3a8c;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);color:var(--ink);font:500 17px/1.5 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#app:focus{outline:0}
+.small{font-size:15px;color:var(--soft)}
+.band{padding-inline:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.wrap{max-width:1120px;margin-inline:auto}
+
+.go,.alt{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:6px 26px;border-radius:26px;border:0;font-weight:700;font-size:18px;text-align:center;line-height:1.2}
+.go{background:var(--go);color:var(--go-ink)}
+.alt{background:none;box-shadow:inset 0 0 0 2px currentColor}
+
+/* Home: every topic is a bead, and beads you pass slide to the left. */
+.hero{background:var(--sun);padding-block:clamp(24px,5vw,64px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;font-weight:800;text-wrap:balance}
+.lead{margin:14px 0 22px;font-size:18px;max-width:34ch}
+.abacus{background:var(--wood);border-radius:18px;padding:14px;box-shadow:0 10px 0 rgb(43 21 12/.22)}
+.rods{background:var(--well);border-radius:8px;padding:10px 0;display:grid;gap:10px}
+.rod{display:flex;gap:2px;padding-inline:4px;background:linear-gradient(var(--wood),var(--wood)) center/100% 5px no-repeat}
+.bead{flex:0 1 58px;height:58px;border-radius:24px;display:grid;place-items:center;color:#fff;background:linear-gradient(rgb(255 255 255/.24) 0 22%,transparent 22% 78%,rgb(0 0 0/.2) 78%) var(--c);font-weight:700;font-size:15px;line-height:1;white-space:nowrap}
+.bead:hover{filter:brightness(1.12)}
+.slack{flex:1 0 24px}
+.hero .small{margin-top:20px;color:var(--ink)}
+
+.level{padding-block:clamp(28px,4vw,48px);border-bottom:1px solid var(--line)}
+.level .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:20px 40px}
+.level h2{font-size:30px;line-height:1.1;font-weight:800}
+.level .alt{margin-top:16px}
+.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-content:start}
+.topics a{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;line-height:1.25;font-weight:600}
+.topics a:hover b{text-decoration:underline;text-underline-offset:4px}
+.topics i{flex:none;width:12px;height:28px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--c)}
+.topics .done i{background:var(--c)}
+.topics b{flex:1;font-weight:600}
+.topics span{flex:none;font-size:15px;color:var(--soft)}
+footer{padding-block:28px 48px}
+.link{background:none;border:0;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+
+/* Practice */
+.play{min-height:100dvh;display:flex;flex-direction:column;background:var(--sun);padding-block:10px max(16px,env(safe-area-inset-bottom))}
+.play .wrap{width:100%;max-width:640px;flex:1;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.icon{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:none;display:grid;place-items:center}
+.icon svg{width:26px;height:26px}
+.top h1{flex:1;font-size:18px;line-height:1.2;font-weight:700}
+.i{box-shadow:inset 0 0 0 2.5px currentColor;font-weight:800;font-size:24px;line-height:1}
+.count{display:flex;gap:4px;margin:8px 0 4px}
+.count i{flex:1;height:10px;border-radius:5px;box-shadow:inset 0 0 0 2px var(--ink)}
+.count .hit{background:var(--ink)}
+.count .late{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+.count .now{box-shadow:inset 0 0 0 5px var(--ink)}
+.meta{display:flex;justify-content:space-between;font-size:16px;font-variant-numeric:tabular-nums}
+.ask{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-block:14px}
+.q{font-size:clamp(44px,13vw,76px);font-weight:800;line-height:1.1;overflow-wrap:break-word;text-wrap:balance}
+.q.mid{font-size:clamp(32px,8.6vw,52px)}
+.q.long{font-size:clamp(24px,6vw,34px);line-height:1.25;font-weight:700}
+#answer{width:min(100%,340px);margin:14px auto 0;display:block;height:68px;border:0;border-bottom:5px solid var(--ink);border-radius:0;background:none;text-align:center;font-size:40px;font-weight:700;padding:0}
+#answer:focus{outline:0;background:rgb(255 255 255/.22)}
+.said{min-height:32px;margin-top:10px;font-size:19px;font-weight:700}
+.said span{display:inline-block;padding:2px 16px;border-radius:18px;background:var(--page)}
+.said .y{color:var(--right)}.said .n{color:var(--wrong)}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad button{min-height:54px;border:0;border-radius:18px;background:var(--key);font-size:25px;font-weight:700;box-shadow:0 3px 0 rgb(43 21 12/.25);user-select:none;-webkit-user-select:none}
+.pad button:active{transform:translateY(3px);box-shadow:none}
+.pad .go{grid-row:span 2;background:var(--go);font-size:18px;padding:0}
+.desk{display:none}
+@media(pointer:fine){.pad{display:none}.desk{display:flex;align-self:center;margin-bottom:22vh}}
+
+.how{background:var(--page);border-radius:22px;padding:22px clamp(18px,5vw,30px);margin-block:14px;text-align:left}
+.how h2{font-size:20px;font-weight:700;line-height:1.3}
+.how .ans{font-size:40px;font-weight:800;line-height:1.15;margin-bottom:14px}
+.how li,.trick li{padding:8px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.35}
+.how .no{color:var(--wrong);font-weight:700;margin-bottom:6px}
+.how .go{width:100%;margin-top:14px}
+.how .rule{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--soft);font-size:16px;line-height:1.4}
+
+.trick{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;overflow:auto;background:rgb(30 14 6/.62);cursor:pointer}
+.trick:focus{outline:0}
+.trick-card{width:min(100%,460px);background:var(--page);border-radius:24px;padding:24px}
+.trick h2{font-size:26px;line-height:1.1;font-weight:800;margin-bottom:8px}
+.trick-eg{margin:16px 0 12px}
+#trick-q{font-size:26px;font-weight:700;line-height:1.2;margin-bottom:8px}
+
+/* Score sheet */
+.score{background:var(--sun);padding-block:clamp(24px,5vw,56px)}
+.score .wrap,.sheet .wrap{max-width:720px}
+.score .big{font-size:clamp(76px,20vw,128px);font-weight:800;line-height:1}
+.score .big small{font-size:.32em;font-weight:700}
+.score h1{font-size:clamp(28px,6vw,38px)}
+.score p{margin-top:8px;font-size:18px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.sheet{padding-block:24px 56px}
+.sheet h2{font-size:24px;font-weight:800;margin-bottom:6px}
+.sheet li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:11px 0;border-top:1px solid var(--line);line-height:1.3}
+.sheet li b+b{text-align:right}
+.sheet li b{font-weight:700;overflow-wrap:break-word}
+.sheet li span{font-size:15px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.sheet .miss span:last-child{color:var(--wrong);font-weight:600}
+
+@media(max-width:820px){
+  .hero .wrap,.level .wrap{grid-template-columns:minmax(0,1fr)}
+  .topics{gap:0 24px}
+}
+@media(max-width:560px){
+  .topics{grid-template-columns:minmax(0,1fr)}
+  .abacus{padding:9px}
+  .bead{height:46px;font-size:13px;border-radius:18px;letter-spacing:-.03em}
+  .slack{flex-basis:14px}
+}
+@media(max-height:620px){.pad button{min-height:46px}.q{font-size:44px}#answer{height:54px;font-size:32px;margin-top:4px}}
+@media(prefers-reduced-motion:no-preference){
+  .shake{animation:shake .28s}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+}
