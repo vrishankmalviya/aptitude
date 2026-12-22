@@ -166,7 +166,7 @@
       } },
 
     /* ---------- Level 4 ---------- */
-    { id: 'pct', level: 4, bead: '%', name: 'Percentages in fives and tens', secs: 9,
+    { id: 'pct', level: 5, bead: '%', name: 'Percentages in fives and tens', secs: 9,
       trick: ['Find 10% by dividing by 10. Every other percentage is built from 10% and 5%.', '35% of 240', ['10% is 24', '30% is 72', '5% is 12', '72 + 12 = 84']],
       make() {
         const p = until(() => ri(3, 18) * 5, (x) => x !== 50), n = until(() => ri(4, 45) * 20, (x) => x !== 100);
@@ -175,7 +175,7 @@
         if (p % 10) steps.push(`5% is half of ${ten} = ${ten / 2}`, `${t * ten} + ${ten / 2} = ${a}`);
         return Q(`${p}% of ${n}`, a, steps);
       } },
-    { id: 'pctf', level: 4, bead: '⅛%', name: 'Percentages that are fractions', secs: 9,
+    { id: 'pctf', level: 5, bead: '⅛%', name: 'Percentages that are fractions', secs: 9,
       trick: ['Learn these pairs: 12.5% is 1/8, 25% is 1/4, 37.5% is 3/8, 62.5% is 5/8, 75% is 3/4, 87.5% is 7/8, 33⅓% is 1/3, 66⅔% is 2/3.', '37.5% of 160', ['37.5% is 3/8', '160 ÷ 8 = 20', '20 × 3 = 60']],
       make() {
         const [p, a, b] = pick([['12.5', 1, 8], ['25', 1, 4], ['37.5', 3, 8], ['62.5', 5, 8], ['75', 3, 4], ['87.5', 7, 8], ['33⅓', 1, 3], ['66⅔', 2, 3]]);
@@ -183,7 +183,7 @@
         if (a > 1) steps.push(`${k} × ${a} = ${k * a}`);
         return Q(`${p}% of ${n}`, k * a, steps);
       } },
-    { id: 'swap', level: 4, bead: '⇄%', name: 'Awkward percentages', secs: 7,
+    { id: 'swap', level: 5, bead: '⇄%', name: 'Awkward percentages', secs: 7,
       trick: ['A% of B is the same as B% of A. Swap them when it makes the sum easier.', '16% of 25', ['Swap to 25% of 16', 'A quarter of 16 = 4']],
       make() {
         const n = pick([25, 50, 75]), p = until(() => ri(3, 24) * 4, (x) => x % 10 && x !== n), a = p * n / 100;
@@ -221,7 +221,7 @@
         const x = a / 10, y = hund ? b / 100 : b / 10, pl = hund ? 3 : 2;
         return Q(`${x} × ${y}`, a * b / 10 ** pl, [`Without the points: ${a} × ${b} = ${a * b}`, `There are ${pl} decimal places in total`, `Put them back: ${f(a * b / 10 ** pl)}`]);
       } },
-    { id: 'succ', level: 4, bead: '%%', name: 'Two rises in a row', secs: 10,
+    { id: 'succ', level: 6, bead: '%%', name: 'Two rises in a row', secs: 10,
       trick: ['Add the two percentages, then add their product divided by 100.', '20% rise, then 10% rise', ['20 + 10 = 30', '20 × 10 ÷ 100 = 2', 'Total rise is 32%']],
       make() {
         const a = ri(1, 10) * 5, b = until(() => ri(1, 8) * 5, (x) => x !== a), c = a * b / 100;
@@ -229,7 +229,7 @@
       } },
 
     /* ---------- Level 5 ---------- */
-    { id: 'sqrt', level: 5, bead: '√', name: 'Square roots', secs: 10,
+    { id: 'sqrt', level: 4, bead: '√', name: 'Square roots', secs: 10,
       trick: ['The last digit gives two choices for the units. The number without its last two digits gives the tens. To choose, multiply the tens digit by the next number up. If the front part is smaller than that, take the smaller unit. If not, take the larger.', '√2304', ['Ends in 4, so the units are 2 or 8', '23 is between 4² and 5², so the tens are 4', '4 × 5 = 20 and 23 is bigger, so take the larger unit: 48']],
       make() {
         const n = until(() => ri(21, 99), (x) => x % 10), N = n * n, t = Math.floor(n / 10), u = n % 10, h = Math.floor(N / 100);
@@ -243,26 +243,26 @@
         }
         return Q(`√${N}`, n, steps);
       } },
-    { id: 'cbrt', level: 5, bead: '∛', name: 'Cube roots', secs: 10,
+    { id: 'cbrt', level: 4, bead: '∛', name: 'Cube roots', secs: 10,
       trick: ['The last digit fixes the units: 2 and 8 swap, 3 and 7 swap, the rest stay the same. The part before the last three digits gives the tens.', '∛17576', ['Ends in 6, so the units digit is 6', '17 is between 2³ = 8 and 3³ = 27, so the tens digit is 2', '26']],
       make() {
         const n = until(() => ri(12, 99), (x) => x % 10), N = n ** 3, t = Math.floor(n / 10), u = n % 10, h = Math.floor(N / 1000);
         return Q(`∛${N}`, n, [`It ends in ${N % 10}, and ${u}³ = ${u ** 3} ends in ${N % 10}, so the units digit is ${u}`, `Drop the last three digits to get ${h}. ${t}³ = ${t ** 3} is the largest cube that fits, so the tens digit is ${t}`, `The cube root is ${n}`]);
       } },
-    { id: 'cube', level: 5, bead: 'n³', name: 'Cube numbers up to 29', secs: 20,
+    { id: 'cube', level: 4, bead: 'n³', name: 'Cube numbers up to 29', secs: 20,
       trick: ['Split into tens (a) and units (b). Add a³, 3a²b, 3ab² and b³.', '12³', ['10³ = 1,000', '3 × 100 × 2 = 600', '3 × 10 × 4 = 120', '2³ = 8', 'Total 1,728']],
       make() {
         const n = until(() => ri(11, 29), (x) => x % 10), b = n % 10, a = n - b, p = [a ** 3, 3 * a * a * b, 3 * a * b * b, b ** 3];
         return Q(`${n}³`, n ** 3, [`Split ${n} into ${a} and ${b}`, `${a}³ = ${f(p[0])}`, `3 × ${a}² × ${b} = ${f(p[1])}`, `3 × ${a} × ${b}² = ${f(p[2])}`, `${b}³ = ${p[3]}`, `${p.map(f).join(' + ')} = ${f(n ** 3)}`]);
       } },
-    { id: 'order', level: 5, bead: '( )', name: 'Mixed operations', secs: 14,
+    { id: 'order', level: 4, bead: '( )', name: 'Mixed operations', secs: 14,
       trick: ['Do brackets first, then × and ÷, then + and −. Finish each block before you join them.', '18 + 6 × 7 − 40 ÷ 5', ['6 × 7 = 42', '40 ÷ 5 = 8', '18 + 42 − 8 = 52']],
       make() {
         const a = ri(12, 60), b = ri(4, 15), c = ri(3, 9), e = ri(3, 9), k = ri(3, 12), d = e * k;
         if (ri(0, 1)) return Q(`${a} + ${b} × ${c} − ${d} ÷ ${e}`, a + b * c - k, [`${b} × ${c} = ${b * c}`, `${d} ÷ ${e} = ${k}`, `${a} + ${b * c} − ${k} = ${a + b * c - k}`]);
         return Q(`(${a} + ${b}) × ${c} − ${d} ÷ ${e}`, (a + b) * c - k, [`Brackets: ${a} + ${b} = ${a + b}`, `${a + b} × ${c} = ${(a + b) * c}`, `${d} ÷ ${e} = ${k}`, `${(a + b) * c} − ${k} = ${(a + b) * c - k}`]);
       } },
-    { id: 'avg', level: 5, bead: 'avg', name: 'Averages', secs: 14,
+    { id: 'avg', level: 12, bead: 'avg', name: 'Averages', secs: 14,
       trick: ['Pick a round number close to them all. Average only the differences, then add that back.', '48, 53, 51, 56', ['Use 50. Differences are −2, 3, 1 and 6', 'They add to 8, and 8 ÷ 4 = 2', '50 + 2 = 52']],
       make() {
         const base = ri(3, 19) * 10;
@@ -270,13 +270,13 @@
         const s = d.reduce((x, y) => x + y), sg = (x) => String(x).replace('-', '−'), a = base + s / 5;
         return Q(`Average of ${d.map((x) => base + x).join(', ')}`, a, [`Use ${base}. The differences are ${d.map(sg).join(', ')}`, `They add to ${sg(s)}, and ${sg(s)} ÷ 5 = ${sg(s / 5)}`, `${base} ${s < 0 ? '−' : '+'} ${Math.abs(s / 5)} = ${a}`]);
       } },
-    { id: 'ci', level: 5, bead: 'CI', name: 'Compound interest for two years', secs: 18,
+    { id: 'ci', level: 13, bead: 'CI', name: 'Compound interest for two years', secs: 18,
       trick: ['Find one year of interest and double it. Then add the interest earned on the first year’s interest.', '2,000 at 10%', ['One year: 200', 'Two years: 400', '10% of 200 = 20', '400 + 20 = 420']],
       make() {
         const r = pick([5, 10, 20]), P = ri(2, 20) * 400, i = P * r / 100, x = i * r / 100;
         return Q(`Compound interest on ${f(P)} at ${r}% a year for 2 years`, 2 * i + x, [`One year of interest: ${r}% of ${f(P)} = ${f(i)}`, `Two years: ${f(i)} × 2 = ${f(2 * i)}`, `Interest on the first year’s interest: ${r}% of ${f(i)} = ${f(x)}`, `${f(2 * i)} + ${f(x)} = ${f(2 * i + x)}`]);
       } },
-    { id: 'speed', level: 5, bead: 'km/h', name: 'Convert speeds', secs: 9,
+    { id: 'speed', level: 15, bead: 'km/h', name: 'Convert speeds', secs: 9,
       trick: ['km/h to m/s: divide by 18, then multiply by 5. For m/s to km/h: divide by 5, then multiply by 18.', '54 km/h in m/s', ['54 ÷ 18 = 3', '3 × 5 = 15 m/s']],
       make() {
         const k = ri(2, 12), kmh = 18 * k, ms = 5 * k;
@@ -286,13 +286,55 @@
       } },
   ];
 
-  const levels = [
-    { n: 1, name: 'Basics', about: 'Adding, subtracting, tables' },
-    { n: 2, name: 'Shortcuts', about: 'Special numbers and round numbers' },
-    { n: 3, name: 'Big multiplication', about: 'Two-digit products and squares' },
-    { n: 4, name: 'Parts of a number', about: 'Percentages, fractions, decimals' },
-    { n: 5, name: 'Advanced', about: 'Roots, cubes, averages, interest' },
+  /* Three tracks, meant to be taken in this order. */
+  const tracks = [
+    { id: 'calc', name: 'Calculate', path: '#/' },
+    { id: 'aptitude', name: 'Aptitude', path: '#/aptitude' },
+    { id: 'finance', name: 'Finance', path: '#/finance' },
   ];
+  const level = (track, n, name, about) => ({ track, n, name, about });
+  const levels = [
+    level('calc', 1, 'Basics', 'Adding, subtracting, tables'),
+    level('calc', 2, 'Shortcuts', 'Special numbers and round numbers'),
+    level('calc', 3, 'Big multiplication', 'Two-digit products and squares'),
+    level('calc', 4, 'Fractions, powers and roots', 'Decimals, cubes, order of operations'),
+    level('calc', 5, 'Finding percentages', 'Any percentage of any number'),
+    level('calc', 6, 'Percentage changes', 'Rises, falls and working backwards'),
+    level('aptitude', 11, 'Number system', 'HCF, LCM, remainders, factors'),
+    level('aptitude', 12, 'Ratio and average', 'Sharing, mixtures, partnership'),
+    level('aptitude', 13, 'Profit, loss and interest', 'Discounts, mark-ups, SI and CI'),
+    level('aptitude', 14, 'Time and work', 'Working together, men and days, pipes'),
+    level('aptitude', 15, 'Speed and distance', 'Trains, boats, average speed'),
+    level('aptitude', 16, 'Algebra', 'Equations, powers, progressions, ages'),
+    level('aptitude', 17, 'Counting and chance', 'Arrangements, selections, probability'),
+    level('aptitude', 18, 'Shapes', 'Area, volume, angles, right triangles'),
+    level('aptitude', 19, 'Number reasoning', 'Series, clocks, codes, data tables'),
+    level('finance', 21, 'Profit lines', 'Gross margin, EBITDA, EPS, break-even'),
+    level('finance', 22, 'Returns and safety', 'ROE, ROCE, debt and cover'),
+    level('finance', 23, 'Valuation', 'P/E, enterprise value, discounting'),
+  ];
+
+  /* Other files add their topics to a level with this, one row per topic.
+     A row that is only an id moves a topic that already exists to that place. */
+  function add(n, rows) {
+    for (const row of rows) {
+      if (typeof row === 'string') { topics.push(...topics.splice(topics.findIndex((t) => t.id === row), 1)); continue; }
+      const [id, bead, name, secs, how, egQ, egSteps, make] = row;
+      topics.push({ id, level: n, bead, name, secs, trick: [how, egQ, egSteps], make });
+    }
+    topics.sort((a, b) => a.level - b.level);
+  }
+
+  /* One times table as a topic, for the Tables tab. */
+  function tableTopic(n) {
+    const how = n > 10 ? `Split ${n} into 10 and ${n - 10}. Multiply each part and add.` : 'Split the other number into 5 and the rest. Multiply each part and add.';
+    const split = (b) => (n > 10
+      ? [`10 × ${b} = ${10 * b}`, `${n - 10} × ${b} = ${(n - 10) * b}`, `${10 * b} + ${(n - 10) * b} = ${n * b}`]
+      : b > 5 ? [`${n} × 5 = ${n * 5}`, `${n} × ${b - 5} = ${n * (b - 5)}`, `${n * 5} + ${n * (b - 5)} = ${n * b}`]
+        : [`Count up in ${n}s, ${b} times: ${Array.from({ length: b }, (_, k) => n * (k + 1)).join(', ')}`]);
+    return { id: `table-${n}`, table: n, name: `Table of ${n}`, secs: n > 10 ? 5 : 3, trick: [how, `${n} × 7`, split(7)],
+      make() { const b = ri(2, 20); return Q(`${n} × ${b}`, n * b, split(b)); } };
+  }
 
   /* A round of different questions drawn from the given topics. */
   function makeRound(list, count) {
@@ -300,8 +342,9 @@
     const order = list.map((t) => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     for (let tries = 0; out.length < count; tries++) {
       const t = order[out.length % order.length], q = t.make();
-      if (seen.has(q.q) && tries < 500) continue;
-      seen.add(q.q);
+      const key = q.q + JSON.stringify(q.table || '');
+      if (seen.has(key) && tries < 500) continue;
+      seen.add(key);
       out.push({ ...q, topic: t });
     }
     return out;
@@ -318,7 +361,7 @@
   const isRight = (value, q) => Math.abs(value - q.a) < 1e-9;
   const answerText = (q) => q.text || f(q.a);
 
-  const api = { topics, levels, makeRound, readAnswer, isRight, answerText };
+  const api = { topics, levels, tracks, add, tableTopic, tools: { ri, pick, until, gcd, Q, f }, makeRound, readAnswer, isRight, answerText };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Bank = api;
 })(this);
