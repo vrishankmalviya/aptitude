@@ -40,7 +40,7 @@ function question(src, mod) {
     if (role === 'starter' || role === 'tests' || role === 'given' || role === 'alt') { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }
     if (role === 'buggy') { const lines = b.code.split('\n'); q.bugLines = lines.flatMap((x, i) => (/\s*(#|--|\/\/)!bug\s*$/.test(x) ? [i + 1] : [])); q.buggy = lines.map((x) => x.replace(/\s*(#|--|\/\/)!bug\s*$/, '')).join('\n'); q.lang = l; return true; }
     if (role === 'trace') { q.trace = b.code; q.lang = l; return true; }
-    if (role === 'setup' || role === 'verify' || role === 'extra' || role === 'threads' || role === 'out') { q[role] = b.code; return true; }
+    if (role === 'setup' || role === 'verify' || role === 'extra' || role === 'threads' || role === 'out') { q[role] = role === 'verify' && q.verify ? `${q.verify}\n${b.code}` : b.code; return true; }
     if (where === 'code' && LANGS[b.lang] && !b.role) { q.code[l] = b.code; return true; }
     if (b.role && !ROLES.has(b.role) && b.role !== 'run') throw new Error(`${q.id}: unknown block "${b.lang} ${b.role}"`);
     return false;

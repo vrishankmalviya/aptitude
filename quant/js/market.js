@@ -10,7 +10,7 @@ export const TABLES = {
   fills: { about: 'One row per execution. An order can fill in several pieces, or not at all', cols: { fill_id: INT, order_id: INT, qty: INT, price: PX, fee: [T('numeric(8,2)', 'DECIMAL(8,2)')], filled_at: TS }, pk: ['fill_id'], fk: { order_id: 'orders' } },
   quotes: { about: 'Best bid and ask, one row each time either changes', cols: { symbol: TEXT(10), quoted_at: TS, bid: PX, ask: PX }, pk: ['symbol', 'quoted_at'] },
   ticks: { about: 'Every trade printed on the exchange', cols: { tick_id: INT, symbol: TEXT(10), traded_at: TS, price: PX, qty: INT }, pk: ['tick_id'] },
-  prices: { about: 'Daily bars. Some days are missing', cols: { symbol: TEXT(10), trade_date: DATE, open_px: PX, high_px: PX, low_px: PX, close_px: PX, volume: [INT] }, pk: ['symbol', 'trade_date'] },
+  prices: { about: 'Daily bars, already adjusted for share splits. Some days are missing', cols: { symbol: TEXT(10), trade_date: DATE, open_px: PX, high_px: PX, low_px: PX, close_px: PX, volume: [INT] }, pk: ['symbol', 'trade_date'] },
   fundamentals: { about: 'Earnings per share. reported_on is the day the number became public, and a period can be restated', cols: { symbol: TEXT(10), period_end: DATE, reported_on: DATE, eps: T('numeric(8,2)', 'DECIMAL(8,2)') }, pk: ['symbol', 'period_end', 'reported_on'] },
   index_members: { about: 'When each symbol was in the index. removed_on is NULL while it still is', cols: { symbol: TEXT(10), added_on: DATE, removed_on: [DATE] }, pk: ['symbol', 'added_on'] },
   splits: { about: 'Share splits. ratio 4 means each share became four on ex_date', cols: { symbol: TEXT(10), ex_date: DATE, ratio: INT }, pk: ['symbol', 'ex_date'] },

@@ -218,13 +218,13 @@ ORDER BY order_id;
 ```
 `limit_price = NULL` runs without an error and returns nothing. That silence is what makes it dangerous.
 
-## Everything placed on one day
+## Orders of the first week
 medium | 7 | dates, ranges
 
-Return `order_id` and `placed_at` for every order placed in the first seven days of the earliest month in the table. For this data that is from 1 January up to and including 7 January 2026, or from 1 March up to and including 7 March 2026. Accept both ranges in one query, oldest first.
+Return `order_id` and `placed_at` for every order placed from 1 to 7 January 2026 or from 1 to 7 March 2026, oldest first. The whole 7th counts in both months.
 
 ### Question
-`placed_at` holds a date and a time. An order at 15:00 on the 7th belongs in the answer, and one at 00:00 on the 8th does not. The hidden data uses March, so your filter has to allow either week.
+`placed_at` holds a date and a time. An order at 15:00 on the 7th belongs in the answer, and one at 00:00 on the 8th does not.
 
 ### Logic
 1. Write each week as a half-open range: `>=` the first day and `<` the day after the last.
@@ -245,12 +245,12 @@ ORDER BY placed_at, order_id;
 medium | 8 | AND, OR, debugging
 kind: bug
 
-The desk asked for AAPL and GLD orders that are still open or were cut short, meaning the status is `NEW`, `PARTIAL` or `CANCELLED`. The report also shows filled orders. Click the line that causes it, then fix the query.
+The desk asked for NVDA and MSFT orders that are still open or were cut short, meaning the status is `NEW`, `PARTIAL` or `CANCELLED`. The report also shows filled orders. Click the line that causes it, then fix the query.
 
 ```sql buggy
 SELECT order_id, symbol, status
 FROM orders
-WHERE symbol = 'AAPL' OR symbol = 'GLD'  --!bug
+WHERE symbol = 'NVDA' OR symbol = 'MSFT'  --!bug
   AND status IN ('NEW', 'PARTIAL', 'CANCELLED')
 ORDER BY order_id;
 ```
@@ -259,13 +259,13 @@ ORDER BY order_id;
 Read the filter the way the database does, not the way it is laid out. Which rows pass?
 
 ### Logic
-`AND` is applied before `OR`. The database reads: symbol is AAPL, **or** (symbol is GLD **and** the status is open). Every AAPL order passes, filled or not. Brackets around the two symbols fix it, and `IN` avoids the problem altogether.
+`AND` is applied before `OR`. The database reads: symbol is NVDA, **or** (symbol is MSFT **and** the status is open). Every NVDA order passes, filled or not. Brackets around the two symbols fix it, and `IN` avoids the problem altogether.
 
 ### Code
 ```sql
 SELECT order_id, symbol, status
 FROM orders
-WHERE symbol IN ('AAPL', 'GLD')
+WHERE symbol IN ('NVDA', 'MSFT')
   AND status IN ('NEW', 'PARTIAL', 'CANCELLED')
 ORDER BY order_id;
 ```

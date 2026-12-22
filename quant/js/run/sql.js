@@ -33,15 +33,16 @@ export class SqlRunner {
   must(out) { const e = out.find((x) => x.type === 'error'); if (e) throw new Error(`Could not set up the tables: ${e.message}`); }
   async script(lang, code, seconds) {
     if (lang === 'tsql') return this.engine.run(code, { seconds });
-    const out = []; let open = false;
+    const out = []; let open = false, failed = false;
     for (const s of statements(code)) {
       try {
         const r = await this.db.query(s.sql, [], { rowMode: 'array', parsers: PARSERS }), word = /^\s*(\w+)/.exec(s.sql.replace(/^(\s*(--.*\n|\/\*[\s\S]*?\*\/))+/, ''))?.[1].toUpperCase() || '';
-        if (/^(BEGIN|START)$/.test(word)) open = true; if (/^(COMMIT|END|ABORT)$/.test(word) || (word === 'ROLLBACK' && !/\bTO\b/i.test(s.sql))) open = false;
+        const undone = failed && /^(COMMIT|END)$/.test(word); // Postgres answers ROLLBACK to a COMMIT after an error
+        if (/^(BEGIN|START)$/.test(word)) open = true; if (/^(COMMIT|END|ABORT)$/.test(word) || (word === 'ROLLBACK' && !/\bTO\b/i.test(s.sql))) open = failed = false; else if (word === 'ROLLBACK') failed = false;
         if (r.fields.length) out.push({ type: 'rows', columns: r.fields.map((f) => f.name), rows: r.rows.map((x) => x.map((v) => (v instanceof Uint8Array ? `\\x${[...v].map((b) => b.toString(16).padStart(2, '0')).join('')}` : v))) });
-        else out.push({ type: 'count', text: /^(INSERT|UPDATE|DELETE|MERGE)$/.test(word) ? `${word} ${r.affectedRows ?? 0}` : word === 'WITH' ? `${r.affectedRows ?? 0} rows changed` : s.sql.split(/\s+/).slice(0, 2).join(' ').toUpperCase() });
+        else out.push({ type: 'count', text: undone ? 'ROLLBACK' : /^(INSERT|UPDATE|DELETE|MERGE)$/.test(word) ? `${word} ${r.affectedRows ?? 0}` : word === 'WITH' ? `${r.affectedRows ?? 0} rows changed` : s.sql.split(/\s+/).slice(0, 2).join(' ').toUpperCase() });
       } catch (e) {
-        if (!e.code) throw e; out.push({ type: 'error', message: e.message, detail: e.detail, hint: e.hint, line: lineAt(code, s.at + (Number(e.position) || 1) - 1), code: e.code }); if (!open) break;
+        if (!e.code) throw e; out.push({ type: 'error', message: e.message, detail: e.detail, hint: e.hint, line: lineAt(code, s.at + (Number(e.position) || 1) - 1), code: e.code }); if (!open) break; failed = true;
       }
     }
     if (open) out.push({ type: 'note', text: 'A transaction is still open. COMMIT or ROLLBACK is missing.' });
@@ -55,7 +56,7 @@ export class SqlRunner {
       const go = async (src) => { await this.fresh(lang, q, variant); const out = await this.script(lang, src, 12); const err = out.find((x) => x.type === 'error'); if (!q.verify) return { out, err, sets: out.filter((x) => x.type === 'rows') }; if (this.engine.tran) await this.engine.rollback(); const v = await this.script(lang, q.verify, 12); return { out, err, sets: v.filter((x) => x.type === 'rows'), after: v.find((x) => x.type === 'error') }; };
       const model = await go(want), mine = await go(code); shownOut ||= mine.out; const where = variant === 'a' ? 'The rows you see' : 'Different rows, same tables';
       const errorsWanted = q.output === 'errors', text = (o) => o.filter((x) => x.type === 'error' || x.type === 'print').map((x) => (x.type === 'error' ? `Msg ${x.number ?? x.code}` : x.text.trim())).join('\n');
-      if (mine.err && !errorsWanted) { checks.push({ label: where, ok: false, why: `It stopped with an error on line ${mine.err.line}: ${mine.err.message}` }); break; }
+      if (mine.err && !errorsWanted && !(q.verify && model.err)) { checks.push({ label: where, ok: false, why: `It stopped with an error on line ${mine.err.line}: ${mine.err.message}` }); break; }
       if (mine.after) { checks.push({ label: where, ok: false, why: `Your code ran, but the check after it failed: ${mine.after.message}` }); break; }
       if (q.output && text(mine.out) !== text(model.out)) { checks.push({ label: where, ok: false, why: 'The messages are not the ones expected.', got: text(mine.out) || '(nothing printed)', want: text(model.out) }); break; }
       const W = q.verify ? model.sets : model.sets.slice(-1), G = q.verify ? mine.sets : mine.sets.slice(-1); let bad = null, note = '';

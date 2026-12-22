@@ -81,6 +81,7 @@ async function main() {
       need(Object.keys(q.code).length, 'no model answer');
       for (const l of Object.keys(q.code)) {
         need(graded(l) || q.kind === 'bug', `no ${l} tests`); if (!graded(l)) continue; passes(l, q.code[l], 'The model answer'); (q.alt[l] || []).forEach((a) => passes(l, a, 'The other answer'));
+        if (/sql/.test(l) && !q.verify && !q.output) add({ do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given, setup: q.setup }, then: (r) => { if (/\(no rows\)\s*$/.test(r.text)) fail(q.id, 'the right answer finds nothing in the rows the reader sees'); } });
         if (q.kind === 'code' && (l === 'py' || l === 'cpp')) { need(q.starter[l], `no ${l} starter`); if (q.starter[l]) fails2(l, q.starter[l], 'The starter'); }
       }
       if (q.kind === 'bug') { need(q.bugLines?.length, 'no line marked !bug'); if (graded(q.lang)) fails2(q.lang, q.buggy, 'The buggy version'); }
