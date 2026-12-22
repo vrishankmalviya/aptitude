@@ -174,6 +174,6 @@ export class PythonRunner {
   async run({ code, q = {}, lang = 'py' }, emit = () => {}) { const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
   async check({ code, q, lang = 'py' }, emit = () => {}) {
     const out = []; const r = await this.go(q.given?.[lang], code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
-    const broken = rules(q, code); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
+    const broken = rules(q, code, 'py'); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
   }
 }

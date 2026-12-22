@@ -34,7 +34,7 @@ function question(src, mod) {
   const q = { id: `${mod.id}/${slug(title)}`, title, track: mod.track, module: mod.slug, kind: 'code', lang: mod.lang, tables: mod.tables, code: {}, starter: {}, tests: {}, given: {}, alt: {}, notes: [] };
   const head = /^\s*(easy|medium|hard)\s*\|\s*(\d+)\s*(?:\|\s*(.*))?\n/.exec(rest); if (!head) throw new Error(`${q.id}: the first line must be "level | minutes | tags"`);
   Object.assign(q, { level: head[1], minutes: Number(head[2]), tags: (head[3] || '').split(',').map((t) => t.trim()).filter(Boolean) }); rest = rest.slice(head[0].length);
-  for (let m; (m = /^(kind|lang|tables|uses|avoid|answer|tolerance|unit|order|output): *(.*)\n/.exec(rest));) { q[m[1]] = m[1] === 'tables' ? m[2].split(',').map((t) => t.trim()).filter(Boolean) : m[2].trim(); rest = rest.slice(m[0].length); }
+  for (let m; (m = /^(kind|lang|tables|uses|avoid|answer|tolerance|unit|order|output|stops): *(.*)\n/.exec(rest));) { q[m[1]] = m[1] === 'tables' ? m[2].split(',').map((t) => t.trim()).filter(Boolean) : m[2].trim(); rest = rest.slice(m[0].length); }
   const parts = rest.split(/^### /m); const take = (b, where) => {
     const l = LANGS[b.lang] ? b.lang : q.lang, role = LANGS[b.lang] ? b.role : b.role || b.lang;
     if (role === 'starter' || role === 'tests' || role === 'given' || role === 'alt') { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }

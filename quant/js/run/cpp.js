@@ -37,7 +37,7 @@ export class CppRunner {
     const checks = []; let now = -1; const out = []; let printed = [];
     const r = await this.exec(b.wasm, '', (x) => { if (x.mark) { if ('start' in x.mark) { now = x.mark.start; printed = []; } else { const t = tests[x.mark.id]; checks.push({ label: t.left, note: t.note, ok: x.mark.ok, got: x.mark.got, want: x.mark.want, error: x.mark.error || undefined, printed: printed.join('').slice(0, 1500) || undefined }); now = -1; } return; } if (now >= 0) printed.push(x.text); else { out.push(x); emit(x); } });
     if (r.end?.type === 'error') { if (now >= 0) checks.push({ label: tests[now].left, note: tests[now].note, ok: false, error: r.end.text }); else out.push(r.end); }
-    const broken = rules(q, code); if (broken && checks.every((c) => c.ok)) checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks };
+    const broken = rules(q, code, 'cpp'); if (broken && checks.every((c) => c.ok)) checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks };
   }
   async exec(wasm, stdin, emit) {
     let line = ''; const err = [], dec = new TextDecoder(), dec2 = new TextDecoder();

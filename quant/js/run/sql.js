@@ -51,13 +51,13 @@ export class SqlRunner {
   async run({ lang, code, q = {}, variant = 'a' }) { await this.fresh(lang, q, variant); return { out: await this.script(lang, code, 12) }; }
   /* Grades against the model answer, on the visible rows and on a second hidden set. */
   async check({ lang, code, q }) {
-    const checks = []; let shownOut; const want = q.code[lang], broken = rules(q, code);
+    const checks = []; let shownOut; const want = q.code[lang], broken = rules(q, code, lang);
     for (const variant of q.tables?.length ? ['a', 'b'] : ['a']) {
       const go = async (src) => { await this.fresh(lang, q, variant); const out = await this.script(lang, src, 12); const err = out.find((x) => x.type === 'error'); if (!q.verify) return { out, err, sets: out.filter((x) => x.type === 'rows') }; if (this.engine.tran) await this.engine.rollback(); const v = await this.script(lang, q.verify, 12); return { out, err, sets: v.filter((x) => x.type === 'rows'), after: v.find((x) => x.type === 'error') }; };
       const model = await go(want), mine = await go(code); shownOut ||= mine.out; const where = variant === 'a' ? 'The rows you see' : 'Different rows, same tables';
       const errorsWanted = q.output === 'errors', text = (o) => o.filter((x) => x.type === 'error' || x.type === 'print').map((x) => (x.type === 'error' ? `Msg ${x.number ?? x.code}` : x.text.trim())).join('\n');
-      if (mine.err && !errorsWanted && !(q.verify && model.err)) { checks.push({ label: where, ok: false, why: `It stopped with an error on line ${mine.err.line}: ${mine.err.message}` }); break; }
-      if (mine.after) { checks.push({ label: where, ok: false, why: `Your code ran, but the check after it failed: ${mine.after.message}` }); break; }
+      if (mine.err && !errorsWanted && !(q.stops && model.err)) { checks.push({ label: where, ok: false, why: `It stopped with an error on line ${mine.err.line}: ${mine.err.message}` }); break; }
+      if (mine.after && !model.after) { checks.push({ label: where, ok: false, why: `Your code ran, but the check after it failed: ${mine.after.message}` }); break; }
       if (q.output && text(mine.out) !== text(model.out)) { checks.push({ label: where, ok: false, why: 'The messages are not the ones expected.', got: text(mine.out) || '(nothing printed)', want: text(model.out) }); break; }
       const W = q.verify ? model.sets : model.sets.slice(-1), G = q.verify ? mine.sets : mine.sets.slice(-1); let bad = null, note = '';
       for (let i = 0; i < W.length && !bad; i++) { const r = compareSets(G[i], W[i], q.order ? q.order === 'yes' : isOrdered(q.verify ? '' : want)); if (r.ok) note ||= r.note; else bad = { ...r, got: G[i], want: W[i] }; }

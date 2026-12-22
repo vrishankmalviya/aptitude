@@ -42,7 +42,7 @@ export class Gen {
       case 'var': return this.scope.vars.get(e.name)?.type || null;
       case 'cast': return e.type;
       case 'case': for (const w of e.whens) { const t = this.stype(w.e); if (t) return t; } return this.stype(e.els);
-      case 'bin': { const l = this.stype(e.l), r = this.stype(e.r); if (e.op === '+' && (isText(l) || isText(r))) return isText(l) && isText(r) ? { base: 'VARCHAR', args: ['MAX'] } : isText(l) ? r : l; if (l && r && INTS.has(l.base) && INTS.has(r.base)) return { base: 'INT', args: [] }; return null; }
+      case 'bin': { const l = this.stype(e.l), r = this.stype(e.r); if (e.op === '+' && (isText(l) || isText(r))) return isText(l) && isText(r) ? { base: 'VARCHAR', args: ['MAX'] } : isText(l) ? r : l; if (l && r && INTS.has(l.base) && INTS.has(r.base)) return { base: 'INT', args: [] }; if (this.money(e)) return { base: 'MONEY', args: [] }; return null; }
       case 'fn':
         if (/^(GETDATE|GETUTCDATE|CURRENT_TIMESTAMP)$/.test(e.name)) return { base: 'DATETIME', args: [] };
         if (/^(SYSDATETIME|SYSUTCDATETIME)$/.test(e.name)) return { base: 'DATETIME2', args: [] };
@@ -104,8 +104,10 @@ export class Gen {
       const chain = (x) => x.k === 'bin' && x.op === '+' ? `(${this.x(x)})` : this.x(x);
       return `(${chain(e.l)} + ${chain(e.r)})`;
     }
+    if ((op === '/' || op === '*') && this.money(e)) return op === '/' ? `trunc((${this.x(e.l)})::numeric / ${this.x(e.r)}, 4)` : `round((${this.x(e.l)})::numeric * ${this.x(e.r)}, 4)`;
     return `(${this.x(e.l)} ${op} ${this.x(e.r)})`;
   }
+  money(e) { const l = this.stype(e.l)?.base, r = this.stype(e.r)?.base, m = (t) => t === 'MONEY' || t === 'SMALLMONEY'; return (m(l) && (m(r) || INTS.has(r))) || (m(r) && INTS.has(l)); } // MONEY keeps four decimals after every step
   trimmed(e) { return e.k === 'str' ? S(e.v.replace(/ +$/, '')) + (e.v.trim() ? '' : '::text') : this.x(e); } // trailing spaces do not count in comparisons
   asText(e) { return e.k === 'str' ? `${S(e.v)}::text` : this.x(e); }
   ts(e) { return `tsql.ts(${this.asText(e)})`; }
@@ -114,12 +116,13 @@ export class Gen {
     if (e.e.k === 'null') return `NULL::${pgType(t).replace(/ COLLATE .*/, '')}`;
     if (e.try) {
       const pg = pgType(t).replace(/ COLLATE .*/, '');
-      if (INTS.has(b)) return `(CASE WHEN tsql.valid(tsql.str(${v}), 'numeric') AND ((tsql.str(${v}) COLLATE "C") !~ '[.eE]' OR ${isText(from) || !from ? 'pg_typeof(' + v + ") NOT IN ('text'::regtype, 'character varying'::regtype)" : 'true'}) THEN trunc(tsql.str(${v})::numeric)::${pg} END)`;
+      const read = `tsql.plain(tsql.str(${v}), '${INTS.has(b) ? 'int' : /^(FLOAT|REAL)$/.test(b) ? 'float' : /MONEY$/.test(b) ? 'money' : /^(DATE|DATETIME|DATETIME2|SMALLDATETIME)$/.test(b) ? 'date' : ''}')`;
+      if (INTS.has(b)) return `(CASE WHEN tsql.valid(${read}, 'numeric') AND ((tsql.str(${v}) COLLATE "C") !~ '[.eE]' OR ${isText(from) || !from ? 'pg_typeof(' + v + ") NOT IN ('text'::regtype, 'character varying'::regtype)" : 'true'}) THEN trunc(${read}::numeric)::${pg} END)`;
       if (isText(t)) return this.cast({ ...e, try: false });
       if (e.style && /DATE|TIME/.test(b) && this.dmy(e.style)) { const c = `(${v} COLLATE "C")`; return `(CASE WHEN ${c} ~ '^\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4}$' AND tsql.valid(regexp_replace(${c}, ${this.dmy(e.style)}), 'date') THEN regexp_replace(${c}, ${this.dmy(e.style)})::${pg} END)`; }
-      return `(CASE WHEN tsql.valid(tsql.str(${v}), ${S(pg)}) THEN tsql.str(${v})::${pg} END)`;
+      return `(CASE WHEN tsql.valid(${read}, ${S(pg)}) THEN ${read}::${pg} END)`;
     }
-    if (b === 'BIT') return `(CASE WHEN ${v} IS NULL THEN NULL WHEN lower(${v}::text) IN ('0', 'false') OR (${v}::text ~ '^[-+0.]+$') THEN 0 ELSE 1 END)::smallint`;
+    if (b === 'BIT') return `(CASE WHEN ${v} IS NULL THEN NULL WHEN lower(${v}::text) IN ('0', 'false') OR (${v}::text ~ '^[-+0. ]*$') THEN 0 ELSE 1 END)::smallint`;
     if (INTS.has(b)) return `tsql.to_${b === 'INTEGER' ? 'int' : b.toLowerCase()}(${v})`;
     if (isText(t)) {
       const pg = pgType(t).replace(/ COLLATE .*/, '');
@@ -128,8 +131,8 @@ export class Gen {
     }
     if (/^(DATE|DATETIME|DATETIME2|SMALLDATETIME)$/.test(b)) { const pg = pgType(t); if (e.style && this.dmy(e.style)) return `tsql.ts(regexp_replace(${v} COLLATE "C", ${this.dmy(e.style)}))::${pg}`; return b === 'DATETIME' ? `tsql.tick(${this.ts(e.e)})` : `${this.ts(e.e)}::${pg}`; }
     if (b === 'TIME') return `${this.ts(e.e)}::${pgType(t)}`;
-    if (/MONEY$/.test(b) && isText(from)) return `CAST(pg_catalog.replace(${v}, ',', '') AS ${pgType(t)})`;
-    if (/^(DECIMAL|NUMERIC|DEC|FLOAT|REAL)$/.test(b) && isText(from)) return `CAST(CASE WHEN tsql.valid(${v}, 'numeric') OR tsql.fail(8114, 'Error converting data type varchar to ${b === 'FLOAT' || b === 'REAL' ? 'float' : 'numeric'}.') THEN ${v} END AS ${pgType(t)})`;
+    if (/MONEY$/.test(b) && isText(from)) return `CAST(tsql.plain(${v}, 'money') AS ${pgType(t)})`;
+    if (/^(DECIMAL|NUMERIC|DEC|FLOAT|REAL)$/.test(b) && isText(from)) { const f = b === 'FLOAT' || b === 'REAL', w = f ? `tsql.plain(${v}, 'float')` : v; return `CAST(CASE WHEN tsql.valid(${w}, 'numeric') OR tsql.fail(8114, 'Error converting data type varchar to ${f ? 'float' : 'numeric'}.') THEN ${w} END AS ${pgType(t)})`; }
     return `CAST(${v} AS ${pgType(t)})`;
   }
   // Styles that read day/month/year text: a pattern and replacement giving yyyy-mm-dd
@@ -172,7 +175,8 @@ export class Gen {
       case 'ISNULL': { need(2); const t = this.stype(a[0]); return `COALESCE(${X(0)}, ${t?.args.length && isText(t) && t.args[0] !== 'MAX' ? this.cast({ k: 'cast', e: a[1], type: t }) : X(1)})`; } case 'COALESCE': return `COALESCE(${a.map((_, i) => X(i)).join(', ')})`; case 'NULLIF': need(2); return `NULLIF(${X(0)}, ${X(1)})`;
       case 'CHOOSE': return `(CASE ${X(0)}${a.slice(1).map((_, i) => ` WHEN ${i + 1} THEN ${X(i + 1)}`).join('')} END)`;
       case 'GREATEST': case 'LEAST': return `${n}(${a.map((_, i) => X(i)).join(', ')})`;
-      case 'ABS': case 'CEILING': case 'FLOOR': case 'SIGN': need(1); return `${n.toLowerCase()}(${X(0)})`;
+      case 'SIGN': need(1); return `tsql.sign(${X(0)})`;
+      case 'ABS': case 'CEILING': case 'FLOOR': need(1); return `${n.toLowerCase()}(${X(0)})`;
       case 'ROUND': need(2, 3); return `tsql.round(${a.map((_, i) => X(i)).join(', ')})`; case 'POWER': need(2); return `tsql.power(${X(0)}, (${X(1)})::double precision)`;
       case 'SQRT': case 'EXP': case 'SIN': case 'COS': case 'TAN': case 'ATAN': need(1); return `${n.toLowerCase()}((${X(0)})::double precision)`; case 'SQUARE': return `pg_catalog.power((${X(0)})::double precision, 2)`; case 'PI': return 'pi()';
       case 'LOG': need(1, 2); return a.length > 1 ? `(ln((${X(0)})::double precision) / ln((${X(1)})::double precision))` : `ln((${X(0)})::double precision)`; case 'LOG10': return `log((${X(0)})::double precision)`;
@@ -328,6 +332,7 @@ export class Gen {
     if (n[0] === '@') { const v = this.scope.vars.get(n.toLowerCase()); if (!v?.table) throw new TsqlError(1087, `Must declare the table variable "${n}".`, { severity: 15, abort: true }); return Q(v.table); }
     if (n[0] === '#') return Q(this.eng.tempName(n));
     if (parts.length === 1 && this.ctes.some((c) => c.name === n.toLowerCase())) return Q(n);
+    if (parts.length > 1 && /^sys$/i.test(parts[0]) && /^(tables|columns|indexes|index_columns)$/i.test(n)) return `tsql.sys_${n.toLowerCase()}`;
     if (parts.length > 1 && /^sys$/i.test(parts[0])) this.no(`the sys.${n} catalog view`);
     if (parts.length > 1 && /^information_schema$/i.test(parts[0])) return `information_schema.${Q(n)}`;
     return parts.length > 1 ? parts.map(Q).join('.') : Q(n);

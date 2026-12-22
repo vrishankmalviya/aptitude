@@ -142,6 +142,7 @@ The first returned no row: not enough cash, nothing changed. If you must read fi
 
 ## Move the money
 easy | 8 | transactions, update
+stops: yes
 
 Move 200 from Asha to Chen in the table `accounts`, in one transaction. Change nothing else.
 
@@ -298,6 +299,7 @@ An `UPDATE ... FROM` without a condition that links both tables changes every ro
 
 ## Book a trade
 hard | 16 | constraints, transactions, design
+stops: yes
 
 Create a table `trades` for the settlement team and store two rows. It needs the columns `trade_id` (integer, the key), `account_id` (integer, must exist in `accounts`), `symbol` (varchar(10), required), `qty` (integer, required, not 0) and `price` (numeric(12,4), required, above 0). Then, in one transaction, store trade 1 (account 1, `AAPL`, 5 shares at 190) and take its cost, 950, from the cash of account 1. After that, in a second transaction, do the same for trade 2 (account 2, `MSFT`, 1 share at 412, cost 412). A trade must never be stored without its cash.
 

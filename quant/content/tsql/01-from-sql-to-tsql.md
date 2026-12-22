@@ -113,7 +113,7 @@ WHERE order_id IN (101, 102);
 ```out
 | order_id | with_isnull | with_coalesce | kind |
 | 101 | 190.50 | 190.50 | limit |
-| 102 | 0 | 0 | market |
+| 102 | 0.00 | 0.00 | market |
 ```
 
 `ISNULL` takes two arguments and keeps the type of the **first**. That can cut off text:

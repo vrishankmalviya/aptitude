@@ -9,7 +9,7 @@ const toInts = ints.map(([name, pg, lo, hi]) => {
   return ['int', 'bigint', 'smallint', 'numeric', 'double precision', 'real'].map((t) => from(t, 'pg_catalog.trunc(v::numeric)')).join('\n')
     + `CREATE FUNCTION tsql.to_${name}(v timestamp) RETURNS ${pg} LANGUAGE sql IMMUTABLE STRICT AS $f$ SELECT round(extract(epoch FROM v - timestamp '1900-01-01') / 86400)::${pg} $f$;
 CREATE FUNCTION tsql.to_${name}(v text) RETURNS ${pg} LANGUAGE plpgsql IMMUTABLE STRICT AS $f$ DECLARE r numeric; BEGIN
-  IF btrim(v) = '' THEN RETURN 0; END IF;
+  IF btrim(v) IN ('', '-', '+') THEN RETURN 0; END IF;
   IF (v COLLATE "C") !~ '^\\s*[-+]?\\d+\\s*$' THEN ${err(name === 'bigint' ? 8114 : 245, name === 'bigint' ? `'Error converting data type varchar to bigint.'` : `pg_catalog.format('Conversion failed when converting the varchar value ''%s'' to data type ${name}.', v)`)} END IF;
   r := v::numeric; ${range} RETURN r::${pg}; END $f$;`;
 }).join('\n');
@@ -136,6 +136,14 @@ CREATE FUNCTION tsql.date_bucket(p text, n int, d timestamp, o timestamp DEFAULT
 CREATE FUNCTION tsql.date_bucket(p text, n int, d date, o timestamp DEFAULT '1900-01-01') RETURNS date LANGUAGE sql IMMUTABLE STRICT AS $f$ SELECT tsql.date_bucket(p, n, d::timestamp, o)::date $f$;
 CREATE FUNCTION tsql.eomonth(d timestamp, n int DEFAULT 0) RETURNS date LANGUAGE sql IMMUTABLE AS $f$ SELECT (date_trunc('month', d) + make_interval(months => n + 1) - interval '1 day')::date $f$;
 CREATE FUNCTION tsql.mkdate(y int, m int, d int) RETURNS date LANGUAGE plpgsql IMMUTABLE STRICT AS $f$ BEGIN RETURN make_date(y, m, d); EXCEPTION WHEN datetime_field_overflow THEN ${err(289, `'Cannot construct data type date, some of the arguments have values which are not valid.'`)} END $f$;
+-- SQL Server reads empty text as 0, or as 1 January 1900, except for DECIMAL. MONEY also allows $ and thousands commas.
+CREATE FUNCTION tsql.plain(v text, k text) RETURNS text LANGUAGE sql IMMUTABLE AS $f$ SELECT CASE
+  WHEN k = 'int' AND btrim(v) IN ('', '-', '+') THEN '0' WHEN k = 'float' AND btrim(v) = '' THEN '0' WHEN k = 'date' AND btrim(v) = '' THEN '1900-01-01'
+  WHEN k = 'money' THEN CASE WHEN btrim(v) = '' THEN '0' ELSE pg_catalog.replace(pg_catalog.replace(v, ',', ''), '$', '') END ELSE v END $f$;
+CREATE FUNCTION tsql.sign(v int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT pg_catalog.sign(v::numeric)::int';
+CREATE FUNCTION tsql.sign(v bigint) RETURNS bigint LANGUAGE sql IMMUTABLE AS 'SELECT pg_catalog.sign(v::numeric)::bigint';
+CREATE FUNCTION tsql.sign(v numeric) RETURNS numeric LANGUAGE sql IMMUTABLE AS 'SELECT pg_catalog.round(pg_catalog.sign(v), scale(v))';
+CREATE FUNCTION tsql.sign(v double precision) RETURNS double precision LANGUAGE sql IMMUTABLE AS 'SELECT pg_catalog.sign(v)';
 CREATE FUNCTION tsql.valid(v text, t text) RETURNS boolean LANGUAGE sql IMMUTABLE AS 'SELECT v IS NOT NULL AND pg_input_is_valid(v, t)';
 
 /* ---- numbers ---- */
@@ -196,6 +204,24 @@ CREATE FUNCTION tsql.pct_cont_fin(a double precision[]) RETURNS double precision
 CREATE FUNCTION tsql.pct_disc_fin(a double precision[]) RETURNS double precision LANGUAGE sql IMMUTABLE AS 'SELECT percentile_disc(a[1]) WITHIN GROUP (ORDER BY x) FROM unnest(a[2:]) x';
 CREATE AGGREGATE tsql.pct_cont(double precision, double precision) (SFUNC = tsql.pct_acc, STYPE = double precision[], FINALFUNC = tsql.pct_cont_fin);
 CREATE AGGREGATE tsql.pct_disc(double precision, double precision) (SFUNC = tsql.pct_acc, STYPE = double precision[], FINALFUNC = tsql.pct_disc_fin);
+
+/* ---- the catalog views people use most. A primary key is stored as the only unique index with distinct NULLs ---- */
+CREATE VIEW tsql.sys_tables AS SELECT c.relname::text COLLATE tsql.ci AS name, c.oid::int AS object_id, c.relnamespace::int AS schema_id, 'USER_TABLE' AS type_desc FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname NOT IN ('information_schema', 'tsql');
+CREATE FUNCTION tsql.object_id(v text, t text) RETURNS int LANGUAGE sql STABLE AS $f$
+  WITH p AS (SELECT array_agg(lower(coalesce(pg_catalog.replace(m[1], ']]', ']'), m[2])) ORDER BY n) AS a FROM regexp_matches(v COLLATE "C", '\\[((?:[^]]|\\]\\])+)\\]|([^.\\[\\]]+)', 'g') WITH ORDINALITY AS r(m, n))
+  SELECT c.oid::int FROM p JOIN pg_class c ON c.relname::text = p.a[array_length(p.a, 1)] JOIN pg_namespace s ON s.oid = c.relnamespace AND s.nspname::text = CASE WHEN array_length(p.a, 1) > 1 THEN p.a[array_length(p.a, 1) - 1] ELSE 'dbo' END
+  WHERE (c.relkind = 'r' AND coalesce(t, 'U') = 'U') OR (c.relkind = 'v' AND coalesce(t, 'V') = 'V') LIMIT 1 $f$;
+CREATE VIEW tsql.sys_columns AS SELECT a.attrelid::int AS object_id, a.attname::text COLLATE tsql.ci AS name, a.attnum::int AS column_id, (NOT a.attnotnull)::int::smallint AS is_nullable, (a.attidentity <> '')::int::smallint AS is_identity FROM pg_attribute a JOIN tsql.sys_tables t ON t.object_id = a.attrelid::int WHERE a.attnum > 0 AND NOT a.attisdropped;
+CREATE VIEW tsql.sys_indexes AS
+  WITH i AS (SELECT x.indrelid::int AS object_id, x.indexrelid, c.relname::text AS name, x.indisunique, x.indisunique AND NOT x.indnullsnotdistinct AS indisprimary, pg_get_expr(x.indpred, x.indrelid) AS pred,
+      (obj_description(x.indexrelid, 'pg_class') = 'clustered') IS TRUE OR (x.indisunique AND NOT x.indnullsnotdistinct AND obj_description(x.indrelid, 'pg_class') IS DISTINCT FROM 'heap') AS cl
+    FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid JOIN tsql.sys_tables t ON t.object_id = x.indrelid::int)
+  SELECT object_id, name COLLATE tsql.ci AS name, (CASE WHEN cl THEN 1 ELSE 1 + row_number() OVER (PARTITION BY object_id, cl ORDER BY indexrelid) END)::int AS index_id, (CASE WHEN cl THEN 1 ELSE 2 END)::smallint AS type,
+    CASE WHEN cl THEN 'CLUSTERED' ELSE 'NONCLUSTERED' END AS type_desc, indisunique::int::smallint AS is_unique, indisprimary::int::smallint AS is_primary_key, (pred IS NOT NULL)::int::smallint AS has_filter, pred AS filter_definition, indexrelid::int AS pg_index FROM i
+  UNION ALL SELECT t.object_id, NULL, 0, 0::smallint, 'HEAP', 0::smallint, 0::smallint, 0::smallint, NULL, 0 FROM tsql.sys_tables t WHERE NOT EXISTS (SELECT 1 FROM i WHERE i.object_id = t.object_id AND i.cl);
+CREATE VIEW tsql.sys_index_columns AS SELECT i.object_id, i.index_id, k.n::int AS index_column_id, k.att::int AS column_id, (CASE WHEN k.n <= x.indnkeyatts THEN k.n ELSE 0 END)::smallint AS key_ordinal,
+    (CASE WHEN k.n <= x.indnkeyatts THEN x.indoption[k.n - 1] & 1 ELSE 0 END)::smallint AS is_descending_key, (k.n > x.indnkeyatts)::int::smallint AS is_included_column
+  FROM tsql.sys_indexes i JOIN pg_index x ON x.indexrelid::int = i.pg_index CROSS JOIN LATERAL unnest(x.indkey::int2[]) WITH ORDINALITY AS k(att, n);
 
 /* ---- recursion limit: tick once per level, check when a row appears ---- */
 CREATE FUNCTION tsql.rec_start(id text) RETURNS boolean LANGUAGE plpgsql VOLATILE AS $f$ BEGIN PERFORM set_config('tsql.r' || id, '0', false); RETURN true; END $f$;

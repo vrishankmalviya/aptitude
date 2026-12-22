@@ -20,6 +20,6 @@ export function call(lang, method, args, emit = () => {}) {
 }
 export const stop = (lang) => { const e = engines[KIND[lang]]; if (e) drop(e, 'Stopped.', true); };
 /* Only what the engine needs, so nothing odd is sent to the worker. */
-const slim = (q) => (q ? { tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: q.code, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output } : {});
+const slim = (q) => (q ? { tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: q.code, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output, stops: q.stops } : {});
 export const run = (lang, code, q, emit) => call(lang, 'run', { code, q: slim(q) }, emit);
 export const check = (lang, code, q, emit) => call(lang, 'check', { code, q: slim(q) }, emit);

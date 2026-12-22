@@ -71,7 +71,7 @@ async function main() {
     for (const q of mod.questions) {
       questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
       need(q.ask.length, 'no question text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"');
-      const slim = (l) => ({ tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: { [l]: q.code[l] }, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output });
+      const slim = (l) => ({ tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: { [l]: q.code[l] }, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output, stops: q.stops });
       const passes = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
       const fails2 = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l];
