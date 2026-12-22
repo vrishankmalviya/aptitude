@@ -78,9 +78,11 @@ def chart(data, title='', kind='line', x=None):
     pd = sys.modules.get('pandas')
     if pd is not None and isinstance(data, pd.Series): data = data.to_frame(data.name or 'value')
     if pd is not None and isinstance(data, pd.DataFrame): x = list(data.index) if x is None else x; data = {str(c): data[c].tolist() for c in data.columns}
-    clean = lambda v: None if v is None or (isinstance(v, float) and not math.isfinite(v)) else float(v)
+    if pd is not None and x is None: x = next((list(v.index) for v in data.values() if isinstance(v, pd.Series)), None)
+    clean = lambda v: None if v is None or (isinstance(v, float) and not math.isfinite(v)) else float(f'{float(v):.5g}')
     label = lambda v: v.strftime('%Y-%m-%d') if hasattr(v, 'strftime') else v if isinstance(v, (int, float, str)) else str(v)
-    n = max((len(v) for v in data.values()), default=0)
+    n = max((len(v) for v in data.values()), default=0); step = -(-n // 400) # no more than 400 points: a line cannot show more
+    if step > 1 and kind == 'line': keep = sorted({*range(0, n, step), n - 1}); data = {k: [list(v)[i] for i in keep] for k, v in data.items()}; x = [list(x)[i] for i in keep] if x is not None else keep; n = len(keep)
     _emit(json.dumps({'type': 'chart', 'title': title, 'kind': kind, 'x': [label(v) for v in (x if x is not None else range(n))], 'series': [{'name': k, 'values': [clean(y) for y in v]} for k, v in data.items()]}))
 
 class _Out(io.TextIOBase):
@@ -128,7 +130,11 @@ def _comments(src):
 def _checks(tests, ns, out):
     linecache.cache['checks'] = (len(tests), None, tests.splitlines(True), 'checks'); notes = _comments(tests); res = []
     for node in ast.parse(tests, 'checks').body:
-        if not isinstance(node, ast.Expr): exec(compile(ast.Module([node], []), 'checks', 'exec'), ns); continue
+        if not isinstance(node, ast.Expr) or (isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute)): # set-up: anything that is not an expression, and calls such as p.fill(1, 2)
+            out.keep = []
+            try: exec(compile(ast.Module([node], []), 'checks', 'exec'), ns)
+            except Exception as e: p = _problem(e); res.append({'label': ast.get_source_segment(tests, node), 'note': '', 'ok': False, 'error': p['message'], 'line': p['line'], 'trace': p['text']}); out.keep = None; return res
+            out.keep = None; continue
         v, src = node.value, ast.get_source_segment(tests, node); ev = lambda n: eval(compile(ast.Expression(n), 'checks', 'eval'), ns)
         r = {'label': src, 'note': notes.get(node.end_lineno, '')}; out.keep = []
         try:
@@ -162,7 +168,7 @@ def desk_run(given, code, tests, emit):
 export class PythonRunner {
   constructor(py) { this.py = py; py.runPython(HARNESS); this.fn = py.globals.get('desk_run'); }
   async go(given, code, tests, emit) {
-    const all = [given, code, tests].filter(Boolean).join('\n'); try { await this.py.loadPackagesFromImports(all, { messageCallback() {}, errorCallback() {} }); } catch { /* a syntax error is reported by the run */ }
+    const all = [given, code, tests].filter(Boolean).join('\n'); try { await this.py.loadPackagesFromImports(all, { messageCallback() {}, errorCallback() {} }); if (/\bzoneinfo\b|\btz_|\btz=/.test(all)) await this.py.loadPackage('tzdata', { messageCallback() {}, errorCallback() {} }); } catch { /* a syntax error is reported by the run */ }
     return JSON.parse(this.fn(given || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s))));
   }
   async run({ code, q = {}, lang = 'py' }, emit = () => {}) { const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }

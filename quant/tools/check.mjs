@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { TRACKS, LANGS, parseModule } from '../js/parse.js';
 import { toText } from '../js/run/text.js';
 import { explore } from '../js/run/threads.js';
+import { pyodideDir } from './engines.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url);
 if (process.send) await worker(); else await main();
@@ -92,7 +93,7 @@ async function main() {
 }
 async function runAll(tasks, fresh, verbose) {
   const hash = (s) => createHash('sha1').update(s).digest('hex'), stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
-  stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js'); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
+  stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js') + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [] };
   for (const t of tasks) { const { id, then, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
