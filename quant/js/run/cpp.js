@@ -3,7 +3,7 @@ import { start } from './wasi.js';
 import { STD, cppTests, mainFor } from './check.hpp.js';
 import { rules } from './compare.js';
 
-const FLAGS = ['-std=c++23', '-O1', '-fno-builtin', '-fwasm-exceptions', '-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE', '-Idesk', '-fsanitize=signed-integer-overflow,integer-divide-by-zero,shift,bounds,null,return,unreachable,vla-bound,float-cast-overflow', '-fsanitize-minimal-runtime', '-fno-sanitize-recover=all'];
+const FLAGS = ['-std=c++23', '-O1', '-fno-builtin', '-fwasm-exceptions', '-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE', '-Idesk', '-fsanitize=signed-integer-overflow,integer-divide-by-zero,shift,bounds,null,return,unreachable,vla-bound,float-cast-overflow', '-fsanitize-minimal-runtime', '-fno-sanitize-recover=all', '-fno-sanitize-trap=local-bounds'];
 // libc++ asks this header what to do when a safety check fails: say what went wrong, then stop.
 const HANDLER = { __assertion_handler: '#pragma once\nextern "C" [[noreturn]] void desk_assert(const char*) noexcept;\n#define _LIBCPP_ASSERTION_HANDLER(message) ::desk_assert(message)\n' };
 const text = new TextDecoder();

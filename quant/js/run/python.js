@@ -34,7 +34,7 @@ def raises(kind, fn, *args):
     except kind as e: return Verdict(True, type(e).__name__, kind.__name__)
     except Exception as e: return Verdict(False, f'{type(e).__name__}: {e}', f'{kind.__name__}')
     return Verdict(False, f'no error, it returned {show(r)}', f'{kind.__name__}')
-def near(got, want, tol): return Verdict(got is not None and abs(got - want) <= tol, show(got), f'{show(want)} give or take {tol}')
+def near(got, want, tol=1e-9): return Verdict(got is not None and abs(got - want) <= tol, show(got), f'{show(want)} give or take {tol}')
 def within(seconds, fn):
     t = time.perf_counter(); fn(); d = time.perf_counter() - t
     return Verdict(d <= seconds, f'{d:.2f} s', f'under {seconds} s')

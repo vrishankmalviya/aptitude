@@ -46,10 +46,13 @@ inline void begin(int id) { std::cout.flush(); std::fflush(stdout); std::printf(
 inline void end(int id, bool ok, std::string_view got, std::string_view want, std::string_view error = {}) { std::cout.flush(); std::printf("\x1e{\"id\":%d,\"ok\":%s,\"got\":\"%s\",\"want\":\"%s\",\"error\":\"%s\"}\n", id, ok ? "true" : "false", esc(got).c_str(), esc(want).c_str(), esc(error).c_str()); std::fflush(stdout); }
 template <class F> void guard(int id, F&& f) { begin(id); try { f(); } catch (const std::exception& e) { end(id, false, "", "", std::string("threw an exception: ") + e.what()); } catch (...) { end(id, false, "", "", "threw something that is not a std::exception"); } }
 template <class E, class F> Verdict throws(F&& f) { try { f(); } catch (const E&) { return {true, "", ""}; } catch (const std::exception& e) { return {false, std::string("a different exception: ") + e.what(), "the expected exception"}; } return {false, "no exception", "an exception"}; }
-inline Verdict near(double got, double want, double tol) { return {std::fabs(got - want) <= tol, show(got), show(want) + " give or take " + show(tol)}; }
+inline Verdict near(double got, double want, double tol = 1e-9) { return {std::fabs(got - want) <= tol, show(got), show(want) + " give or take " + show(tol)}; }
 template <class F> Verdict within(double ms, F&& f) { auto t = std::chrono::steady_clock::now(); f(); double d = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); char b[40]; std::snprintf(b, sizeof b, "%.1f ms", d); char w[40]; std::snprintf(w, sizeof w, "under %g ms", ms); return {d <= ms, b, w}; }
 template <class F> long allocs_in(F&& f) { long a = desk_allocs; f(); return desk_allocs - a; }
 template <class F> long leaked_by(F&& f) { long a = desk_live_blocks; f(); return desk_live_blocks - a; }
+// Both sides are arguments of one call, so temporaries live until the comparison is over: make()[0].name == "x" is fine.
+template <class A, class B> void check(int id, A&& got, B&& want) { end(id, same(got, want), show(got), show(want)); }
+template <class A> void check_as(int id, A&& got, const std::remove_cvref_t<A>& want) { end(id, same(got, want), show(got), show(want)); }
 template <class T> void truth(int id, T&& v) { if constexpr (std::is_same_v<std::remove_cvref_t<T>, Verdict>) end(id, v.ok, v.got, v.want); else end(id, bool(v), bool(v) ? "true" : "false", "true"); }
 }
 using desk::throws; using desk::near; using desk::within; using desk::allocs_in; using desk::leaked_by;
@@ -78,7 +81,7 @@ export function mainFor(parts) {
   for (const p of parts) {
     if (p.stmt) { out.push(p.stmt); continue; } const n = id++;
     if (p.right === undefined) out.push(`desk::guard(${n}, [&] { desk::truth(${n}, (${p.left})); });`);
-    else out.push(`desk::guard(${n}, [&] { auto&& got = (${p.left}); ${p.right[0] === '{' ? `const std::remove_cvref_t<decltype(got)> want${p.right};` : `auto&& want = (${p.right});`} desk::end(${n}, desk::same(got, want), desk::show(got), desk::show(want)); });`);
+    else out.push(`desk::guard(${n}, [&] { ${p.right[0] === '{' ? `desk::check_as(${n}, (${p.left}), ${p.right})` : `desk::check(${n}, (${p.left}), (${p.right}))`}; });`);
   }
   return out.join('\n  ');
 }

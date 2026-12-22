@@ -24,7 +24,7 @@ async function worker() {
 async function job(t, engine) {
   if (t.do === 'native') return native(t);
   const r = await engine(t.lang === 'py' ? 'python' : t.lang === 'cpp' ? 'cpp' : 'sql');
-  if (t.do === 'run') { const { out } = await r.run({ lang: t.lang, code: t.code, q: t.q }); return { text: toText(out, t.lang), error: out.some((x) => x.type === 'error') }; }
+  if (t.do === 'run') { const { out } = await r.run({ lang: t.lang, code: t.code, q: t.q }); return { text: toText(t.bare ? out.filter((x) => x.type !== 'warn' && x.type !== 'note') : out, t.lang), error: out.some((x) => x.type === 'error') }; }
   const c = await r.check({ lang: t.lang, code: t.code, q: t.q }); const bad = c.checks.find((x) => !x.ok);
   return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text || c.error.message : bad ? `${bad.label}: ${bad.why || bad.error || `got ${bad.got}, expected ${bad.want}`}` : c.checks.length ? '' : 'no checks ran', compile: !!c.error, out: toText(c.out || [], t.lang).slice(0, 400) };
 }
@@ -75,7 +75,7 @@ async function main() {
       const passes = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
       const fails2 = (l, code, what) => add({ do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l];
-      if (q.kind === 'trace') { const fence = outs[n++]; need(q.trace && fence?.role === 'trace', 'no "trace" block'); if (fence) add({ do: 'run', lang: q.lang, code: q.trace, q: { tables: q.tables, given: q.given, setup: q.setup }, then: compare(fence, q.id) }); continue; }
+      if (q.kind === 'trace') { const fence = outs[n++]; need(q.trace && fence?.role === 'trace', 'no "trace" block'); if (fence) add({ do: 'run', lang: q.lang, code: q.trace, bare: true, q: { tables: q.tables, given: q.given, setup: q.setup }, then: compare(fence, q.id) }); continue; }
       if (q.kind === 'interleave') { const r = explore(q.threads || ''); need(r.bad > 0, 'no order of steps breaks it'); need(r.bad < r.total, 'every order breaks it'); continue; }
       if (q.kind === 'number') { const l = Object.keys(q.code)[0]; need(q.answer !== undefined && Number.isFinite(Number(q.answer)), 'no "answer:" number'); need(l, 'no code that works the answer out'); if (l) add({ do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given }, then: (r) => { const v = Number(/(-?[\d.]+(?:e-?\d+)?)\D*$/i.exec(r.text || '')?.[1]); if (r.fail || r.error || !(Math.abs(v - Number(q.answer)) <= Number(q.tolerance || 0) + 1e-12)) fail(q.id, `answer says ${q.answer}, the code prints ${r.text || r.fail}`); } }); continue; }
       need(Object.keys(q.code).length, 'no model answer');
