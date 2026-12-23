@@ -6,7 +6,7 @@ minutes: 20
 
 Git keeps versions of a folder. You decide when a version is worth keeping, and later you can go back to any of them. Every trading desk that writes code works this way.
 
-Learn it with your hands. Press **Type it yourself** on an example and type along. The picture under the terminal shows what each command changed.
+Every idea below comes with commands and what they print. Then it is your turn: write the commands in the editor, one per line. **Run** shows what git answers, **Check** tests the result. Each run starts from the same repository, so try things out. You cannot break anything.
 
 ## A folder git watches
 

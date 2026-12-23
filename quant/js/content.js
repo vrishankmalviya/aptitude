@@ -24,6 +24,8 @@ export const shuffled = (list, seed = Math.random() * 2 ** 31) => { const r = mu
 
 const alone = new Map(SUBJECTS.filter((s) => s.alone).map((s) => [s.home, [s.id]]));
 export const subjectsOf = (q) => alone.get(q.module.track) || q.langs;
+/* The colour of the paper a question is on. */
+export const paper = (q, lang = q.langs[0]) => { const t = q.module?.track || q.track; return alone.has(t) ? `${lang} ${t}` : lang; };
 export const subjects = () => SUBJECTS.filter((s) => inTrack(s.home).length);
 
 /* One question per subject per day. It stays the same all day, prefers what is not solved yet, stays near the part of the course reached, and gets harder as more is solved alone. */

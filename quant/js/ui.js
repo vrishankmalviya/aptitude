@@ -1,5 +1,6 @@
 /* Pieces several pages share: elements from HTML, highlighted code, results, status squares. */
 import { chart } from './chart.js';
+import { paper } from './content.js';
 import { esc, inline, md } from './md.js';
 import { LANGS } from './parse.js';
 import { errorText } from './run/text.js';
@@ -24,7 +25,7 @@ export function table({ columns, rows }, { bad = -1, limit = 60 } = {}) {
 }
 /* One result item. onLine jumps to a line in the editor. */
 export function item(x, lang, onLine) {
-  if (x.type === 'rows') return table(x); if (x.type === 'chart') return chart(x);
+  if (x.type === 'git') { const b = el('<div></div>'); import('./picture.js').then((m) => b.append(m.result(x))); return b; } if (x.type === 'rows') return table(x); if (x.type === 'chart') return chart(x);
   if (x.type === 'error') { const b = el('<div class="err"></div>'); b.append(Object.assign(document.createElement('pre'), { textContent: errorText(x, lang) })); if (x.line && onLine) { const j = el(`<button class="link">Go to line ${x.line}</button>`); j.onclick = () => onLine(x.line); b.append(j); } return b; }
   const p = document.createElement('pre'); p.className = x.type === 'text' ? 'text' : x.type === 'err' ? 'text dim' : 'note'; p.textContent = x.text; return p;
 }
@@ -47,11 +48,11 @@ export function recorded(text, lang) {
 export const prose = (list, lang) => { const box = el('<div class="prose"></div>'); for (const b of list || []) { if (b.text) box.insertAdjacentHTML('beforeend', md(b.text)); else box.append(b.role === 'out' || b.lang === 'out' ? recorded(b.code, lang) : code(b.code, LANGS[b.lang] ? b.lang : lang)); } return box; };
 
 export const STATUS = { '': 'Not started', tried: 'Tried', code: 'Saw the code', helped: 'Solved with help', solved: 'Solved alone' };
-export const square = (q) => { const s = store.statusOf(q.id); return `<i class="sq ${q.langs[0]} ${s}" title="${esc(q.title)}: ${STATUS[s].toLowerCase()}"></i>`; };
+export const square = (q) => { const s = store.statusOf(q.id); return `<i class="sq ${paper(q)} ${s}" title="${esc(q.title)}: ${STATUS[s].toLowerCase()}"></i>`; };
 export const squares = (qs) => `<span class="sqs" role="img" aria-label="${qs.filter((q) => ['solved', 'helped'].includes(store.statusOf(q.id))).length} of ${qs.length} solved">${qs.map(square).join('')}</span>`;
-export const KIND = { code: '', bug: 'find the bug', trace: 'read the code', order: 'put it in order', interleave: 'break it by hand', number: 'work it out' };
+export const KIND = { code: '', bug: 'find the bug', trace: 'read the code', order: 'put it in order', interleave: 'break it by hand', number: 'work it out', choice: 'pick the answer', match: 'sort them', word: 'name it' };
 export const facts = (q) => [q.level[0].toUpperCase() + q.level.slice(1), `${q.minutes} min`, KIND[q.kind]].filter(Boolean).join(', ');
-export const langTags = (q) => q.langs.map((l) => `<span class="lang ${l}">${LANGS[l]}</span>`).join('');
+export const langTags = (q) => (['choice', 'match', 'word'].includes(q.kind) ? [] : q.langs).map((l) => `<span class="lang ${l}">${LANGS[l]}</span>`).join('');
 export const row = (q, to, extra = '') => `<li><a class="qrow" href="${to || `#/q/${q.id}`}">${square(q)}<span class="t"><b>${esc(q.title)}</b><small>${facts(q)}</small></span>${langTags(q)}${extra}</a></li>`;
 export const when = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const nameOfDay = (key, opt = { weekday: 'long', day: 'numeric', month: 'long' }) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', opt); };

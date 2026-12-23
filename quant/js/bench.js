@@ -4,9 +4,9 @@ import { LANGS } from './parse.js';
 import * as engines from './run/index.js';
 import { $, el, editor, esc, item, outlet, table } from './ui.js';
 
-const KEYS = { py: ['(', ')', '[', ']', ':', '=', '_', '"', '.', ',', '{', '}', '+', '-', '*', '/', '<', '>', '%', '#'], cpp: ['(', ')', '{', '}', ';', ':', '<', '>', '=', '&', '*', '[', ']', '"', '.', ',', '_', '-', '+', '!', '|', '/', '#'], sql: ['(', ')', ',', '.', "'", '=', '*', '_', '<', '>', ';', '+', '-', '/', ':', '%'], tsql: ['(', ')', ',', '.', "'", '=', '*', '_', '@', '#', '<', '>', ';', '[', ']', '+', '-', '/', '%'] };
+const KEYS = { py: ['(', ')', '[', ']', ':', '=', '_', '"', '.', ',', '{', '}', '+', '-', '*', '/', '<', '>', '%', '#'], cpp: ['(', ')', '{', '}', ';', ':', '<', '>', '=', '&', '*', '[', ']', '"', '.', ',', '_', '-', '+', '!', '|', '/', '#'], sql: ['(', ')', ',', '.', "'", '=', '*', '_', '<', '>', ';', '+', '-', '/', ':', '%'], tsql: ['(', ')', ',', '.', "'", '=', '*', '_', '@', '#', '<', '>', ';', '[', ']', '+', '-', '/', '%'], git: ['-', '.', '/', '"', '~', '^', '|', '>', '_', '*', '=', ':', '@', '#', '&'] };
 export const schema = (tables) => Object.fromEntries((tables || []).map((t) => [t, Object.keys(TABLES[t].cols)]));
-export const hintFor = (lang) => ({ sql: 'Write your query here', tsql: 'Write your query here', py: 'Write your code here', cpp: 'Write your code here' })[lang];
+export const hintFor = (lang) => ({ sql: 'Write your query here', tsql: 'Write your query here', py: 'Write your code here', cpp: 'Write your code here', git: 'Write your commands here, one per line' })[lang];
 
 /* check: null hides the button. onResult gets the graded result. */
 export async function bench(host, { lang, doc, q = {}, onChange = () => {}, check = null, onResult = () => {}, quiet = false, reset = null, checkLabel = 'Check' }) {
@@ -20,13 +20,13 @@ export async function bench(host, { lang, doc, q = {}, onChange = () => {}, chec
   const say = () => { const s = engines.state(lang); status.innerHTML = !busy ? (s.name === 'loading' ? `${esc(s.text)}` : '') : s.name === 'loading' ? `<i class="spin"></i>${esc(s.text)}` : '<i class="spin"></i>Running <button class="link" data-stop>Stop</button>'; }; const off = engines.watch(() => (box.isConnected ? say() : off()));
   const jump = (n) => { ed.markLine(n); ed.focus(); };
   async function go(what) {
-    if (busy) return; busy = true; box.classList.add('busy'); const code = ed.value, write = outlet(out, lang, jump); say(); ed.markLine(0); const live = lang !== 'cpp' && what === 'run'; const r = await engines[what](lang, code, q, live ? write : () => {});
+    if (busy) return; if (matchMedia('(pointer: coarse)').matches) document.activeElement?.blur(); busy = true; box.classList.add('busy'); const code = ed.value, write = outlet(out, lang, jump); say(); ed.markLine(0); const live = lang !== 'cpp' && what === 'run'; const r = await engines[what](lang, code, q, live ? write : () => {});
     busy = false; box.classList.remove('busy'); say(); if (!box.isConnected && what === 'run') return; const err = r.error || r.out.find((x) => x.type === 'error'); if (err?.line) ed.markLine(err.line);
     if (what === 'run') { const again = outlet(out, lang, jump); r.out.forEach(again); if (!r.out.length) out.append(el('<p class="small">It ran and printed nothing.</p>')); } else { out.replaceChildren(); onResult(r, code, out, { write, jump }); }
     if (matchMedia('(max-width: 899px)').matches) out.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) ed.insert(b.dataset.c); else if (b.dataset.k === 'tab') ed.indent(); else if (b.dataset.k === 'undo') ed.undo(); else if (b.hasAttribute('data-run')) go('run'); else if (b.hasAttribute('data-check')) go('check'); else if (b.hasAttribute('data-stop')) engines.stop(lang); else if (b.hasAttribute('data-reset')) { ed.value = reset; out.replaceChildren(); ed.focus(); } });
-  $('.keys', box).addEventListener('pointerdown', (e) => e.preventDefault()); // keep the phone keyboard open
+  $('.dock', box).addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // the focus stays, so the phone keyboard stays open and nothing moves away under the finger
   say(); if (!quiet) engines.warm(lang); return { box, ed, out, go, destroy: () => { off(); ed.destroy(); box.remove(); } };
 }
 

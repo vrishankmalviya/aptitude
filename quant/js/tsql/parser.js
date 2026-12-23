@@ -209,6 +209,7 @@ export class Parser {
     if (this.eat('TRIGGER')) return this.trigger(orAlter);
     if (this.eat('SCHEMA')) return { k: 'createschema', name: this.name() };
     if (this.eat('TYPE')) { const name = this.tableName(); if (this.eat('FROM')) return { k: 'createalias', name, type: this.type() }; this.need('AS'); this.need('TABLE'); return { k: 'createtype', name, table: this.tableBody() }; }
+    if (this.is('SECURITY')) return this.policy('create');
     if (this.eat('SEQUENCE')) { const s = { k: 'createseq', name: this.tableName(), start: 1, by: 1 }; if (this.eat('AS')) this.type(); for (;;) { if (this.eat('START')) { this.need('WITH'); s.start = this.int(); } else if (this.eat('INCREMENT')) { this.need('BY'); s.by = this.int(); } else if (this.eat('MINVALUE', 'MAXVALUE', 'CACHE')) { if (this.cur.t === 'num') this.i++; } else if (this.eat('NO')) this.i++; else break; } return s; }
     const unique = !!this.eat('UNIQUE'); let clustered = false; let store = '';
     if (this.eat('CLUSTERED')) clustered = true; else this.eat('NONCLUSTERED');
@@ -305,11 +306,11 @@ export class Parser {
   func(orAlter, alter) {
     const name = this.tableName(); this.needOp('('); const params = this.op(')') ? [] : this.params(); this.needOp(')'); this.need('RETURNS');
     const f = { k: 'func', name, params, orAlter, alter };
-    if (this.cur.t === 'var') { f.kind = 'multi'; f.ret = this.variable(); this.need('TABLE'); f.table = this.tableBody(); this.funcOpts(); this.need('AS'); f.body = this.statement(); return f; }
-    if (this.eat('TABLE')) { f.kind = 'inline'; this.funcOpts(); this.eat('AS'); this.need('RETURN'); if (this.op('(')) { const i = this.i; this.i++; if (this.is('WITH')) { f.q = this.selectWithCtes(); this.needOp(')'); } else { this.i = i; f.q = this.query(); } } else f.q = this.selectWithCtes(); return f; }
-    f.kind = 'scalar'; f.returns = this.type(); this.funcOpts(); this.eat('AS'); f.body = this.statement(); return f;
+    if (this.cur.t === 'var') { f.kind = 'multi'; f.ret = this.variable(); this.need('TABLE'); f.table = this.tableBody(); this.funcOpts(f); this.need('AS'); f.body = this.statement(); return f; }
+    if (this.eat('TABLE')) { f.kind = 'inline'; this.funcOpts(f); this.eat('AS'); this.need('RETURN'); if (this.op('(')) { const i = this.i; this.i++; if (this.is('WITH')) { f.q = this.selectWithCtes(); this.needOp(')'); } else { this.i = i; f.q = this.query(); } } else f.q = this.selectWithCtes(); return f; }
+    f.kind = 'scalar'; f.returns = this.type(); this.funcOpts(f); this.eat('AS'); f.body = this.statement(); return f;
   }
-  funcOpts() { if (this.eat('WITH')) this.list(() => { if (this.eat('RETURNS')) { this.need('NULL'); this.need('ON'); this.need('NULL'); this.i++; } else this.name(); }); }
+  funcOpts(f) { if (this.eat('WITH')) this.list(() => { if (this.eat('RETURNS')) { this.need('NULL'); this.need('ON'); this.need('NULL'); this.i++; } else if (this.name().toUpperCase() === 'SCHEMABINDING') f.bound = true; }); }
   trigger(orAlter, alter) {
     const name = this.tableName(); this.need('ON'); const table = this.tableName(); if (this.eat('WITH')) this.list(() => this.name());
     const when = this.eat('AFTER', 'FOR', 'INSTEAD'); if (!when) this.fail(); if (when === 'INSTEAD') this.need('OF');
@@ -322,6 +323,7 @@ export class Parser {
     if (this.eat('PROC', 'PROCEDURE')) return this.proc(false, true);
     if (this.eat('FUNCTION')) return this.func(false, true);
     if (this.eat('TRIGGER')) return this.trigger(false, true);
+    if (this.is('SECURITY')) return this.policy('alter');
     if (this.eat('VIEW')) { const name = this.tableName(); this.need('AS'); return { k: 'createview', name, q: this.selectWithCtes(), alter: true }; }
     if (this.eat('INDEX')) { this.i++; this.need('ON'); this.tableName(); this.i++; while (this.cur.t !== 'eof' && !this.op(';') && !this.startsAny()) this.i++; return { k: 'noop' }; }
     if (this.eat('DATABASE')) { while (this.cur.t !== 'eof' && !this.op(';')) this.i++; return { k: 'noop' }; }
@@ -333,8 +335,14 @@ export class Parser {
     return this.fail();
   }
   startsAny() { return this.is('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'EXEC', 'DECLARE', 'SET', 'IF', 'PRINT', 'BEGIN', 'END'); }
+  /* CREATE, ALTER or DROP SECURITY POLICY */
+  policy(how) {
+    this.i++; this.need('POLICY'); const s = { k: 'policy', how, items: [], on: how === 'create' ? true : null }; if (how === 'drop' && this.eat('IF')) { this.need('EXISTS'); s.ifx = true; } s.name = this.tableName(); if (how === 'drop') return s;
+    if (this.is('ADD', 'DROP')) this.list(() => { const act = this.need('ADD', 'DROP'), x = { act, kind: this.need('FILTER', 'BLOCK').toLowerCase(), when: '' }; this.need('PREDICATE'); if (act === 'ADD') { x.fn = this.tableName(); x.args = this.paren(() => this.list(() => this.name())); } this.need('ON'); x.table = this.tableName(); if (x.kind === 'block' && this.is('AFTER', 'BEFORE')) x.when = `${this.eat('AFTER', 'BEFORE')} ${this.need('INSERT', 'UPDATE', 'DELETE')}`; s.items.push(x); });
+    if (this.eat('WITH')) this.paren(() => this.list(() => { const o = this.need('STATE', 'SCHEMABINDING'); this.needOp('='); const v = this.need('ON', 'OFF'); if (o === 'STATE') s.on = v === 'ON'; })); if (this.eat('NOT')) { this.need('FOR'); this.need('REPLICATION'); } return s;
+  }
   drop() {
-    this.i++; const what = this.need('TABLE', 'PROC', 'PROCEDURE', 'FUNCTION', 'VIEW', 'INDEX', 'TRIGGER', 'SCHEMA', 'TYPE', 'SEQUENCE'); let ifx = false;
+    this.i++; if (this.is('SECURITY')) return this.policy('drop'); const what = this.need('TABLE', 'PROC', 'PROCEDURE', 'FUNCTION', 'VIEW', 'INDEX', 'TRIGGER', 'SCHEMA', 'TYPE', 'SEQUENCE'); let ifx = false;
     if (this.eat('IF')) { this.need('EXISTS'); ifx = true; }
     const names = this.list(() => { const n = this.tableName(); return what === 'INDEX' && this.eat('ON') ? { n, on: this.tableName() } : { n }; });
     return { k: 'drop', what: what === 'PROC' ? 'PROCEDURE' : what, ifx, names };

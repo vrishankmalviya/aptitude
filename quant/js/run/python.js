@@ -1,5 +1,6 @@
 /* Runs Python and its checks inside Pyodide. */
 import { rules } from './compare.js';
+import { needs, prepare } from './web.js';
 
 export const HARNESS = String.raw`
 import ast, asyncio, builtins, gc, io, json, linecache, math, sys, time, tokenize, traceback, warnings
@@ -179,14 +180,19 @@ def desk_run(given, code, tests, emit):
 `;
 
 export class PythonRunner {
-  constructor(py) { this.py = py; py.runPython(HARNESS); this.fn = py.globals.get('desk_run'); }
-  async go(given, code, tests, emit) {
-    const all = [given, code, tests].filter(Boolean).join('\n'); try { await this.py.loadPackagesFromImports(all, { messageCallback() {}, errorCallback() {} }); if (/\bzoneinfo\b|\btz_|\btz=/.test(all)) await this.py.loadPackage('tzdata', { messageCallback() {}, errorCallback() {} }); } catch { /* a syntax error is reported by the run */ }
-    return JSON.parse(this.fn(given || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s))));
+  /* wheels: where vendor/py lies */
+  constructor(py, wheels) { this.py = py; this.wheels = wheels; py.runPython(HARNESS); this.fn = py.globals.get('desk_run'); }
+  /* Fetches the packages a program imports. It happens before the clock of a run starts, because a slow connection is no endless loop. */
+  async prepare({ code, q = {}, lang = 'py' }, tell = () => {}) {
+    const all = [q.given?.[lang], code, q.tests?.[lang]].filter(Boolean).join('\n'), quiet = { messageCallback() {}, errorCallback: (m) => { this.trouble = String(m); } }; this.trouble = ''; if (/^\s*(import|from) (pandas|numpy)\b/m.test(all) && !this.py.loadedPackages.pandas) tell(/\bpandas\b/.test(all) ? 'Getting pandas, about 10 MB' : 'Getting numpy, about 3 MB');
+    try { const { from, own } = needs(all); if (from.length || own.length) await prepare(this.py, all, this.wheels, quiet, tell); await this.py.loadPackagesFromImports(all, quiet); if (/\bzoneinfo\b|\btz_|\btz=/.test(all)) await this.py.loadPackage('tzdata', quiet); } catch (e) { this.trouble = String(e); }
   }
-  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
+  go(given, code, tests, emit) {
+    const r = JSON.parse(this.fn(given || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s)))); if (this.trouble && /^ModuleNotFoundError/.test(r.error?.message)) r.error = { type: 'error', message: r.error.message, text: `${r.error.message}\nThis package has to be downloaded once. Check your internet connection and run it again.`, line: r.error.line }; return r;
+  }
+  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
   async check({ code, q, lang = 'py' }, emit = () => {}) {
-    const out = []; const r = await this.go(q.given?.[lang], code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
+    await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q.given?.[lang], code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
     const broken = rules(q, code, 'py'); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
   }
 }

@@ -4,7 +4,7 @@ const kind = new URL(self.location).searchParams.get('kind'), tell = (type, x) =
 const START = {
   async py() {
     const base = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/'; tell('loading', { text: 'Getting Python, about 6 MB' });
-    const [{ loadPyodide }, { PythonRunner }] = await Promise.all([import(`${base}pyodide.mjs`), import('./python.js')]); return new PythonRunner(await loadPyodide({ indexURL: base }));
+    const [{ loadPyodide }, { PythonRunner }] = await Promise.all([import(`${base}pyodide.mjs`), import('./python.js')]); return new PythonRunner(await loadPyodide({ indexURL: base }), new URL('../../vendor/py/', import.meta.url).href);
   },
   async sql() {
     tell('loading', { text: 'Getting the database, about 5 MB' }); const [db, { SqlRunner }] = await Promise.all([fromNpm('@electric-sql/pglite', '0.6.2', 'dist/index.js', async ({ PGlite }) => { const pg = new PGlite(); await pg.waitReady; return pg; }), import('./sql.js')]); tell('loading', { text: 'Setting up the tables' }); return SqlRunner.create(db);
@@ -18,6 +18,6 @@ const START = {
 };
 let runner; const ready = START[kind]().then((r) => { runner = r; tell('ready'); }, (e) => tell('failed', { text: String(e?.message || e) }));
 self.onmessage = async ({ data }) => {
-  await ready; if (!runner) return tell('done', { id: data.id, failed: true }); tell('begin', { id: data.id });
+  await ready; if (!runner) return tell('done', { id: data.id, failed: true }); if (runner.prepare) await runner.prepare(data.args, (text) => tell('loading', { text })); tell('begin', { id: data.id });
   try { tell('done', { id: data.id, result: await runner[data.method](data.args, (item) => tell('emit', { id: data.id, item })) }); } catch (e) { tell('done', { id: data.id, result: { out: [{ type: 'error', text: `The engine stopped: ${e?.message || e}`, message: String(e?.message || e) }], checks: [], error: { message: String(e?.message || e), text: String(e?.message || e) } }, broken: true }); }
 };

@@ -3,7 +3,7 @@ import * as content from './content.js';
 import * as store from './store.js';
 
 export const STAGES = [
-  { name: 'First code', goal: 'You can price a trade in Python, ask a table a clear question, and turn a word problem into steps.', modules: ['logic/words-to-steps', 'python/values-loops-functions', 'sql/select-filter-sort', 'python/strings-and-parsing', 'python/lists-dicts-sets', 'sql/null-and-case', 'logic/counting-and-hash-maps'] },
+  { name: 'First code', goal: 'You can price a trade in Python, ask a table a clear question, and turn a word problem into steps.', modules: ['logic/words-to-steps', 'python/values-loops-functions', 'sql/select-filter-sort', 'python/strings-and-parsing', 'git/first-commit', 'python/lists-dicts-sets', 'sql/null-and-case', 'git/see-what-changed', 'logic/counting-and-hash-maps'] },
   { name: 'Trade data', goal: 'You can join orders to fills, clean what is broken, and structure a small program that others can read.', modules: ['python/comprehensions-and-generators', 'python/functions-closures-decorators', 'sql/group-and-aggregate', 'sql/joins', 'logic/two-pointers-and-windows', 'python/classes-and-dataclasses', 'sql/subqueries-and-ctes', 'python/errors-files-logging', 'logic/stacks-and-queues', 'tsql/from-sql-to-tsql'] },
   { name: 'Time series', goal: 'You can build bars from ticks, rank and compare rows over time, and do it with whole arrays instead of loops.', modules: ['sql/window-ranking', 'python/numpy-arrays', 'sql/window-frames', 'python/pandas-tables', 'sql/dates-and-bars', 'python/pandas-time-series', 'logic/binary-search', 'logic/sorting-and-intervals', 'tsql/dates-and-conversions', 'tsql/variables-and-control-flow', 'python/speed-of-algorithms'] },
   { name: 'C++ foundations', goal: 'You know who owns every object, when it is copied and when it is freed.', modules: ['cpp/types-control-flow-functions', 'cpp/references-and-pointers', 'cpp/strings-and-vectors', 'cpp/memory-and-raii', 'cpp/classes-and-operators', 'cpp/move-semantics', 'logic/recursion-and-backtracking'] },
@@ -14,8 +14,12 @@ export const STAGES = [
   { name: 'Models in production', goal: 'You can put a model behind checks, watch it, and make sure a bad input never becomes a bad trade.', modules: ['reliable/data-contracts', 'reliable/watching-a-pipeline', 'reliable/drift-and-stale-data', 'reliable/fallbacks-and-kill-switches', 'reliable/wrapping-a-model', 'reliable/shipping-safely'] },
   { name: 'Interview ready', goal: 'You solve mixed questions against the clock without opening help.', modules: ['logic/probability-by-code'], mock: true },
 ];
-const flat = () => STAGES.flatMap((s) => s.modules).map((id) => content.module(id)).filter(Boolean);
+/* From one user to many: a course with a tab of its own, in the order of its nine topics. */
+export const TOPICS = [
+];
+const flat = (stages = STAGES) => stages.flatMap((s) => s.modules).map((id) => content.module(id)).filter(Boolean), home = (id) => (TOPICS.some((s) => s.modules.includes(id)) ? TOPICS : STAGES);
 export const finished = (m) => m.questions.every((q) => ['solved', 'helped', 'code'].includes(store.statusOf(q.id)));
-export const stageOf = (id) => STAGES.find((s) => s.modules.includes(id));
-export const nextUp = () => flat().find((m) => !finished(m));
-export function after(id) { const list = flat(), i = list.findIndex((m) => m.id === id); return list[i + 1] || null; }
+export const stageOf = (id) => home(id).find((s) => s.modules.includes(id));
+export const nextUp = (stages) => flat(stages).find((m) => !finished(m));
+export const begun = (stages) => flat(stages).some((m) => store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id)));
+export function after(id) { const list = flat(home(id)), i = list.findIndex((m) => m.id === id); return list[i + 1] || null; }

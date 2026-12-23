@@ -17,22 +17,22 @@ function example(b, out, ctx) {
   return box;
 }
 
-/* ---- git: recorded terminals. All examples of a lesson are one long session, and each can be typed at its place in it. ---- */
-const TERMINAL = { you: 'Your terminal', mia: 'Mia’s terminal', ben: 'Ben’s terminal', bot: 'The release bot' };
-const plain = (text) => { const p = document.createElement('pre'); p.textContent = text; const b = el('<div class="screen still"></div>'); b.append(p); return b; };
+/* ---- git: commands with their output. Every example goes on where the one before it ended. ---- */
+const WHO = { you: 'Git', mia: 'Git, on Mia’s computer', ben: 'Git, on Ben’s computer', bot: 'Git, the release bot' };
+const plain = (text) => { const p = document.createElement('pre'); p.textContent = text; const b = el('<div class="screen"></div>'); b.append(p); return b; };
 function session(b, out) {
-  const box = el(`<figure class="snip git"><div class="top"><span>${TERMINAL[/\b(mia|ben|bot)\b/.exec(b.role)?.[1] || 'you']}</span><span class="engine"></span><button class="alt" data-try>Type it yourself</button></div><div class="src"></div></figure>`); $('.src', box).append(plain(out)); if (/\bgraph\b/.test(b.role)) box.append(el('<div class="repo"></div>')); return box;
+  const box = el(`<figure class="snip git"><div class="top"><span>${WHO[/\b(mia|ben|bot)\b/.exec(b.role)?.[1] || 'you']}</span><span class="engine"></span><button class="link" data-edit>Edit</button></div><div class="src"></div></figure>`); $('.src', box).append(plain(out)); if (/\bgraph\b/.test(b.role)) box.append(el('<div class="repo"></div>')); return box;
 }
 async function sessions(shown, page) {
-  if (!shown.size) return; const [t, g, { scene }, { picture }] = await Promise.all([import('../terminal.js'), import('../run/git.js'), import('../git/scene.js'), import('../picture.js')]); if (!page.isConnected) return; let s = await g.play('');
+  if (!shown.size) return; const [g, { scene }, { picture, recording }] = await Promise.all([import('../run/git.js'), import('../git/scene.js'), import('../picture.js')]); if (!page.isConnected) return; let s = await g.play('');
   for (const c of g.chapters([...shown.keys()])) {
     const box = shown.get(c.block), graph = box && $('.repo', box); if (!c.before) s = await g.play(c.own); else { if (c.who !== 'you') await s.run(`as ${c.who}`); await g.play(c.own, s); } if (graph) picture(graph, scene(s)); if (c.before && c.who !== 'you') await s.run('as you'); if (!c.before) continue;
-    $('.src', box).replaceChildren(t.recording(c.block.code, c.out)); $('[data-try]', box).onclick = async () => { const b = await t.terminal(box, { start: () => g.play(c.before), guide: c.block.code, reset: '' }); box.classList.add('live'); b.ed.focus(); };
+    $('.src', box).replaceChildren(recording(c.block.code, c.out)); $('[data-edit]', box).onclick = async () => { const b = await bench(box, { lang: 'git', doc: c.block.code, q: { setup: c.before.map(g.written).join('\n') }, reset: c.block.code }); b.ed.focus(); };
   }
 }
 
 export async function lesson(host, id, still = () => true) {
-  const m = await content.full(id); if (!still()) return null; const meta = content.module(id), t = content.track(meta.track), given = {}, setup = {}, shown = new Map(); const page = el(`<article class="lesson ${t.lang} ${t.id}"><header class="slip"><div><p class="crumb"><a href="#/learn/${t.id}">${esc(t.name)}</a></p><h1>${esc(m.title)}</h1><p class="facts">${esc(m.about)}. About ${m.minutes} minutes, then ${m.questions.length} questions.</p></div></header><div class="columns"><nav class="toc" aria-label="On this page"></nav><div class="prose"></div></div></article>`), body = $('.prose', page);
+  const m = await content.full(id); if (!still()) return null; const meta = content.module(id), t = content.track(meta.track), given = {}, setup = {}, shown = new Map(); const page = el(`<article class="lesson ${t.lang} ${t.id}"><header class="slip"><div><p class="crumb"><a href="${t.own ? `#/${t.id}` : `#/learn/${t.id}`}">${esc(t.name)}</a></p><h1>${esc(m.title)}</h1><p class="facts">${esc(m.about)}. About ${m.minutes} minutes, then ${m.questions.length} questions.</p></div></header><div class="columns"><nav class="toc" aria-label="On this page"></nav><div class="prose"></div></div></article>`), body = $('.prose', page);
   for (let i = 0; i < m.lesson.length; i++) {
     const b = m.lesson[i]; if (b.text) { body.insertAdjacentHTML('beforeend', md(b.text)); continue; } if (b.lang === 'out' || b.role === 'out') continue; const out = m.lesson[i + 1]?.lang === 'out' ? m.lesson[i + 1].code : '';
     if (b.lang === 'git' && /^(run|setup)\b/.test(b.role)) { b.out = out; const first = b.role.startsWith('setup'), box = first ? (/\bgraph\b/.test(b.role) ? el('<figure class="snip git"><div class="repo"></div></figure>') : null) : session(b, out); shown.set(b, box); if (box) body.append(box); continue; }

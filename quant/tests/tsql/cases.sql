@@ -1708,3 +1708,157 @@ SELECT COL_LENGTH(@t, @c) AS a, COL_LENGTH('Prices', @c) AS b, COL_LENGTH(@t, 'D
 SELECT TradeId, Symbol, Side INTO dbo.copy1 FROM dbo.Trades;
 SELECT Symbol, Px INTO #copy2 FROM dbo.Prices;
 SELECT COL_LENGTH('dbo.copy1', 'Symbol') AS a, COL_LENGTH('dbo.copy1', 'TradeId') AS b, COL_LENGTH('tempdb..#copy2', 'Px') AS c;
+
+### context: set and read
+EXEC sp_set_session_context @key = N'user_id', @value = 2;
+SELECT CAST(SESSION_CONTEXT(N'user_id') AS INT) AS me, SESSION_CONTEXT(N'nothing') AS nothing;
+EXEC sp_set_session_context 'user_id', 5;
+SELECT CAST(SESSION_CONTEXT(N'User_Id') AS INT) + 1 AS n;
+EXEC sp_set_session_context N'user_id', NULL;
+SELECT SESSION_CONTEXT(N'user_id') AS me;
+
+### context: read only
+EXEC sp_set_session_context @key = N'user_id', @value = 1, @read_only = 1;
+SELECT CAST(SESSION_CONTEXT(N'user_id') AS INT) AS me;
+EXEC sp_set_session_context @key = N'user_id', @value = 2;
+
+### context: in a condition and a procedure
+CREATE PROCEDURE dbo.mine AS SELECT TradeId, Symbol FROM dbo.Trades WHERE TradeId <= CAST(SESSION_CONTEXT(N'top') AS INT) ORDER BY TradeId;
+GO
+DECLARE @n INT = 2;
+EXEC sp_set_session_context 'top', @n;
+EXEC dbo.mine;
+SELECT COUNT(*) AS n FROM dbo.Trades WHERE Qty = SESSION_CONTEXT(N'qty');
+
+### rls: filter
+CREATE TABLE dbo.alerts (alert_id INT IDENTITY(1,1) PRIMARY KEY, user_id INT NOT NULL, symbol VARCHAR(10) NOT NULL);
+INSERT INTO dbo.alerts (user_id, symbol) VALUES (1, 'AAPL'), (2, 'MSFT'), (2, 'NVDA');
+GO
+CREATE FUNCTION dbo.is_mine (@user_id INT)
+RETURNS TABLE
+WITH SCHEMABINDING
+AS RETURN SELECT 1 AS ok WHERE @user_id = CAST(SESSION_CONTEXT(N'user_id') AS INT);
+GO
+CREATE SECURITY POLICY dbo.own_rows ADD FILTER PREDICATE dbo.is_mine(user_id) ON dbo.alerts WITH (STATE = ON);
+GO
+SELECT COUNT(*) AS nobody FROM dbo.alerts;
+EXEC sp_set_session_context @key = N'user_id', @value = 2;
+SELECT * FROM dbo.alerts ORDER BY alert_id;
+SELECT a.symbol, x.n FROM dbo.alerts a CROSS JOIN (SELECT COUNT(*) AS n FROM dbo.alerts) x ORDER BY a.symbol;
+UPDATE dbo.alerts SET symbol = 'X' WHERE alert_id = 1;
+SELECT @@ROWCOUNT AS changed;
+UPDATE a SET symbol = LOWER(a.symbol) FROM dbo.alerts a WHERE a.alert_id < 3;
+SELECT @@ROWCOUNT AS changed;
+DELETE FROM dbo.alerts WHERE alert_id = 1 OR symbol = 'NVDA';
+SELECT @@ROWCOUNT AS deleted;
+INSERT INTO dbo.alerts (user_id, symbol) VALUES (1, 'GLD');
+SELECT SCOPE_IDENTITY() AS id;
+SELECT * FROM dbo.alerts ORDER BY alert_id;
+UPDATE dbo.alerts SET user_id = 1;
+SELECT @@ROWCOUNT AS given_away;
+SELECT COUNT(*) AS left_ FROM dbo.alerts;
+EXEC sp_set_session_context @key = N'user_id', @value = 1;
+SELECT * FROM dbo.alerts ORDER BY alert_id;
+ALTER SECURITY POLICY dbo.own_rows WITH (STATE = OFF);
+SELECT * FROM dbo.alerts ORDER BY alert_id;
+
+### rls: block after insert
+CREATE TABLE dbo.alerts (alert_id INT IDENTITY(1,1) PRIMARY KEY, user_id INT NOT NULL, symbol VARCHAR(10) NOT NULL);
+INSERT INTO dbo.alerts (user_id, symbol) VALUES (1, 'AAPL'), (2, 'MSFT');
+GO
+CREATE FUNCTION dbo.is_mine (@user_id INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @user_id = CAST(SESSION_CONTEXT(N'user_id') AS INT);
+GO
+CREATE SECURITY POLICY dbo.own_rows
+    ADD FILTER PREDICATE dbo.is_mine(user_id) ON dbo.alerts,
+    ADD BLOCK PREDICATE dbo.is_mine(user_id) ON dbo.alerts AFTER INSERT;
+GO
+EXEC sp_set_session_context @key = N'user_id', @value = 2;
+INSERT INTO dbo.alerts (user_id, symbol) VALUES (2, 'GLD');
+SELECT user_id, symbol FROM dbo.alerts ORDER BY alert_id;
+INSERT INTO dbo.alerts (user_id, symbol) VALUES (1, 'GLD');
+
+### rls: block after update
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL, symbol VARCHAR(10) NOT NULL);
+INSERT INTO dbo.alerts VALUES (1, 1, 'AAPL'), (2, 2, 'MSFT');
+GO
+CREATE FUNCTION dbo.is_mine (@user_id INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @user_id = CAST(SESSION_CONTEXT(N'user_id') AS INT);
+GO
+CREATE SECURITY POLICY dbo.own_rows ADD FILTER PREDICATE dbo.is_mine(user_id) ON dbo.alerts, ADD BLOCK PREDICATE dbo.is_mine(user_id) ON dbo.alerts AFTER UPDATE;
+GO
+EXEC sp_set_session_context 'user_id', 2;
+UPDATE dbo.alerts SET symbol = 'QQQ';
+SELECT * FROM dbo.alerts;
+UPDATE dbo.alerts SET user_id = 1;
+
+### rls: an admin sees everything
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+CREATE TABLE dbo.admins (user_id INT PRIMARY KEY);
+INSERT INTO dbo.alerts VALUES (1, 1), (2, 2), (3, 3); INSERT INTO dbo.admins VALUES (3);
+GO
+CREATE FUNCTION dbo.may_see (@user_id INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN
+    SELECT 1 AS ok WHERE @user_id = CAST(SESSION_CONTEXT(N'user_id') AS INT)
+        OR EXISTS (SELECT 1 FROM dbo.admins a WHERE a.user_id = CAST(SESSION_CONTEXT(N'user_id') AS INT));
+GO
+CREATE SECURITY POLICY dbo.own_rows ADD FILTER PREDICATE dbo.may_see(user_id) ON dbo.alerts;
+GO
+EXEC sp_set_session_context 'user_id', 2;
+SELECT alert_id FROM dbo.alerts ORDER BY alert_id;
+EXEC sp_set_session_context 'user_id', 3;
+SELECT alert_id FROM dbo.alerts ORDER BY alert_id;
+
+### rls: function in use
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(user_id) ON dbo.alerts;
+GO
+DROP FUNCTION dbo.f1;
+
+### rls: drop everything in order
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+INSERT INTO dbo.alerts VALUES (1, 1), (2, 2);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(user_id) ON dbo.alerts;
+GO
+SELECT COUNT(*) AS n FROM dbo.alerts;
+DROP SECURITY POLICY dbo.p1;
+SELECT COUNT(*) AS n FROM dbo.alerts;
+DROP FUNCTION dbo.f1;
+DROP TABLE dbo.alerts;
+DROP SECURITY POLICY IF EXISTS dbo.p1;
+PRINT 'gone';
+
+### rls: function without schemabinding
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(user_id) ON dbo.alerts;
+
+### rls: table in use
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(user_id) ON dbo.alerts;
+GO
+DROP TABLE dbo.alerts;
+
+### rls: policy after another statement
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+SELECT 1 AS one;
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(user_id) ON dbo.alerts;
+SELECT 2 AS two;
+
+### rls: wrong column
+CREATE TABLE dbo.alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL);
+GO
+CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
+GO
+CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(owner_id) ON dbo.alerts;

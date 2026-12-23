@@ -362,5 +362,18 @@
 "batch: only when it is missing": {"sets":[[["note","q"],[null,5],[null,6]]],"errors":[],"prints":[]},
 "col_length: every type": {"sets":[[["column_id","bytes"],[1,4],[2,8],[3,2],[4,1],[5,1],[6,9],[7,5],[8,17],[9,8],[10,4],[11,8],[12,3],[13,5],[14,8],[15,7],[16,8],[17,10],[18,20],[19,-1],[20,3],[21,6],[22,16],[23,6],[24,13],[25,4],[26,3],[27,10],[28,4],[29,5],[30,4],[31,9],[32,1]]],"errors":[],"prints":[]},
 "col_length: names": {"sets":[[["a","b","c","d","e"],[9,9,null,null,null]],[["a","b","c"],[4,4,3]]],"errors":[],"prints":[]},
-"col_length: after select into": {"sets":[[["a","b","c"],[10,4,9]]],"errors":[],"prints":[]}
+"col_length: after select into": {"sets":[[["a","b","c"],[10,4,9]]],"errors":[],"prints":[]},
+"context: set and read": {"sets":[[["me","nothing"],[2,null]],[["n"],[6]],[["me"],[null]]],"errors":[],"prints":[]},
+"context: read only": {"sets":[[["me"],[1]]],"errors":[[15664,1,"Cannot set key 'user_id' in the session context. The key has been set as read_only for this session."]],"prints":[]},
+"context: in a condition and a procedure": {"sets":[[["TradeId","Symbol"],[1,"AAPL"],[2,"AAPL"]],[["n"],[0]]],"errors":[],"prints":[]},
+"rls: filter": {"sets":[[["nobody"],[0]],[["alert_id","user_id","symbol"],[2,2,"MSFT"],[3,2,"NVDA"]],[["symbol","n"],["MSFT",2],["NVDA",2]],[["changed"],[0]],[["changed"],[1]],[["deleted"],[1]],[["id"],["4"]],[["alert_id","user_id","symbol"],[2,2,"msft"]],[["given_away"],[1]],[["left_"],[0]],[["alert_id","user_id","symbol"],[1,1,"AAPL"],[2,1,"msft"],[4,1,"GLD"]],[["alert_id","user_id","symbol"],[1,1,"AAPL"],[2,1,"msft"],[4,1,"GLD"]]],"errors":[],"prints":[]},
+"rls: block after insert": {"sets":[[["user_id","symbol"],[2,"MSFT"],[2,"GLD"]]],"errors":[[33504,1,"The attempted operation failed because the target object 'oracle_rls.dbo.alerts' has a block predicate that conflicts with this operation. If the operation is performed on a view, the block predicate might be enforced on the underlying table. Modify the operation to target only the rows that are allowed by the block predicate."]],"prints":["The statement has been terminated."]},
+"rls: block after update": {"sets":[[["alert_id","user_id","symbol"],[2,2,"QQQ"]]],"errors":[[33504,1,"The attempted operation failed because the target object 'oracle_rls.dbo.alerts' has a block predicate that conflicts with this operation. If the operation is performed on a view, the block predicate might be enforced on the underlying table. Modify the operation to target only the rows that are allowed by the block predicate."]],"prints":["The statement has been terminated."]},
+"rls: an admin sees everything": {"sets":[[["alert_id"],[2]],[["alert_id"],[1],[2],[3]]],"errors":[],"prints":[]},
+"rls: function in use": {"sets":[],"errors":[[3729,1,"Cannot DROP FUNCTION 'dbo.f1' because it is being referenced by object 'p1'."]],"prints":[]},
+"rls: drop everything in order": {"sets":[[["n"],[1]],[["n"],[2]]],"errors":[],"prints":["gone"]},
+"rls: function without schemabinding": {"sets":[],"errors":[[4513,1,"Cannot schema bind security policy 'dbo.p1'. 'dbo.f1' is not schema bound."]],"prints":[]},
+"rls: table in use": {"sets":[],"errors":[[3729,1,"Cannot DROP TABLE 'dbo.alerts' because it is being referenced by object 'p1'."]],"prints":[]},
+"rls: policy after another statement": {"sets":[[["one"],[1]],[["two"],[2]]],"errors":[],"prints":[]},
+"rls: wrong column": {"sets":[],"errors":[[207,1,"Invalid column name 'owner_id'."]],"prints":[]}
 }

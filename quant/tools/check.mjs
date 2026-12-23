@@ -90,11 +90,17 @@ async function main() {
     }
     for (const q of mod.questions) {
       questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
-      need(q.ask.length, 'no question text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"'); if (mod.questions.some((x) => x.part)) need(q.part && parts.has(slug(q.part)), q.part ? `the lesson has no part "${q.part}"` : 'no "part:" line');
+      need(q.ask.length, 'no question text'); need(!q.ask.some((b) => /^(kind|lang|part|tables|uses|avoid|answer|tolerance|unit|order|output|stops|labels): /m.test(b.text || '')), 'a setting stands below the question text, where it only shows as text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"'); if (mod.questions.some((x) => x.part)) need(q.part && parts.has(slug(q.part)), q.part ? `the lesson has no part "${q.part}"` : 'no "part:" line');
       const slim = (l) => ({ ...forEngine(q), code: { [l]: q.code[l] } });
       const passes = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
       const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l]; if (q.lang === 'git' || q.code.git) shells(q, passes, fails2, need);
+      if (['choice', 'match', 'word'].includes(q.kind) || q.steps) { // answered with a tap: nothing runs, so the shape is all there is to check
+        need(!q.tests[q.lang] && !q.starter[q.lang], 'has code to test but is answered with a tap'); const same = (l) => new Set(l).size !== l.length, longest = (l) => Math.max(...l.map((x) => x.length));
+        if (q.kind === 'choice') { const c = q.choices || [], yes = c.filter((x) => x.ok), no = c.filter((x) => !x.ok); need(c.length > 2 && c.length < 8, 'needs three to seven choices'); need(yes.length && no.length, 'needs a right and a wrong choice'); need(!same(c.map((x) => x.text)), 'the same choice twice'); if (yes.length === 1 && no.length) need(yes[0].text.length <= longest(no.map((x) => x.text)) * 1.25 + 8, 'the right choice stands out, it is much longer than the others'); }
+        if (q.kind === 'match') { const p = q.pairs || [], labels = q.labels ? q.labels.split('|').map((l) => l.trim()) : [...new Set(p.map((x) => x.label))]; need(p.length > 3 && p.length < 11, 'needs four to ten lines'); need(!same(p.map((x) => x.text)), 'the same line twice'); need(new Set(p.map((x) => x.label)).size > 1, 'every line has the same group'); for (const x of p) need(labels.includes(x.label), `"${x.label}" is not one of the labels`); }
+        if (q.kind === 'word') need(q.answer, 'no "answer:"'); if (q.steps) { need(q.kind === 'order', 'steps need "kind: order"'); need(q.steps.length > 3 && !same(q.steps), 'needs at least four different steps'); } continue;
+      }
       if (q.kind === 'trace') { const fence = outs[n++]; need(q.trace && fence?.role === 'trace', 'no "trace" block'); if (fence) add({ from: q.id, do: 'run', lang: q.lang, code: q.trace, bare: true, q: { tables: q.tables, given: q.given, setup: q.setup }, then: compare(fence, q.id) }); continue; }
       if (q.kind === 'interleave') { const r = explore(q.threads || ''); need(r.bad > 0, 'no order of steps breaks it'); need(r.bad < r.total, 'every order breaks it');
         const t = parseThreads(q.threads || ''), known = new Set([...t.shared.map(([k]) => k), 'true', 'false', 'null', 'if', 'else', 'Math', 'deadlock']), names = (s) => [...s.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/(?<![.\w])[a-z_]\w*/gi)].map((x) => x[0]); need(t.goal, 'no goal'); need(t.threads.length === 2, 'needs two threads');
@@ -129,7 +135,7 @@ async function weak(answers) {
 }
 async function runAll(tasks, fresh, verbose) {
   const hash = sha, stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
-  stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js') + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'bind', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
+  stamp.py = src('js/run/python.js', 'js/run/web.js', 'js/run/compare.js', 'js/run/text.js', ...fs.readdirSync(path.join(root, 'vendor/py')).map((x) => `vendor/py/${x}`)) + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'bind', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [] };
   for (const t of tasks.filter((x) => x.lang === 'git')) { const since = Date.now(); let r; try { r = await shell(t); } catch (e) { r = { fail: String(e.stack || e).slice(0, 900) }; } r.ms = Date.now() - since; t.then(r); }
@@ -146,5 +152,6 @@ async function runAll(tasks, fresh, verbose) {
   // One process per core. Whoever is free takes the language with the most work left per process.
   const helper = async () => { for (;;) { const k = Object.keys(todo).sort((a, b) => load(b) - load(a))[0]; if (!todo[k].length) return; active[k]++; await lane(todo[k]); active[k]--; } };
   await Promise.all(Array.from({ length: Math.max(3, Math.min(6, os.availableParallelism())) }, helper));
-  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(next));
+  let since = {}; try { since = JSON.parse(fs.readFileSync(file)); } catch { /* nobody else was here */ } // another checker may have finished in the meantime
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(`${file}.${process.pid}`, JSON.stringify({ ...since, ...next })); fs.renameSync(`${file}.${process.pid}`, file);
 }

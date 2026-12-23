@@ -17,6 +17,16 @@ export const TABLES = {
   splits: { about: 'Share splits. ratio 4 means each share became four on ex_date', cols: { symbol: TEXT(10), ex_date: DATE, ratio: INT }, pk: ['symbol', 'ex_date'] },
   fx_rates: { about: 'US dollars per unit of currency', cols: { currency: T('char(3)'), rate_date: DATE, usd_rate: T('numeric(10,6)', 'DECIMAL(10,6)') }, pk: ['currency', 'rate_date'] },
   accounts: { about: 'Cash per account. Cash may not go below zero', cols: { account_id: INT, owner: TEXT(30), cash: T('numeric(12,2)', 'DECIMAL(12,2)') }, pk: ['account_id'], check: 'cash >= 0' },
+  // The website of the multi-user course. People, addresses and alerts are made up as well.
+  users: { about: 'Who can sign in. is_active is 0 for somebody who was switched off', cols: { user_id: INT, email: TEXT(80), name: TEXT(40), is_active: T('smallint', 'BIT'), created_on: DATE }, pk: ['user_id'] },
+  roles: { about: 'What somebody can be', cols: { role_id: INT, name: TEXT(20) }, pk: ['role_id'] },
+  user_roles: { about: 'Which user has which roles', cols: { user_id: INT, role_id: INT }, pk: ['user_id', 'role_id'], fk: { user_id: 'users', role_id: 'roles' } },
+  price_alerts: { about: 'Tell this user when the price gets above or below a limit. fired_at is NULL while it waits', cols: { alert_id: INT, user_id: INT, symbol: TEXT(10), direction: TEXT(5), price: PX, fired_at: [TS] }, pk: ['alert_id'], fk: { user_id: 'users' } },
+  watchlist: { about: 'The symbols a user follows', cols: { user_id: INT, symbol: TEXT(10), added_on: DATE }, pk: ['user_id', 'symbol'], fk: { user_id: 'users' } },
+  signals: { about: 'What the rules of the desk found. Worked out once, the same for everybody', cols: { signal_id: INT, rule_name: TEXT(20), symbol: TEXT(10), fired_at: TS }, pk: ['signal_id'] },
+  subscriptions: { about: 'Which user wants to see the signals of which rule', cols: { user_id: INT, rule_name: TEXT(20) }, pk: ['user_id', 'rule_name'], fk: { user_id: 'users' } },
+  sessions: { about: 'One row per signed-in browser', cols: { session_id: TEXT(20), user_id: INT, created_at: TS, expires_at: TS }, pk: ['session_id'], fk: { user_id: 'users' } },
+  audit_log: { about: 'Who changed what, and when', cols: { log_id: INT, at: TS, actor_id: INT, action: TEXT(20), target: TEXT(40) }, pk: ['log_id'], fk: { actor_id: 'users' } },
 };
 
 const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -61,6 +71,29 @@ const ORDERS = {
   ],
 };
 
+/* The rows of the website: in 'b' somebody has no alert at all, somebody has two roles, and the biggest user_id is not the newest user. */
+const SITE = {
+  a: {
+    users: [[1, 'mia@desk.example', 'Mia', 1, '2026-01-02'], [2, 'ben@desk.example', 'Ben', 1, '2026-01-05'], [3, 'asha@desk.example', 'Asha', 1, '2026-01-05'], [4, 'noor@desk.example', 'Noor', 0, '2026-01-07'], [5, 'leo@desk.example', 'Leo', 1, '2026-01-12']],
+    roles: [[1, 'admin'], [2, 'user']], user_roles: [[1, 1], [1, 2], [2, 2], [3, 2], [4, 2]],
+    price_alerts: [[55, 1, 'AAPL', 'above', 200, null], [56, 2, 'MSFT', 'below', 400, '2026-01-08 10:15:00'], [57, 3, 'AAPL', 'above', 195, null], [58, 2, 'NVDA', 'above', 140, null], [59, 3, 'GLD', 'below', 180, null], [60, 2, 'AAPL', 'above', 195, null], [61, 4, 'XOM', 'above', 110, null], [62, 1, 'NVDA', 'below', 125, '2026-01-09 14:02:00']],
+    watchlist: [[1, 'AAPL', '2026-01-02'], [1, 'NVDA', '2026-01-03'], [2, 'MSFT', '2026-01-05'], [2, 'NVDA', '2026-01-06'], [2, 'AAPL', '2026-01-08'], [3, 'AAPL', '2026-01-05'], [3, 'GLD', '2026-01-09'], [4, 'XOM', '2026-01-07']],
+    signals: [[901, 'breakout', 'AAPL', '2026-01-12 09:31:00'], [902, 'volume', 'NVDA', '2026-01-12 09:40:00'], [903, 'breakout', 'GLD', '2026-01-12 10:05:00'], [904, 'gap', 'MSFT', '2026-01-12 10:05:00'], [905, 'volume', 'AAPL', '2026-01-12 11:20:00']],
+    subscriptions: [[1, 'breakout'], [1, 'gap'], [1, 'volume'], [2, 'volume'], [3, 'breakout'], [4, 'gap']],
+    sessions: [['s-3f9a', 2, '2026-01-12 08:55:00', '2026-01-12 16:55:00'], ['s-71c0', 1, '2026-01-12 07:30:00', '2026-01-12 15:30:00'], ['s-a4d2', 2, '2026-01-10 09:00:00', '2026-01-10 17:00:00'], ['s-c8e1', 3, '2026-01-12 09:10:00', '2026-01-12 17:10:00'], ['s-e05b', 4, '2026-01-12 09:00:00', '2026-01-12 17:00:00']],
+    audit_log: [[1, '2026-01-05 09:00:00', 1, 'create_user', 'user:2'], [2, '2026-01-05 09:02:00', 1, 'create_user', 'user:3'], [3, '2026-01-07 11:30:00', 1, 'create_user', 'user:4'], [4, '2026-01-12 09:20:00', 1, 'switch_off', 'user:4']],
+  },
+  b: {
+    users: [[1, 'mia@desk.example', 'Mia', 1, '2026-02-02'], [2, 'ben@desk.example', 'Ben', 0, '2026-02-10'], [3, 'asha@desk.example', 'Asha', 1, '2026-02-03'], [6, 'omar@desk.example', 'Omar', 1, '2026-02-20'], [7, 'tess@desk.example', 'Tess', 1, '2026-02-04'], [8, 'ravi@desk.example', 'Ravi', 0, '2026-02-21']],
+    roles: [[1, 'admin'], [2, 'user'], [3, 'analyst']], user_roles: [[1, 1], [2, 2], [3, 2], [3, 3], [6, 1], [6, 2], [8, 1]],
+    price_alerts: [[70, 3, 'AAPL', 'above', 200, null], [71, 3, 'AAPL', 'below', 200, null], [72, 1, 'SAP', 'above', 160, '2026-03-03 09:30:00'], [73, 2, 'AAPL', 'above', 200, null], [74, 7, 'GLD', 'below', 180, '2026-03-04 12:00:00'], [75, 7, 'NVDA', 'above', 140, null], [76, 3, 'MSFT', 'above', 420, '2026-03-05 15:59:59'], [77, 2, 'NVDA', 'above', 139.99, null], [78, 1, 'NVDA', 'above', 140, null], [79, 3, 'NVDA', 'above', 140, null]],
+    watchlist: [[3, 'AAPL', '2026-02-03'], [3, 'MSFT', '2026-02-03'], [3, 'NVDA', '2026-02-28'], [1, 'SAP', '2026-02-02'], [2, 'AAPL', '2026-02-10'], [2, 'NVDA', '2026-02-11'], [7, 'GLD', '2026-02-04'], [7, 'NVDA', '2026-02-04'], [8, 'AAPL', '2026-02-21']],
+    signals: [[950, 'volume', 'GLD', '2026-03-10 09:30:00'], [951, 'gap', 'AAPL', '2026-03-10 09:30:00'], [952, 'volume', 'NVDA', '2026-03-10 13:00:00'], [953, 'breakout', 'NVDA', '2026-03-10 13:00:00'], [954, 'gap', 'SAP', '2026-03-10 15:45:00'], [955, 'reversal', 'AAPL', '2026-03-10 15:50:00']],
+    subscriptions: [[1, 'gap'], [3, 'gap'], [3, 'volume'], [2, 'breakout'], [7, 'reversal'], [7, 'volume'], [7, 'breakout'], [8, 'gap']],
+    sessions: [['s-0a11', 3, '2026-03-10 07:00:00', '2026-03-10 15:00:00'], ['s-0b22', 3, '2026-03-10 09:00:00', '2026-03-10 17:00:00'], ['s-0c33', 2, '2026-03-10 09:00:00', '2026-03-10 17:00:00'], ['s-0d44', 6, '2026-03-09 09:00:00', '2026-03-09 17:00:00'], ['s-0e55', 7, '2026-03-10 04:00:00', '2026-03-10 12:00:00']],
+    audit_log: [[10, '2026-02-10 09:00:00', 1, 'create_user', 'user:2'], [11, '2026-02-20 10:00:00', 6, 'create_user', 'user:8'], [12, '2026-03-01 10:00:00', 6, 'switch_off', 'user:2'], [13, '2026-03-02 10:00:00', 1, 'change_role', 'user:6']],
+  },
+};
 export function rows(variant = 'a') {
   const b = variant === 'b', next = rng(b ? 77 : 20260105), days = weekdays(b ? '2026-03-02' : '2026-01-05', 24, b ? [] : ['2026-01-19']);
   const out = { instruments: INSTRUMENTS.map((r) => [...r]), traders: TRADERS.map((r) => [...r]) };
@@ -98,6 +131,7 @@ export function rows(variant = 'a') {
   out.splits = b ? [['AAPL', '2026-03-10', 2], ['AAPL', '2026-03-24', 5]] : [['NVDA', '2026-01-14', 4], ['AAPL', '2026-01-27', 2]];
   out.fx_rates = weekdays(b ? '2026-03-02' : '2026-01-05', 10).flatMap((d, i) => [['EUR', d, 1.08 + i * 0.0015], ['GBP', d, 1.27 - i * 0.002]].filter(([c]) => !(c === 'GBP' && i % 4 === 2)).map(([c, dd, r]) => [c, dd, Math.round(r * 1e6) / 1e6]));
   out.accounts = b ? [[1, 'Asha', 40], [2, 'Ben', 0], [3, 'Chen', 900.5], [4, 'Dina', 200], [5, 'Eli', 200.5], [6, 'Farah', 249.5], [7, 'Gus', 250]] : [[1, 'Asha', 1000], [2, 'Ben', 250], [3, 'Chen', 75.5]];
+  Object.assign(out, SITE[variant]);
   return out;
 }
 

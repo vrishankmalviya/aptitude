@@ -23,7 +23,7 @@ const bytes = (t) => {
 };
 /* The T-SQL type behind a column that SELECT INTO made, from what Postgres calls it. */
 const likely = (t = '') => { const [, name, args] = /^([a-z ]+?)(?:\(([\d,]+)\))?(?: without time zone)?$/.exec(t) || []; const base = { integer: 'INT', bigint: 'BIGINT', smallint: 'SMALLINT', numeric: 'DECIMAL', 'double precision': 'FLOAT', real: 'REAL', date: 'DATE', timestamp: 'DATETIME2', time: 'TIME', 'character varying': 'VARCHAR', character: 'CHAR', uuid: 'UNIQUEIDENTIFIER' }[name]; return base ? { base, args: args?.split(',').map(Number), raw: base.toLowerCase() } : { base: 'VARCHAR', args: ['MAX'], raw: 'varchar' }; };
-const TERMINATED = new Set([515, 547, 2601, 2627, 2628]);
+const TERMINATED = new Set([515, 547, 2601, 2627, 2628, 33504]);
 class Leave extends Error { constructor() { super('batch ended'); } }
 
 export class Engine {
@@ -33,8 +33,8 @@ export class Engine {
   async reset() {
     try { await this.db.exec('ROLLBACK'); } catch { /* nothing open */ }
     const r = await this.db.query(`SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname NOT IN ('information_schema', 'tsql', 'public')`);
-    await this.db.exec(`${r.rows.map((x) => `DROP SCHEMA ${Q(x.nspname).replace(x.nspname.toLowerCase(), x.nspname)} CASCADE;`).join('')} DISCARD TEMP; CREATE SCHEMA dbo; SET search_path = tsql, pg_catalog, dbo;`);
-    Object.assign(this, { tables: new Map(), constraints: new Map(), procs: new Map(), funcs: new Map(), views: new Set(), triggers: new Map(), types: new Map(), seqs: new Set(), names: new Map(), temps: [new Map()], tran: 0, doomed: false, rowcount: 0, error: 0, lastIdentity: null, caught: null, cursors: new Map(), fetch: -1, out: [], depth: 0, aliasChecks: [], nocount: false, xactAbort: false, nTemp: 0, dateFirst: 7, identityOn: null, capture: null });
+    await this.db.exec(`${r.rows.map((x) => `DROP SCHEMA ${Q(x.nspname).replace(x.nspname.toLowerCase(), x.nspname)} CASCADE;`).join('')} DISCARD TEMP; CREATE SCHEMA dbo; SET search_path = tsql, pg_catalog, dbo;`); for (const k of this.context?.keys() || []) await this.context_(k, '');
+    Object.assign(this, { tables: new Map(), constraints: new Map(), procs: new Map(), funcs: new Map(), views: new Set(), triggers: new Map(), types: new Map(), seqs: new Set(), names: new Map(), temps: [new Map()], tran: 0, doomed: false, rowcount: 0, error: 0, lastIdentity: null, caught: null, cursors: new Map(), fetch: -1, out: [], depth: 0, aliasChecks: [], nocount: false, xactAbort: false, nTemp: 0, dateFirst: 7, identityOn: null, capture: null, policies: new Map(), context: new Map() });
   }
 
   /* ---------- Entry point ---------- */
@@ -107,6 +107,7 @@ export class Engine {
     const table = e.table ? (e.table[0] === '#' || e.table[0] === '@' ? e.table.split('~')[0] : `dbo.${show(e.table)}`) : '';
     if (/^T\d{4}$/.test(c)) return T(Number(c.slice(1)), m);
     switch (c) {
+      case 'RLS01': return T(33504, `The attempted operation failed because the target object 'practice.dbo.${show(m)}' has a block predicate that conflicts with this operation. If the operation is performed on a view, the block predicate might be enforced on the underlying table. Modify the operation to target only the rows that are allowed by the block predicate.`);
       case '23505': { const v = /\)=\((.*)\) (already exists|conflicts|is duplicated)/s.exec(e.detail || '')?.[1] ?? ''; const con = this.constraints.get(e.constraint); const pk = con ? con.pk : /^pk/i.test(e.constraint || ''); const name = show(e.constraint); if (this.verb === 'ALTER TABLE') return T(1505, `The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name '${table}' and the index name '${name}'. The duplicate key value is (${v}).`); if (con?.index) return T(2601, `Cannot insert duplicate key row in object '${table}' with unique index '${name}'. The duplicate key value is (${v}).`, { severity: 14 }); return T(2627, `Violation of ${pk ? 'PRIMARY' : 'UNIQUE'} KEY constraint '${name}'. Cannot insert duplicate key in object '${table}'. The duplicate key value is (${v}).`, { severity: 14 }); }
       case '23503': { const del = /is still referenced/.test(e.detail || ''); return T(547, `The ${del ? this.verb || 'DELETE' : this.verb || 'INSERT'} statement conflicted with the ${del ? 'REFERENCE' : 'FOREIGN KEY'} constraint "${show(e.constraint)}". The conflict occurred in database "practice", table "${del ? table : `dbo.${show(/table "([^"]+)"/.exec(e.detail || '')?.[1] || '')}`}"${this.conCol(e.constraint)}.`); }
       case '23514': return T(547, `The ${this.verb || 'INSERT'} statement conflicted with the CHECK constraint "${show(e.constraint)}". The conflict occurred in database "practice", table "${table}"${this.conCol(e.constraint)}.`);
@@ -178,6 +179,34 @@ export class Engine {
     return `LATERAL (SELECT "$f".* FROM (SELECT ${args.join(', ') || '1 AS "p0"'}) "${id}", LATERAL (${body}) "$f")${as || ` AS ${Q(def.name.at(-1))}`}`;
   }
   temporal(gen, t) { return gen.no('system-versioned temporal tables', t.line); }
+
+  /* ---------- Row-level security ---------- */
+  /* The condition one predicate puts on a row. pre is what stands before a column name. */
+  predicate(x, pre) {
+    const t = this.tables.get(this.key(x.table)), names = new Map(), vars = new Map(); x.args.forEach((c, i) => { names.set(`@c${i}`, `${pre}${Q(c)}`); vars.set(`@c${i}`, { type: t.cols.find((y) => y.name === c.toLowerCase()).type, val: null }); });
+    const was = this.inRule; this.inRule = true; try { return `EXISTS (SELECT 1 FROM ${this.tableFunction(new Gen(this, { vars, names }), { name: x.fn, args: x.args.map((_, i) => ({ k: 'var', name: `@c${i}` })) }, ' AS "$ok"')})`; } finally { this.inRule = was; }
+  }
+  /* What the security policies let through when a table is read. Empty when there is none. */
+  rule(gen, parts, pre) { if (this.inRule || !this.policies.size) return ''; const key = this.key(parts); return [...this.policies.values()].filter((p) => p.on).flatMap((p) => p.list).filter((x) => x.kind === 'filter' && this.key(x.table) === key).map((x) => this.predicate(x, pre)).join(' AND '); }
+  async s_policy(s, scope) {
+    const key = this.key(s.name), full = this.full(s.name), had = this.policies.get(key); if (s.how === 'drop') { if (!this.policies.delete(key) && !s.ifx) throw new TsqlError(3701, `Cannot drop the security policy '${full}', because it does not exist or you do not have permission.`, { severity: 11 }); await this.blocks(scope); return null; }
+    if (s.how === 'create' && had) throw new TsqlError(2714, `There is already an object named '${s.name.at(-1)}' in the database.`); if (s.how === 'alter' && !had) throw new TsqlError(33268, `Cannot find the object "${full}" because it does not exist or you do not have permissions.`); const now = { name: s.name.at(-1), on: s.on ?? had?.on, list: [...(had?.list || [])] };
+    for (const x of s.items) {
+      const t = this.table(x.table, scope); if (!t) throw new TsqlError(33268, `Cannot find the object "${this.full(x.table)}" because it does not exist or you do not have permissions.`); if (x.act === 'DROP') { now.list = now.list.filter((y) => !(y.kind === x.kind && y.when === x.when && this.key(y.table) === this.key(x.table))); continue; }
+      const f = this.funcs.get(this.key(x.fn)); if (!f || f.kind === 'scalar') throw new TsqlError(208, `Invalid object name '${x.fn.join('.')}'.`); if (!f.bound) throw new TsqlError(4513, `Cannot schema bind security policy '${full}'. '${this.full(x.fn)}' is not schema bound.`); const c = x.args.find((n) => !t.cols.some((y) => y.name === n.toLowerCase())); if (c) throw new TsqlError(207, `Invalid column name '${c}'.`); now.list.push(x);
+    }
+    this.policies.set(key, now); await this.blocks(scope); return null;
+  }
+  /* BLOCK predicates are triggers in Postgres. */
+  async blocks(scope) {
+    await this.db.exec(`DO $b$ DECLARE r record; BEGIN FOR r IN SELECT tgname, tgrelid::regclass::text AS t FROM pg_trigger WHERE tgname LIKE '$block%' LOOP EXECUTE format('DROP TRIGGER %I ON %s', r.tgname, r.t); END LOOP; END $b$`); let n = 0;
+    for (const p of this.policies.values()) if (p.on) for (const x of p.list.filter((y) => y.kind === 'block')) for (const w of x.when ? [x.when] : ['AFTER INSERT', 'AFTER UPDATE', 'BEFORE UPDATE', 'BEFORE DELETE']) { const [when, verb] = w.split(' '), id = `"$block${++n}"`; await this.db.exec(`CREATE OR REPLACE FUNCTION tsql.${id}() RETURNS trigger LANGUAGE plpgsql AS $b$ BEGIN IF NOT (${this.predicate(x, when === 'AFTER' ? 'NEW.' : 'OLD.')}) THEN RAISE EXCEPTION USING ERRCODE = 'RLS01', MESSAGE = ${S(x.table.at(-1))}; END IF; RETURN ${verb === 'DELETE' ? 'OLD' : 'NEW'}; END $b$; CREATE TRIGGER ${id} BEFORE ${verb} ON ${this.gen(scope).name(x.table)} FOR EACH ROW EXECUTE FUNCTION tsql.${id}()`); }
+  }
+  context_(k, v) { return this.db.query("SELECT set_config('desk.k' || md5($1::text), $2::text, false)", [k, v]); }
+  async setContext(s, scope) {
+    const pick = (i, name) => s.args.find((a) => a.name === name) || (s.args[i] && !s.args[i].name ? s.args[i] : null), at = (i, name) => { const a = pick(i, name); if (!a) throw Object.assign(new TsqlError(201, `Procedure or function 'sp_set_session_context' expects parameter '${name}', which was not supplied.`), { proc: 'sp_set_session_context' }); return this.value(a.e, scope); };
+    const k = String(await at(0, '@key')), v = await at(1, '@value'), ro = pick(2, '@read_only') && Number(await this.value(pick(2, '@read_only').e, scope)) === 1, low = k.toLowerCase(); if (this.context.get(low)) throw Object.assign(new TsqlError(15664, `Cannot set key '${k}' in the session context. The key has been set as read_only for this session.`), { proc: 'sp_set_session_context' }); this.context.set(low, !!ro); await this.context_(low, v === null ? '' : String(v)); return null;
+  }
 
   /* ---------- Queries ---------- */
   gen(scope) { this.aliasChecks = []; return new Gen(this, scope); }
@@ -405,8 +434,8 @@ export class Engine {
   async s_drop(s, scope) {
     for (const { n } of s.names) {
       const last = n.at(-1), key = this.key(n), gone = () => { if (!s.ifx) throw new TsqlError(3701, `Cannot drop the ${s.what.toLowerCase()} '${n.join('.')}', because it does not exist or you do not have permission.`, { severity: 11 }); };
-      if (s.what === 'TABLE') { const g = this.gen(scope); if (last[0] === '#') { const real = this.tempName(last); if (!this.tables.has(real)) { gone(); continue; } await this.pg(`DROP TABLE ${Q(real)}`); this.tables.delete(real); for (const m of this.temps) m.delete(last.toLowerCase()); continue; } if (!this.tables.has(key)) { gone(); continue; } await this.pg(`DROP TABLE ${g.name(n)}`); this.tables.delete(key); this.triggers.delete(key); for (const [k, c] of this.constraints) if (c.on === key) this.constraints.delete(k); }
-      else if (s.what === 'PROCEDURE') { if (!this.procs.delete(key)) gone(); } else if (s.what === 'FUNCTION') { const f = this.funcs.get(key); if (!f) { gone(); continue; } this.funcs.delete(key); if (f.kind === 'scalar') await this.pg(`DROP FUNCTION ${n.length > 1 ? n.map(Q).join('.') : `dbo.${Q(last)}`}`); }
+      if (s.what === 'TABLE') { const g = this.gen(scope); if (last[0] === '#') { const real = this.tempName(last); if (!this.tables.has(real)) { gone(); continue; } await this.pg(`DROP TABLE ${Q(real)}`); this.tables.delete(real); for (const m of this.temps) m.delete(last.toLowerCase()); continue; } if (!this.tables.has(key)) { gone(); continue; } const user = [...this.policies.values()].find((p) => p.list.some((x) => this.key(x.table) === key)); if (user) throw new TsqlError(3729, `Cannot DROP TABLE '${this.full(n)}' because it is being referenced by object '${user.name}'.`); await this.pg(`DROP TABLE ${g.name(n)}`); this.tables.delete(key); this.triggers.delete(key); for (const [k, c] of this.constraints) if (c.on === key) this.constraints.delete(k); }
+      else if (s.what === 'PROCEDURE') { if (!this.procs.delete(key)) gone(); } else if (s.what === 'FUNCTION') { const f = this.funcs.get(key); if (!f) { gone(); continue; } const user = [...this.policies.values()].find((p) => p.list.some((x) => this.key(x.fn) === key)); if (user) throw new TsqlError(3729, `Cannot DROP FUNCTION '${this.full(n)}' because it is being referenced by object '${user.name}'.`); this.funcs.delete(key); if (f.kind === 'scalar') await this.pg(`DROP FUNCTION ${n.length > 1 ? n.map(Q).join('.') : `dbo.${Q(last)}`}`); }
       else if (s.what === 'VIEW') { if (!this.views.delete(key)) { gone(); continue; } await this.pg(`DROP VIEW ${n.length > 1 ? n.map(Q).join('.') : `dbo.${Q(last)}`}`); } else if (s.what === 'TRIGGER') { let hit = false; for (const [k, l] of this.triggers) { const m = l.filter((t) => t.key !== key); if (m.length < l.length) hit = true; this.triggers.set(k, m); } if (!hit) gone(); }
       else if (s.what === 'TYPE') { if (!this.types.delete(key)) gone(); } else if (s.what === 'INDEX') await this.pg(`DROP INDEX ${s.ifx ? 'IF EXISTS ' : ''}${Q(last)}`); else await this.pg(`DROP ${s.what} ${s.ifx ? 'IF EXISTS ' : ''}${s.what === 'SCHEMA' ? Q(last) : n.map(Q).join('.')}`);
     }
@@ -468,10 +497,10 @@ export class Engine {
     const g = this.gen(scope); if (s.set.some((x) => x.v)) g.no('SET @variable = column inside UPDATE (the "quirky update"); use a window function'); await this.prepare([s.from, s.ctes, s.where], g); const t = this.target(s, g);
     if (s.where?.k === 'currentof') s.where = this.currentOf(s.where, t); const base = t.base; const cols = this.table(base, scope)?.cols; for (const x of s.set) if (cols && !cols.some((c) => c.name === x.col.toLowerCase())) throw new TsqlError(207, `Invalid column name '${x.col}'.`); const set = (f) => s.set.map((x, i) => `${Q(x.col)} = ${x.e.k === 'default' ? 'DEFAULT' : f(x, i)}`).join(', ');
     const vals = s.set.map((x) => x.e.k === 'default' ? null : this.fit(g, x.e, cols?.find((c) => c.name === x.col.toLowerCase()))); let sql;
-    if (!s.from && !t.cte && !s.top) { const pre = this.main(g, s.ctes); sql = `${pre}UPDATE ${g.name(base)} SET ${set((_, i) => vals[i])}${s.where ? ` WHERE ${g.c(s.where)}` : ''}`; }
+    if (!s.from && !t.cte && !s.top) { const pre = this.main(g, s.ctes); const only = this.rule(g, base, `${Q(base.at(-1))}.`), cond = [s.where && `(${g.c(s.where)})`, only].filter(Boolean).join(' AND '); sql = `${pre}UPDATE ${g.name(base)} SET ${set((_, i) => vals[i])}${cond ? ` WHERE ${cond}` : ''}`; }
     else {
-      const ctes = t.cte ? this.withCtid(s, t) : s.ctes; const pre = ctes.length ? `${g.with(ctes).trimEnd()}, ` : 'WITH '; const again = s.set.map((x) => x.e.k === 'default' ? null : this.fit(g, x.e, cols?.find((c) => c.name === x.col.toLowerCase())));
-      const from = s.from ? [...(t.extra ? [{ k: 'table', name: t.base }] : []), ...s.from].map((x) => g.t(x)).join(', ') : t.cte ? Q(t.cte.name) : g.name(base); const key = t.cte ? `${Q(t.via || t.cte.name)}."$ctid"` : s.from ? `${Q(t.alias)}.ctid` : 'ctid';
+      g.ctid = true; const ctes = t.cte ? this.withCtid(s, t) : s.ctes; const pre = ctes.length ? `${g.with(ctes).trimEnd()}, ` : 'WITH '; const again = s.set.map((x) => x.e.k === 'default' ? null : this.fit(g, x.e, cols?.find((c) => c.name === x.col.toLowerCase())));
+      const from = s.from ? [...(t.extra ? [{ k: 'table', name: t.base }] : []), ...s.from].map((x) => g.t(x)).join(', ') : t.cte ? Q(t.cte.name) : g.t({ k: 'table', name: base }); const key = t.cte ? `${Q(t.via || t.cte.name)}."$ctid"` : s.from ? `${Q(t.alias)}.ctid` : 'ctid';
       sql = `${pre}"$s" AS (SELECT ${key} AS "$c"${again.map((v, i) => v === null ? '' : `, ${v} AS "$v${i}"`).join('')} FROM ${from}${s.where ? ` WHERE ${g.c(s.where)}` : ''}${s.top ? ` LIMIT ${g.x(s.top.n)}` : ''}) /*main*/UPDATE ${g.name(base)} AS "$t" SET ${set((_, i) => `"$s"."$v${i}"`)} FROM "$s" WHERE "$t".ctid = "$s"."$c"`;
     }
     if (s.output) sql += this.out_(g, s.output); await this.checkAliases(); await this.change('UPDATE', sql, s.output, scope, base); return null;
@@ -479,14 +508,14 @@ export class Engine {
   fit(g, e, col) { return col?.type && isText(col.type) ? g.asText(e) : col?.type && /^(INT|BIGINT|SMALLINT|TINYINT|BIT|DATE|DATETIME|DATETIME2|DECIMAL|NUMERIC|MONEY|FLOAT)$/.test(col.type.base) && e.k !== 'num' ? g.cast({ k: 'cast', e, type: col.type }) : g.x(e); }
   async s_delete(s, scope) {
     const g = this.gen(scope); await this.prepare([s.from, s.ctes, s.where], g); const t = this.target(s, g); if (s.where?.k === 'currentof') s.where = this.currentOf(s.where, t); let sql;
-    if (!s.from && !t.cte && !s.top) sql = `${this.main(g, s.ctes)}DELETE FROM ${g.name(t.base)}${s.where ? ` WHERE ${g.c(s.where)}` : ''}`;
-    else { const ctes = t.cte ? this.withCtid(s, t) : s.ctes; const pre = ctes.length ? `${g.with(ctes).trimEnd()}, ` : 'WITH '; const from = s.from ? [...(t.extra ? [{ k: 'table', name: t.base }] : []), ...s.from].map((x) => g.t(x)).join(', ') : t.cte ? Q(t.cte.name) : g.name(t.base); const key = t.cte ? `${Q(t.via || t.cte.name)}."$ctid"` : s.from ? `${Q(t.alias)}.ctid` : 'ctid'; sql = `${pre}"$s" AS (SELECT ${key} AS "$c" FROM ${from}${s.where ? ` WHERE ${g.c(s.where)}` : ''}${s.top ? ` LIMIT ${g.x(s.top.n)}` : ''}) /*main*/DELETE FROM ${g.name(t.base)} WHERE ctid IN (SELECT "$c" FROM "$s")`; }
+    if (!s.from && !t.cte && !s.top) { const only = this.rule(g, t.base, `${Q(t.base.at(-1))}.`), cond = [s.where && `(${g.c(s.where)})`, only].filter(Boolean).join(' AND '); sql = `${this.main(g, s.ctes)}DELETE FROM ${g.name(t.base)}${cond ? ` WHERE ${cond}` : ''}`; }
+    else { g.ctid = true; const ctes = t.cte ? this.withCtid(s, t) : s.ctes; const pre = ctes.length ? `${g.with(ctes).trimEnd()}, ` : 'WITH '; const from = s.from ? [...(t.extra ? [{ k: 'table', name: t.base }] : []), ...s.from].map((x) => g.t(x)).join(', ') : t.cte ? Q(t.cte.name) : g.t({ k: 'table', name: t.base }); const key = t.cte ? `${Q(t.via || t.cte.name)}."$ctid"` : s.from ? `${Q(t.alias)}.ctid` : 'ctid'; sql = `${pre}"$s" AS (SELECT ${key} AS "$c" FROM ${from}${s.where ? ` WHERE ${g.c(s.where)}` : ''}${s.top ? ` LIMIT ${g.x(s.top.n)}` : ''}) /*main*/DELETE FROM ${g.name(t.base)} WHERE ctid IN (SELECT "$c" FROM "$s")`; }
     if (s.output) sql += this.out_(g, s.output); await this.checkAliases(); await this.change('DELETE', sql, s.output, scope, t.base); return null;
   }
   async s_merge(s, scope) {
     const g = this.gen(scope); await this.prepare([s.source, s.ctes], g); const pre = this.main(g, s.ctes); const cols = this.table(s.table, scope)?.cols; const val = (x) => x.e.k === 'default' ? 'DEFAULT' : this.fit(g, x.e, cols?.find((c) => c.name === x.col.toLowerCase()));
     const whens = s.whens.map((w) => `WHEN ${w.not ? 'NOT ' : ''}MATCHED${w.by ? ` BY ${w.by}` : ''}${w.cond ? ` AND ${g.c(w.cond)}` : ''} THEN ${w.act === 'delete' ? 'DELETE' : w.act === 'update' ? `UPDATE SET ${w.set.map((x) => `${Q(x.col)} = ${val(x)}`).join(', ')}` : `INSERT${w.cols ? ` (${w.cols.map(Q).join(', ')})` : this.colList(s.table, scope)} ${w.defaults ? 'DEFAULT VALUES' : `VALUES (${w.vals.map((e, i) => w.cols ? val({ col: w.cols[i], e }) : g.x(e)).join(', ')})`}`}`);
-    let sql = `${pre}MERGE INTO ${g.name(s.table)}${s.as ? ` AS ${Q(s.as)}` : ''} USING ${g.t(s.source)} ON ${g.c(s.on)} ${whens.join(' ')}`; if (s.output) sql += this.out_(g, s.output); if ((this.triggers.get(this.key(s.table)) || []).length) g.no('MERGE into a table with triggers'); await this.checkAliases(); await this.change('MERGE', sql, s.output, scope, s.table); return null;
+    let sql = `${pre}MERGE INTO ${g.name(s.table)}${s.as ? ` AS ${Q(s.as)}` : ''} USING ${g.t(s.source)} ON ${g.c(s.on)} ${whens.join(' ')}`; if (s.output) sql += this.out_(g, s.output); if ((this.triggers.get(this.key(s.table)) || []).length) g.no('MERGE into a table with triggers'); if (this.rule(g, s.table, '')) g.no('MERGE into a table with a security policy'); await this.checkAliases(); await this.change('MERGE', sql, s.output, scope, s.table); return null;
   }
 
   /* ---------- Procedures, functions, triggers ---------- */
@@ -507,7 +536,7 @@ export class Engine {
   }
   s_trigger(s) { if (s.when === 'INSTEAD') new Gen(this, {}).no('INSTEAD OF triggers'); const k = this.key(s.table); const l = (this.triggers.get(k) || []).filter((t) => t.key !== this.key(s.name)); l.push({ key: this.key(s.name), name: s.name.at(-1), events: s.events, body: s.body }); this.triggers.set(k, l); return null; }
   async s_exec(s, scope) {
-    const n = s.name.at(-1).toLowerCase(); if (n === 'sp_executesql') return this.executeSql(s, scope); if (n === 'sp_rename') return this.rename(s, scope); if (/^(sp_|xp_)/.test(n) && !this.procs.has(this.key(s.name))) new Gen(this, scope).no(s.name.at(-1), s.line);
+    const n = s.name.at(-1).toLowerCase(); if (n === 'sp_executesql') return this.executeSql(s, scope); if (n === 'sp_rename') return this.rename(s, scope); if (n === 'sp_set_session_context') return this.setContext(s, scope); if (/^(sp_|xp_)/.test(n) && !this.procs.has(this.key(s.name))) new Gen(this, scope).no(s.name.at(-1), s.line);
     const p = this.procs.get(this.key(s.name)); if (!p) throw new TsqlError(2812, `Could not find stored procedure '${s.name.join('.')}'.`, { state: 62 }); const vars = new Map(), back = []; let pos = 0, named = false;
     for (const a of s.args) { let q; if (a.name) { named = true; q = p.params.find((x) => x.name === a.name); if (!q) throw new TsqlError(8145, `${a.name} is not a parameter for procedure ${p.name.at(-1)}.`); } else { if (named) throw new TsqlError(119, `Must pass parameter number ${pos + 1} and subsequent parameters as '@name = value'.`, { severity: 15 }); q = p.params[pos++]; if (!q) throw new TsqlError(8144, `Procedure or function ${p.name.at(-1)} has too many arguments specified.`); } if (a.dflt) continue; const tt = this.types.get(this.key([q.type.schema || 'dbo', q.type.base])); if (tt?.table) { vars.set(q.name, { table: scope.vars.get(a.e.name)?.table }); continue; } vars.set(q.name, { type: q.type, val: this.str(await this.value(a.e, scope, q.type)) }); if (a.out) { if (!q.out) throw new TsqlError(8162, `The formal parameter "${q.name}" was not declared as an OUTPUT parameter, but the actual parameter passed in requested output.`); back.push([a.e.name, q.name]); } }
     for (const q of p.params) if (!vars.has(q.name)) { if (!q.dflt) throw Object.assign(new TsqlError(201, `Procedure or function '${p.name.at(-1)}' expects parameter '${q.name}', which was not supplied.`), { proc: this.full(p.name) }); vars.set(q.name, { type: q.type, val: this.str(await this.value(q.dflt, { vars: new Map() }, q.type)) }); }

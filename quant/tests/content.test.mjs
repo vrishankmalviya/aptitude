@@ -25,7 +25,7 @@ test('ids are unique and stay the same in every file system', () => {
   for (const id of [...ids, ...modules.map((m) => m.id)]) assert.match(id, /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/);
 });
 test('every question explains itself before it shows code', () => {
-  for (const q of questions) { for (const part of ['explain', 'logic']) assert.ok((q[part] || []).map((b) => b.text || b.code || '').join('').length > 20, `${q.id} has no ${part}`); assert.ok(q.kind === 'trace' || Object.keys(q.code).length, `${q.id} has no solution`); assert.ok(['easy', 'medium', 'hard'].includes(q.level), q.id); assert.ok(q.minutes > 0, q.id); assert.ok(q.tags.length, `${q.id} has no tags`); }
+  for (const q of questions) { for (const part of ['explain', 'logic']) assert.ok((q[part] || []).map((b) => b.text || b.code || '').join('').length > 20, `${q.id} has no ${part}`); assert.ok(['trace', 'choice', 'match', 'word'].includes(q.kind) || q.steps || Object.keys(q.code).length, `${q.id} has no solution`); assert.ok(['easy', 'medium', 'hard'].includes(q.level), q.id); assert.ok(q.minutes > 0, q.id); assert.ok(q.tags.length, `${q.id} has no tags`); }
 });
 test('the texts use plain punctuation', () => {
   for (const m of modules) { const src = fs.readFileSync(`${root}content/${m.file}`, 'utf8'); assert.doesNotMatch(src, /[—–]/, `${m.file} has a long dash`); assert.doesNotMatch(src, /\p{Extended_Pictographic}/u, `${m.file} has an emoji`); }

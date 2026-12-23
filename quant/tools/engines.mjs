@@ -9,7 +9,7 @@ export async function sql() { const { PGlite } = await import('@electric-sql/pgl
 export function pyodideDir() { const dir = process.env.PYODIDE_DIR || fileURLToPath(new URL('node_modules/pyodide-full/', root)); return fs.existsSync(dir) ? dir.replace(/\/?$/, '/') : ''; }
 export async function python() {
   const { loadPyodide, version } = await import('pyodide'); const { PythonRunner } = await import('../js/run/python.js'); const dir = pyodideDir(), cache = fileURLToPath(new URL('node_modules/.cache/pyodide/', root));
-  const py = await loadPyodide(dir ? { indexURL: dir, packageBaseUrl: dir } : { packageBaseUrl: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`, packageCacheDir: cache }); return new PythonRunner(py);
+  const py = await loadPyodide(dir ? { indexURL: dir, packageBaseUrl: dir } : { packageBaseUrl: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`, packageCacheDir: cache }); return new PythonRunner(py, fileURLToPath(new URL('vendor/py/', root)));
 }
 export async function cpp() {
   const { runClang } = await import('@yowasp/clang'); const { CppRunner } = await import('../js/run/cpp.js'); const quiet = (a, f, o) => runClang(a, f, { fetchProgress() {}, ...o });

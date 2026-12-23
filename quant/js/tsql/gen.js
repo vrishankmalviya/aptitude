@@ -49,7 +49,7 @@ export class Gen {
         if (/^(DATEADD|DATETRUNC)$/.test(e.name)) return this.stype(e.args.at(-1))?.lit ? { base: 'DATETIME', args: [] } : this.stype(e.args.at(-1));
         if (/^(EOMONTH|DATEFROMPARTS)$/.test(e.name)) return { base: 'DATE', args: [] };
         if (/^(DATEDIFF|DATEPART|YEAR|MONTH|DAY|LEN|CHARINDEX|COUNT|ROW_NUMBER|RANK|DENSE_RANK)$/.test(e.name)) return { base: 'INT', args: [] };
-        if (/^(UPPER|LOWER|LTRIM|RTRIM|TRIM|LEFT|RIGHT|SUBSTRING|REPLACE|STUFF|CONCAT|CONCAT_WS|REPLICATE|FORMAT|DATENAME|STRING_AGG|QUOTENAME|SPACE|CHAR|ERROR_MESSAGE|STR)$/.test(e.name)) return { base: 'VARCHAR', args: ['MAX'] };
+        if (/^(UPPER|LOWER|LTRIM|RTRIM|TRIM|LEFT|RIGHT|SUBSTRING|REPLACE|STUFF|CONCAT|CONCAT_WS|REPLICATE|FORMAT|DATENAME|STRING_AGG|QUOTENAME|SPACE|CHAR|ERROR_MESSAGE|STR|SESSION_CONTEXT)$/.test(e.name)) return { base: 'VARCHAR', args: ['MAX'] };
         if (/^(ISNULL|COALESCE|NULLIF|MIN|MAX)$/.test(e.name)) return this.stype(e.args[0]);
         return null;
       default: return null;
@@ -205,7 +205,7 @@ export class Gen {
       case 'OBJECT_ID': return this.eng.objectId(this, a); case 'DB_NAME': return "'practice'"; case 'SUSER_SNAME': case 'SYSTEM_USER': case 'CURRENT_USER': case 'USER': case 'SESSION_USER': case 'ORIGINAL_LOGIN': case 'USER_NAME': return "'learner'"; case 'HOST_NAME': return "'browser'"; case 'APP_NAME': return "'quant desk'"; case 'COL_LENGTH': return this.eng.colLength(this, a); case 'OBJECT_NAME': return `(SELECT name FROM tsql.sys_tables WHERE object_id = ${this.x(a[0])})`;
       case 'SCOPE_IDENTITY': case 'IDENT_CURRENT': return this.eng.lastIdentity === null ? 'NULL::numeric' : String(this.eng.lastIdentity); case 'ROWCOUNT_BIG': return String(this.eng.rowcount); case 'XACT_STATE': return String(this.eng.xactState());
       case 'ERROR_NUMBER': case 'ERROR_SEVERITY': case 'ERROR_STATE': case 'ERROR_LINE': { const v = this.eng.caught?.[n.slice(6).toLowerCase()]; return v === undefined || v === null ? 'NULL::int' : `(${v})`; } case 'ERROR_MESSAGE': return this.eng.caught ? `${S(this.eng.caught.message)}::text` : 'NULL::text'; case 'ERROR_PROCEDURE': return this.eng.caught?.proc ? `${S(this.eng.caught.proc)}::text` : 'NULL::text';
-      case 'SESSION_CONTEXT': return 'NULL';
+      case 'SESSION_CONTEXT': need(1); return `tsql.ctx((${X(0)})::text)`;
       default: throw new TsqlError(195, `'${n}' is not a recognized built-in function name.`, { severity: 15, line: f.line });
     }
   }
@@ -340,7 +340,7 @@ export class Gen {
   t(t) {
     const as = (n) => n.as ? ` AS ${Q(n.as)}${n.cols ? ` (${n.cols.map(Q).join(', ')})` : ''}` : '';
     switch (t.k) {
-      case 'table': { if (t.sys) return this.eng.temporal(this, t, as(t)); return `${this.name(t.name)}${as(t) || (t.name.at(-1)[0] === '@' ? '' : t.name.at(-1)[0] === '#' ? ` AS ${Q(t.name.at(-1))}` : '')}`; }
+      case 'table': { if (t.sys) return this.eng.temporal(this, t, as(t)); const only = this.eng.rule(this, t.name, '"$r".'); if (only) return `(SELECT ${this.ctid ? '"$r".ctid AS ctid, ' : ''}"$r".* FROM ${this.name(t.name)} AS "$r" WHERE ${only})${as(t) || ` AS ${Q(t.name.at(-1))}`}`; return `${this.name(t.name)}${as(t) || (t.name.at(-1)[0] === '@' ? '' : t.name.at(-1)[0] === '#' ? ` AS ${Q(t.name.at(-1))}` : '')}`; }
       case 'rawtable': return `${t.sql} AS ${Q(t.as)}`;
       case 'derived': return `(${this.query(t.q, { derived: true, named: t.cols ? null : t.as })})${as(t)}`;
       case 'values': return `(VALUES ${t.rows.map((r) => `(${r.map((e) => this.x(e)).join(', ')})`).join(', ')})${as(t)}`;

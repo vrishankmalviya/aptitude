@@ -16,6 +16,7 @@ CREATE FUNCTION tsql.to_${name}(v text) RETURNS ${pg} LANGUAGE plpgsql IMMUTABLE
 
 export const HELPERS = `
 CREATE SCHEMA tsql;
+CREATE FUNCTION tsql.ctx(k text) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT nullif(current_setting('desk.k' || md5(lower(k)), true), '') $f$;
 CREATE COLLATION tsql.ci (provider = icu, locale = 'und@colStrength=secondary', deterministic = false);
 CREATE FUNCTION tsql.fail(num int, msg text) RETURNS boolean LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION USING ERRCODE = 'T' || lpad(num::text, 4, '0'), MESSAGE = msg; END $f$;
 ${toInts}
