@@ -8,7 +8,7 @@ Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pa
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
 | Learn | 88 lessons with 506 questions, as one route in ten stages or by subject. Every example can be run and changed |
-| Multi-user | From one user to many: 8 lessons with 79 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
+| Multi-user | From one user to many: 11 lessons with 108 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
 | Mock | Five kinds of timed rounds without help, with a review at the end |
