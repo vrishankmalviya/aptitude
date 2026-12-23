@@ -140,7 +140,7 @@ out = io.StringIO()
 pstats.Stats(prof, stream=out).strip_dirs().sort_stats("tottime").print_stats(4)
 print(out.getvalue()[:700])
 ```
-```out
+```out df2ff3
          18003 function calls in 0.127 seconds
 
    Ordered by: internal time

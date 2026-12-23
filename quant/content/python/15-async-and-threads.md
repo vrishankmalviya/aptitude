@@ -166,7 +166,7 @@ with ThreadPoolExecutor(max_workers=8) as pool:
 print(results)
 print("about", round(time.perf_counter() - start, 1), "seconds")
 ```
-```out
+```out 7111d8
 [('AAPL', 4), ('MSFT', 4), ('XOM', 3), ('JPM', 3)]
 about 0.2 seconds
 ```
@@ -191,7 +191,7 @@ for t in threads: t.start()
 for t in threads: t.join()
 print("expected 800000, lost some:", total < 800_000)
 ```
-```out
+```out cd811f
 expected 800000, lost some: True
 ```
 

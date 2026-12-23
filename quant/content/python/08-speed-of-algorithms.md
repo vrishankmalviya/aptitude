@@ -59,7 +59,7 @@ fast = time.perf_counter() - start
 
 print(f"list {slow * 1000:.1f} ms, set {fast * 1000:.2f} ms")
 ```
-```out
+```out c8d1eb
 list 306.1 ms, set 0.18 ms
 ```
 

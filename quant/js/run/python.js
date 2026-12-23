@@ -2,7 +2,7 @@
 import { rules } from './compare.js';
 
 export const HARNESS = String.raw`
-import ast, asyncio, builtins, io, json, linecache, math, sys, time, tokenize, traceback
+import ast, asyncio, builtins, gc, io, json, linecache, math, sys, time, tokenize, traceback, warnings
 from asyncio import base_events, events, runners
 
 class _Selector:
@@ -151,6 +151,13 @@ def _checks(tests, ns, out):
         res.append(r)
     return res
 
+_limit, _filters = sys.getrecursionlimit(), warnings.filters[:]
+def _clean(): # one Python serves every run of the page: put back what a program may have changed for good
+    m = sys.modules; sys.settrace(None); sys.setprofile(None); sys.setrecursionlimit(_limit); gc.enable(); warnings.filters[:] = _filters
+    if 'tracemalloc' in m: m['tracemalloc'].stop()
+    if 'decimal' in m: m['decimal'].setcontext(m['decimal'].DefaultContext.copy())
+    if 'numpy' in m: m['numpy'].seterr(divide='warn', over='warn', under='ignore', invalid='warn')
+
 def desk_run(given, code, tests, emit):
     global _emit; _emit = emit; out, err = _Out('text'), _Out('err'); old = sys.stdout, sys.stderr; sys.stdout, sys.stderr = out, err; res = {'checks': []}
     ns = {'__name__': '__main__', '__builtins__': builtins, 'chart': chart, 'raises': raises, 'near': near, 'within': within, 'output': lambda: ''.join(out.all)}; import random; random.seed(7)
@@ -161,7 +168,7 @@ def desk_run(given, code, tests, emit):
         if tests is not None: res['checks'] = _checks(tests, ns, out)
     except SystemExit: pass
     except BaseException as e: res['error'] = _problem(e)
-    finally: out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
+    finally: _clean(); out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
     return json.dumps(res)
 `;
 

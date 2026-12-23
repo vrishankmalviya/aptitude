@@ -101,7 +101,7 @@ int main() {
     measure("with reserve", [&] { ready.push_back({190.1, 190.2, 1}); });
 }
 ```
-```out
+```out ad45fa
 push_back        median   22   99%    29   max  1411460 ns
 with reserve     median   23   99%    24   max    42027 ns
 ```

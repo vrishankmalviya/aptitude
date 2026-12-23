@@ -13,6 +13,7 @@ import { explore } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60;
+const sha = (s) => createHash('sha1').update(s).digest('hex');
 if (process.send) await worker(); else await main();
 
 /* ---- one engine per process ---- */
@@ -45,7 +46,7 @@ function fences(src) { // every runnable block with the place of its "out" block
   while (i < L.length) {
     const m = /^```(\w+)\s+(.*)$/.exec(L[i]); if (!m) { if (/^```\S*/.test(L[i])) { i++; while (i < L.length && L[i].trim() !== '```') i++; } i++; continue; }
     let j = i + 1; while (L[j].trim() !== '```') j++; const f = { lang: m[1], role: m[2].trim(), code: L.slice(i + 1, j).join('\n'), line: i + 1, end: j }; let k = j + 1; while (k < L.length && !L[k].trim()) k++;
-    if (/^```out/.test(L[k] || '')) { let e = k + 1; while (L[e].trim() !== '```') e++; f.out = { from: k, to: e, text: L.slice(k + 1, e).join('\n') }; }
+    if (/^```out/.test(L[k] || '')) { let e = k + 1; while (L[e].trim() !== '```') e++; f.out = { from: k, to: e, tag: L[k].slice(6).trim(), text: L.slice(k + 1, e).join('\n') }; }
     if (/^(run|native|trace)\b/.test(f.role)) out.push(f); i = j + 1;
   }
   return out;
@@ -61,12 +62,16 @@ async function main() {
     const outs = fences(f.src); let n = 0; const given = {}, setup = {};
     const compare = (fence, where, varies) => (r) => {
       if (r.fail) return fail(where, r.fail); if (fence.role.includes('fails') ? !r.error : r.error) return fail(where, fence.role.includes('fails') ? 'meant to fail, but it ran' : r.text);
-      if (varies && fence.out) return; if (!fence.out || fence.out.text !== r.text) { if (flag('--write')) { f.edits ||= []; f.edits.push({ fence, text: r.text }); } else fail(where, `${fence.out ? 'the output shown is not what it prints' : 'no output recorded'} (run with --write)\n${r.text.slice(0, 500)}`); }
+      if (varies) { // the numbers differ from run to run, so a recorded output stays for as long as the code does
+        const tag = sha(`${varies}\n${fence.code}`).slice(0, 6); if (fence.out?.tag === tag) return; if (flag('--write')) { (f.edits ||= []).push({ fence, text: r.text, tag }); return; }
+        return fail(where, fence.out ? 'the code has changed since its output was recorded (run with --write)' : 'no output recorded (run with --write)');
+      }
+      if (!fence.out || fence.out.text !== r.text) { if (flag('--write')) { f.edits ||= []; f.edits.push({ fence, text: r.text }); } else fail(where, `${fence.out ? 'the output shown is not what it prints' : 'no output recorded'} (run with --write)\n${r.text.slice(0, 500)}`); }
     };
     for (const b of mod.lesson) {
       if (b.text) continue; if (b.role === 'given') { given[b.lang] = [given[b.lang], b.code].filter(Boolean).join('\n'); continue; } if (b.role === 'setup') { setup[b.lang] = [setup[b.lang], b.code].filter(Boolean).join('\n'); continue; }
       if (!/^(run|native)\b/.test(b.role)) continue; const fence = outs[n++], where = `${mod.id}, line ${fence.line}`; if (fence.code !== b.code) { fail(where, 'blocks out of step'); break; }
-      add({ do: b.role.startsWith('native') ? 'native' : 'run', role: b.role, lang: b.lang, code: b.code, q: { tables: mod.tables, given: { ...given }, setup: setup[b.lang] }, then: compare(fence, where, /varies|native/.test(b.role)) });
+      add({ do: b.role.startsWith('native') ? 'native' : 'run', role: b.role, lang: b.lang, code: b.code, q: { tables: mod.tables, given: { ...given }, setup: setup[b.lang] }, then: compare(fence, where, /varies|native/.test(b.role) && (given[b.lang] || ' ')) });
     }
     for (const q of mod.questions) {
       questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
@@ -90,11 +95,11 @@ async function main() {
   }
   await runAll(tasks, flag('--fresh'), flag('-v'));
   const lost = tasks.filter((t) => !t.answered); if (lost.length) fail('the checker itself', `${lost.length} tasks were never run`);
-  for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = ['```out', ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
+  for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text, tag } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = [`\`\`\`out${tag ? ` ${tag}` : ''}`, ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
   for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${fails.length} problems`); process.exit(fails.length ? 1 : 0);
 }
 async function runAll(tasks, fresh, verbose) {
-  const hash = (s) => createHash('sha1').update(s).digest('hex'), stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
+  const hash = sha, stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
   stamp.py = src('js/run/python.js', 'js/run/compare.js', 'js/run/text.js') + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [] };

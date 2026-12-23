@@ -25,7 +25,7 @@ int main() {
     std::cout << position << "\n";
 }
 ```
-```out
+```out 84cfb8
 1246301
 ```
 
@@ -68,7 +68,7 @@ int main() {
     std::cout << qty << " " << volume << "\n";
 }
 ```
-```out
+```out c60ff9
 0 200000
 ```
 
@@ -139,7 +139,7 @@ int main() {
     std::cout << sum << "\n";
 }
 ```
-```out
+```out 161fdd
 500500
 ```
 
@@ -168,7 +168,7 @@ int main() {
     std::cout << right << (wrong < 2'000'000 ? ", but wrong has lost some\n" : "\n");
 }
 ```
-```out
+```out 1057da
 2000000, but wrong has lost some
 ```
 
@@ -199,7 +199,7 @@ int main() {
     });
 }
 ```
-```out
+```out 1a72d2
 190.25
 ```
 
