@@ -28,6 +28,8 @@ Your progress stays in this browser. Use **Progress**, **Save a copy** before yo
 | T-SQL | An own T-SQL engine on top of the same database | Its results were compared with SQL Server 2022, see below. It covers what the lessons use, not every command |
 | C++ | Clang 22 with C++23 ([YoWASP](https://yowasp.org)) | 32-bit addresses, no threads, and undefined behaviour is reported. Not a place to measure nanoseconds |
 
+The page needs a browser from the middle of 2024 or newer: Chrome 123, Firefox 120, Safari 17.5. It was tested in Chromium.
+
 The first run of a language downloads it from a CDN. After that it is kept on the device, and lessons you have opened work without internet.
 
 ## Working on it
