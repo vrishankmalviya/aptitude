@@ -19,7 +19,7 @@ test('a copy of a session goes its own way', async () => {
 test('says clearly what this terminal does not have', async () => {
   const a = await play(`${START}git svn info`); assert.match(a.out, /This terminal does not have "git svn"/); assert.notEqual(a.code, 0);
   const b = await play(`${START}git log --dirstat`); assert.match(b.out, /unknown option `dirstat'\nThis terminal does not know every option of git/); assert.equal(b.code, 129);
-  const c = await play(`${START}git comit`); assert.match(c.out, /'comit' is not a git command/); const d = await play(`${START}vim a.txt`); assert.notEqual(d.code, 0);
+  const c = await play(`${START}git comit`); assert.match(c.out, /'comit' is not a git command/); const d = await play(`${START}docker ps`); assert.equal(d.code, 127); assert.match(d.out, /docker/);
 });
 test('help is short and points to the full pages', async () => { for (const c of ['git help', 'git commit --help', 'git help rebase', 'git rebase -h']) { const r = await play(c); assert.ok(r.out.length > 40 && r.out.length < 4000, c); } assert.match((await play('git help rebase')).out, /git-scm\.com/); });
 test('no command breaks down, whatever is typed', async () => {
