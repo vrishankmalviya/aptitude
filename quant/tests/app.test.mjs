@@ -52,6 +52,12 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
     await page.locator('.lesson a[href="#/multi"]').first().click(); await page.waitForSelector('.stages'); await t.go('/learn'); await page.waitForSelector('.stages'); assert.equal(await page.locator('.mod.multi').count(), 0, 'the course stays in its own tab');
   });
 
+  app('a module that two courses share stays in the course it was opened from', {}, async (t) => {
+    const { page } = t, tab = 'nav [aria-current="page"]', open = () => page.locator('.stages .mod', { hasText: 'The database from zero' }).click();
+    for (const [id, name] of [['backend', 'Backend'], ['multi', 'Multi-user'], ['backend', 'Backend']]) { await t.go('/'); await page.click(`nav a[href="#/${id}"]`); await page.waitForSelector('.stages'); assert.equal(await t.say(tab), name); await open(); await page.waitForSelector('.lesson'); assert.equal(await t.say(tab), name); assert.equal(await t.say('.lesson .crumb a'), name); assert.equal(await page.getAttribute('.lesson .crumb a', 'href'), `#/${id}`); await page.waitForSelector('.practice a[href^="#/m/"]'); const next = await page.getAttribute('.practice a[href^="#/m/"]', 'href'); assert.match(next, id === 'multi' ? /multi\/from-one-to-many/ : /m\/(backend\/|multi\/cookies)/); }
+    await t.go('/m/multi/roles'); await page.reload(); await page.waitForSelector('.lesson'); assert.equal(await t.say(tab), 'Multi-user', 'opened from a link: the course it was written for');
+  });
+
   app('takes answers with a tap: pick one, and sort lines into groups', { phone: true }, async (t) => {
     const { page } = t, said = () => t.say('.said'); let q = some((x) => x.kind === 'choice' && x.choices.filter((c) => c.ok).length === 1); await t.go(`/q/${q.id}`); await page.waitForSelector('.pick'); const tap = (c) => page.locator('.options button', { hasText: c.text.replaceAll('`', '') }).click();
     await tap(q.choices.find((c) => !c.ok)); assert.match(await said(), /Not that one/); assert.equal(await page.locator('.because').count(), 1, 'says why'); assert.ok(!(await t.shown('.stamp'))); await tap(q.choices.find((c) => c.ok)); assert.equal(await said(), 'Right.'); await page.waitForSelector('.stamp'); assert.match(await t.say('.done p'), /^Solved/);
@@ -188,7 +194,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   for (const part of [0, 1, 2]) app(`every page opens and fits on a small phone, part ${part + 1} of 3`, { phone: true, width: 360 }, async (t) => {
-    const { page } = t, pages = ['/', '/learn', '/multi', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((x) => new RegExp(process.env.PAGES || '').test(x)).filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
+    const { page } = t, pages = ['/', '/learn', '/backend', '/multi', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((x) => new RegExp(process.env.PAGES || '').test(x)).filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
     for (const p of pages) {
       const work = p.startsWith('/q/'); await page.evaluate((h) => { document.querySelector('#app').replaceChildren(); location.hash = h; }, p); await page.waitForSelector(work ? '.work :is(.cm-content, .spot, .answer, .arrange, .race, .pick, .match)' : ':is(.page, .lesson) h1');
       const found = await page.evaluate(() => { for (const n of [1, 2, 3]) document.querySelector(`[data-step="${n}"]`)?.click(); document.querySelectorAll('#app details').forEach((d) => { d.open = true; });

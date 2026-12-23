@@ -11,6 +11,7 @@ export const ROUNDS = [
   { id: 'cpp', name: 'C++ round', minutes: 50, about: 'Read code, find a bug, then write something small that has to be right.', slots: [{ l: 'cpp', lv: ['easy', 'medium'], kinds: ['trace', 'bug'] }, { l: 'cpp', lv: ['medium', 'hard'], kinds: ['bug', 'trace'] }, code('cpp', 'medium'), code('cpp', 'hard', 'medium')], home: 'cpp' },
   { id: 'review', name: 'Code review round', minutes: 35, about: 'Five pieces of code that look fine. Find what is wrong and fix it.', slots: ['py', 'sql', 'cpp', 'py', 'tsql'].map((l) => ({ l, lv: ['medium', 'hard', 'easy'], kinds: ['bug'] })) },
   { id: 'git', name: 'Git round', minutes: 30, about: 'Four repositories in trouble. Bring each one back into shape.', slots: [code('git', 'medium'), code('git', 'medium', 'hard'), code('git', 'hard', 'medium'), { l: 'git', lv: ['medium', 'hard', 'easy'], kinds: ['bug'] }] },
+  { id: 'backend', name: 'Backend round', minutes: 55, about: 'Two endpoints to write, a service with a mistake in it, and a procedure or query for SQL Server.', slots: [{ ...code('py', 'easy', 'medium'), of: 'api' }, { l: 'py', of: 'api', lv: ['medium', 'hard', 'easy'], kinds: ['bug'] }, { ...code('py', 'hard', 'medium'), of: 'api' }, { ...code('tsql', 'medium', 'hard'), of: 'api' }] },
   { id: 'every', name: 'Every language', minutes: 75, about: 'One medium or hard problem in each language, back to back.', slots: ['py', 'sql', 'tsql', 'cpp'].map((l) => code(l, 'medium', 'hard')) },
 ];
 const typed = {}; // SQL and T-SQL answers last as long as the page is open

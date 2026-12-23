@@ -1,6 +1,6 @@
 # Quant desk
 
-Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pass a coding round for quant developers. A second course turns a website for one person into one for many users, starting from no knowledge of backends at all. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
+Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pass a coding round for quant developers. A second course teaches backends from zero to advanced, and a third turns a website for one person into one for many users. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
 
 ## What is in it
 
@@ -8,10 +8,11 @@ Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pa
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
 | Learn | 88 lessons with 506 questions, as one route in ten stages or by subject. Every example can be run and changed |
+| Backend | From zero to advanced: 3 lessons with 29 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
-| Mock | Five kinds of timed rounds without help, with a review at the end |
+| Mock | Seven kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
 Nine subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).

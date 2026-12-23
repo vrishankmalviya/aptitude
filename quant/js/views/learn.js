@@ -1,7 +1,7 @@
-/* Learn: the route in stages, or one subject at a time. The multi-user course and the logic gym have a page of their own. */
+/* Learn: the route in stages, or one subject at a time. The two backend courses and the logic gym have a page of their own. */
 import * as content from '../content.js';
 import { TRACKS } from '../parse.js';
-import { STAGES, TOPICS, begun, finished, nextUp } from '../route.js';
+import { COURSES, STAGES, begun, finished, nextUp } from '../route.js';
 import * as store from '../store.js';
 import { el, esc, squares } from '../ui.js';
 
@@ -20,7 +20,11 @@ export function logic(host) {
     <section class="routine"><h2>The routine, every time</h2><ol><li><b>Say it back.</b> What goes in, what comes out, in one sentence.</li><li><b>Do one by hand.</b> Take the smallest example that is not trivial and write down each move.</li><li><b>Name the state.</b> What did you have to remember between moves? Those are your variables.</li><li><b>Write the plan in words.</b> Three to six lines. No code yet.</li><li><b>Break it.</b> Empty input, one item, all equal, negative numbers.</li><li><b>Then type.</b> Check, and compare your plan with ours.</li></ol></section>
     <ol class="mods">${ms.map((m) => line(m, m === next)).join('')}</ol><p class="small">${ms.length} modules and ${qs.length} questions.</p></div>`));
 }
-export function multi(host) {
-  const next = nextUp(TOPICS), ms = content.inTrack('multi'), qs = ms.flatMap((m) => m.questions), more = TOPICS.flatMap((s) => s.modules).filter((id) => !content.module(id)).length;
-  host.replaceChildren(el(`<div class="page"><header class="head"><h1>From one user to many</h1><p>Your website works for one person. This course turns it into one that many people sign in to, where everybody sees their own data and only an admin can manage it. ${ms.length} modules and ${qs.length} questions, ${hours(ms)}.</p></header>${next ? `<p class="acts"><a class="go" href="#/m/${next.id}">${begun(TOPICS) ? 'Go on' : 'Start'}: ${esc(next.title)}</a></p>` : ''}<div class="stages">${stages(TOPICS, next)}</div>${more ? `<p class="small">${more === 1 ? 'One more module is' : `${more} more modules are`} being written. Each one appears here as soon as it is ready.</p>` : ''}</div>`));
+const ABOUT = {
+  multi: ['From one user to many', 'Your website works for one person. This course turns it into one that many people sign in to, where everybody sees their own data and only an admin can manage it.'],
+  backend: ['Backend from zero to advanced', 'What happens behind a website, from the first request to a service that many people rely on: APIs with FastAPI, databases, security, background work, speed and running it. The beginning and the part about signing in are the same modules as in Multi-user, so what you have done there counts here.'],
+};
+export function course(host, id) {
+  const topics = COURSES[id], [title, about] = ABOUT[id], next = nextUp(topics), all = topics.flatMap((s) => s.modules), ms = all.map(content.module).filter(Boolean), qs = ms.flatMap((m) => m.questions), more = all.length - ms.length;
+  host.replaceChildren(el(`<div class="page"><header class="head"><h1>${title}</h1><p>${about} ${ms.length} modules and ${qs.length} questions, ${hours(ms)}.</p></header>${next ? `<p class="acts"><a class="go" href="#/m/${next.id}">${begun(topics) ? 'Go on' : 'Start'}: ${esc(next.title)}</a></p>` : ''}<div class="stages">${stages(topics, next)}</div>${more ? `<p class="small">${more === 1 ? 'One more module is' : `${more} more modules are`} being written. Each one appears here as soon as it is ready.</p>` : ''}</div>`));
 }

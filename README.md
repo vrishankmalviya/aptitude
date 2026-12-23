@@ -4,7 +4,7 @@ The home screen has three subjects:
 
 - **Math** (this folder): mental maths, aptitude and finance.
 - **English** (`english/`): Poetry Path, made from the source in [`poetry-path/`](poetry-path/README.md). Do not edit `english/` by hand.
-- **Quant** (`quant/`): Python, SQL, T-SQL and C++ on the way to a job as a quant developer, and a course that turns a website for one person into one for many users. It has [its own README](quant/README.md).
+- **Quant** (`quant/`): Python, SQL, T-SQL and C++ on the way to a job as a quant developer, a backend course from zero to advanced, and a course that turns a website for one person into one for many users. It has [its own README](quant/README.md).
 
 Each subject keeps its progress under its own name in the browser. The site installs as one app and opens without internet after one visit.
 

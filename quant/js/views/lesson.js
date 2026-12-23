@@ -6,7 +6,7 @@ import { LANGS, slug } from '../parse.js';
 import * as engines from '../run/index.js';
 import * as store from '../store.js';
 import { $, $$, code, el, esc, fill, md, outlet, recorded, row, squares, table } from '../ui.js';
-import { after } from '../route.js';
+import { after, courseOf } from '../route.js';
 
 function example(b, out, ctx) {
   const native = b.role.startsWith('native'), box = el(`<figure class="snip ${b.lang}"><div class="top"><span>${LANGS[b.lang]}</span><span class="engine" role="status"></span>${native ? '' : '<button class="link" data-edit>Edit</button><button class="alt" data-run>Run</button>'}</div><div class="src"></div><div class="res"></div></figure>`), src = $('.src', box), res = $('.res', box); src.append(code(b.code, b.lang));
@@ -32,7 +32,7 @@ async function sessions(shown, page) {
 }
 
 export async function lesson(host, id, still = () => true) {
-  const m = await content.full(id); if (!still()) return null; const meta = content.module(id), t = content.track(meta.track), given = {}, setup = {}, shown = new Map(); const page = el(`<article class="lesson ${t.lang} ${t.id}"><header class="slip"><div><p class="crumb"><a href="${t.own ? `#/${t.id}` : `#/learn/${t.id}`}">${esc(t.name)}</a></p><h1>${esc(m.title)}</h1><p class="facts">${esc(m.about)}. About ${m.minutes} minutes, then ${m.questions.length} questions.</p></div></header><div class="columns"><nav class="toc" aria-label="On this page"></nav><div class="prose"></div></div></article>`), body = $('.prose', page);
+  const m = await content.full(id); if (!still()) return null; const meta = content.module(id), t = content.track(meta.track), way = courseOf(id), given = {}, setup = {}, shown = new Map(); const page = el(`<article class="lesson ${t.lang} ${t.id}"><header class="slip"><div><p class="crumb"><a href="${way ? `#/${way}` : `#/learn/${t.id}`}">${esc(way ? content.track(way).name : t.name)}</a></p><h1>${esc(m.title)}</h1><p class="facts">${esc(m.about)}. About ${m.minutes} minutes, then ${m.questions.length} questions.</p></div></header><div class="columns"><nav class="toc" aria-label="On this page"></nav><div class="prose"></div></div></article>`), body = $('.prose', page);
   for (let i = 0; i < m.lesson.length; i++) {
     const b = m.lesson[i]; if (b.text) { body.insertAdjacentHTML('beforeend', md(b.text)); continue; } if (b.lang === 'out' || b.role === 'out') continue; const out = m.lesson[i + 1]?.lang === 'out' ? m.lesson[i + 1].code : '';
     if (b.lang === 'git' && /^(run|setup)\b/.test(b.role)) { b.out = out; const first = b.role.startsWith('setup'), box = first ? (/\bgraph\b/.test(b.role) ? el('<figure class="snip git"><div class="repo"></div></figure>') : null) : session(b, out); shown.set(b, box); if (box) body.append(box); continue; }

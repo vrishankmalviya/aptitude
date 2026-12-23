@@ -22,7 +22,7 @@ const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.
 const hash = (s) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x | 0; };
 export const shuffled = (list, seed = Math.random() * 2 ** 31) => { const r = mulberry(seed | 0), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-const alone = new Map(SUBJECTS.filter((s) => s.alone).map((s) => [s.home, [s.id]]));
+const alone = new Map(SUBJECTS.filter((s) => s.alone).flatMap((s) => [s.home, ...(s.more || [])].map((t) => [t, [s.id]])));
 export const subjectsOf = (q) => alone.get(q.module.track) || q.langs;
 /* The colour of the paper a question is on. */
 export const paper = (q, lang = q.langs[0]) => { const t = q.module?.track || q.track; return alone.has(t) ? `${lang} ${t}` : lang; };
@@ -31,11 +31,11 @@ export const subjects = () => SUBJECTS.filter((s) => inTrack(s.home).length);
 /* One question per subject per day. It stays the same all day, prefers what is not solved yet, stays near the part of the course reached, and gets harder as more is solved alone. */
 export function dailyPicks(key = store.dayKey()) {
   const list = subjects(), known = Object.entries(store.daily(key) || {}).filter(([, id]) => qById.has(id)), picks = Object.fromEntries(known), result = () => Object.fromEntries(list.filter((s) => picks[s.id]).map((s) => [s.id, picks[s.id]])); if (list.every((s) => picks[s.id])) return result(); const recent = new Set(Object.entries(store.allDaily()).filter(([k]) => k >= store.addDays(key, -14) && k !== key).flatMap(([, p]) => Object.values(p)));
-  for (const { id, home } of list.filter((s) => !picks[s.id])) {
-    const own = questions().filter((q) => subjectsOf(q).includes(id)), solo = own.filter((q) => store.statusOf(q.id) === 'solved').length, course = inTrack(home), today = new Set(Object.values(picks));
-    const reach = Math.max(1, ...course.map((m, i) => (store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id)) ? i + 1 : 0))) + 1, near = (q) => q.module.track !== home || course.indexOf(q.module) <= reach;
+  for (const { id, home, more = [] } of list.filter((s) => !picks[s.id])) {
+    const own = questions().filter((q) => subjectsOf(q).includes(id)), solo = own.filter((q) => store.statusOf(q.id) === 'solved').length, course = [home, ...more].flatMap(inTrack), today = new Set(Object.values(picks));
+    const reach = Math.max(1, ...course.map((m, i) => (store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id)) ? i + 1 : 0))) + 1, near = (q) => !course.includes(q.module) || course.indexOf(q.module) <= reach;
     const want = solo < 6 ? ['easy', 'medium'] : solo < 20 ? ['medium', 'easy'] : solo < 45 ? ['medium', 'hard'] : ['hard', 'medium'], turn = Math.abs(hash(`${key}${id}lvl`)) % 3 === 0 ? 1 : 0, rnd = mulberry(hash(key + id));
-    const score = (q) => (today.has(q.id) ? 200 : 0) + (store.statusOf(q.id) === 'solved' ? 100 : 0) + (recent.has(q.id) ? 60 : 0) + (near(q) ? 0 : 30) + (q.module.track === home ? 0 : solo < 12 ? 20 : 2) + (q.level === want[turn] ? 0 : q.level === want[1 - turn] ? 6 : 14) + (q.kind === 'trace' ? 3 : 0) + rnd() * 5;
+    const score = (q) => (today.has(q.id) ? 200 : 0) + (store.statusOf(q.id) === 'solved' ? 100 : 0) + (recent.has(q.id) ? 60 : 0) + (near(q) ? 0 : 30) + (course.includes(q.module) ? 0 : solo < 12 ? 20 : 2) + (q.level === want[turn] ? 0 : q.level === want[1 - turn] ? 6 : 14) + (q.kind === 'trace' ? 3 : 0) + rnd() * 5;
     if (own.length) picks[id] = own.map((q) => [score(q), q.id]).sort((a, b) => a[0] - b[0])[0][1];
   }
   store.setDaily(key, picks); return result();

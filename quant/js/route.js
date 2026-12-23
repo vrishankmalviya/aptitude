@@ -27,9 +27,28 @@ export const TOPICS = [
   { name: 'Security and going live', goal: 'You know how sites like yours are attacked, and can switch over without locking anybody out.', modules: ['multi/attacks', 'multi/going-live'] },
   { name: 'The whole change', goal: 'You turn a site for one person into one for many, step by step, against tests that try to break in.', modules: ['multi/the-whole-change'] },
 ];
-const flat = (stages = STAGES) => stages.flatMap((s) => s.modules).map((id) => content.module(id)).filter(Boolean), home = (id) => (TOPICS.some((s) => s.modules.includes(id)) ? TOPICS : STAGES);
+/* The full backend course. It shares its beginning and the part about signing in with the course above, so nothing is taught twice. */
+export const BACKEND = [
+  { name: 'Start from zero', goal: 'You know what happens between a click and the answer, can read and write small endpoints, and can ask a database for the right rows.', modules: ['multi/what-is-a-backend', 'multi/first-endpoints', 'multi/requests-and-responses', 'multi/database-from-zero'] },
+  { name: 'What goes over the line', goal: 'You can read a request as raw text, answer it by hand, and say what a server, a framework and your own code each do.', modules: ['backend/http-by-hand', 'backend/from-bytes-to-an-app'] },
+  { name: 'An API others can use', goal: 'You can design addresses, inputs, lists and errors that another programmer understands without asking you.', modules: ['backend/rest-resources', 'backend/data-models', 'backend/long-lists', 'backend/errors-and-versions'] },
+  { name: 'A project that stays clean', goal: 'You can split a growing service into parts, start it with the right settings, and prove that it works.', modules: ['backend/project-structure', 'backend/settings-and-startup', 'backend/testing-an-api'] },
+  { name: 'The database behind it', goal: 'You can design tables, use them from Python, and change them while people are working.', modules: ['backend/designing-tables', 'backend/database-from-python', 'backend/sqlalchemy', 'backend/transactions-and-races', 'backend/migrations'] },
+  { name: 'Who are you, and may you', goal: 'You can sign people and programs in, check every row they touch, and know how APIs are attacked.', modules: ['multi/cookies-sessions-tokens', 'multi/passwords', 'multi/login-and-logout', 'multi/roles', 'multi/ownership', 'backend/keys-and-tokens', 'backend/attacks-on-apis'] },
+  { name: 'Work that takes time', goal: 'You can call other services, survive when they do not answer, and never do the same thing twice.', modules: ['backend/async-endpoints', 'backend/calling-other-services', 'backend/doing-it-once', 'backend/background-jobs', 'backend/files-and-streams'] },
+  { name: 'Fast and steady', goal: 'You can say what is slow, keep copies that are still true, and serve ten times more people.', modules: ['backend/caching', 'backend/scaling'] },
+  { name: 'Running it', goal: 'You can see what the service is doing, find a problem before your users do, and release without a pause.', modules: ['backend/logs-metrics-health', 'backend/containers-and-releases'] },
+  { name: 'Show what you can do', goal: 'You build an order service from an empty file, and answer the backend questions of an interview.', modules: ['backend/the-order-service', 'backend/backend-interview'] },
+];
+export const COURSES = { multi: TOPICS, backend: BACKEND };
+/* A module that two courses share belongs to the one that was opened last. */
+let way = 'multi'; export const enter = (course) => { way = course; };
+export const courseOf = (id) => [way, id.split('/')[0]].find((c) => COURSES[c]?.some((s) => s.modules.includes(id))) || '';
+const flat = (stages = STAGES) => stages.flatMap((s) => s.modules).map((id) => content.module(id)).filter(Boolean), home = (id) => COURSES[courseOf(id)] || STAGES;
 export const finished = (m) => m.questions.every((q) => ['solved', 'helped', 'code'].includes(store.statusOf(q.id)));
 export const stageOf = (id) => home(id).find((s) => s.modules.includes(id));
+/* Whether a module of this course has been opened, not counting those it shares with the other one. */
+export const started = (id) => flat(COURSES[id]).some((m) => m.track === id && (store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id))));
 export const nextUp = (stages) => flat(stages).find((m) => !finished(m));
 export const begun = (stages) => flat(stages).some((m) => store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id)));
 export function after(id) { const list = flat(home(id)), i = list.findIndex((m) => m.id === id); return list[i + 1] || null; }
