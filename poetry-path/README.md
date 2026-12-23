@@ -9,11 +9,7 @@ All data stays in the browser (IndexedDB). Settings can save it to a file, or ke
 
 ## Put it online
 
-1. Create a repository named `poetry-path` with the contents of this folder at its root. The name matters: it is the `base` in `vite.config.ts`.
-2. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-3. Push to `main`. `deploy.yml` runs the tests, builds the site and publishes it at `https://<username>.github.io/poetry-path/`.
-
-The workflows do not run while this folder is inside another repository.
+The app is the **English** subject of the Aptitude site. `pnpm build` writes it to `../english/`. Commit that folder and push it to `main`; GitHub Pages serves it at `https://<username>.github.io/aptitude/english/`.
 
 On Android, open the site in Chrome and choose **Add to Home screen**. On iPhone, open it in Safari, tap **Share**, then **Add to Home Screen**. iPhone keeps separate data for Safari and the Home Screen app. Turn on sync in both to see the same progress.
 
@@ -23,7 +19,7 @@ On Android, open the site in Chrome and choose **Add to Home screen**. On iPhone
 | --- | --- |
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Start the local server |
-| `pnpm build` / `pnpm preview` | Build into `dist/` / serve the build |
+| `pnpm build` / `pnpm preview` | Build into `../english/` / serve the build |
 | `pnpm lint`, `pnpm typecheck` | Check the code |
 | `pnpm test` | Unit tests |
 | `pnpm test:e2e` | Browser tests (once: `pnpm exec playwright install chromium`) |

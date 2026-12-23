@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CheckIcon, GearIcon, Loading } from '../components/ui';
+import { HomeLink, CheckIcon, GearIcon, Loading } from '../components/ui';
 import { useProgress, useSettings, useToday } from '../components/hooks';
 import { useSync, useSyncStatus } from '../components/SyncPanel';
 import { EXPORT_REMINDER_DAYS } from '../shared/constants';
@@ -38,7 +38,8 @@ export function TodayScreen() {
       <section className="bg-deep text-white">
         <div className="mx-auto max-w-2xl px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-9 sm:px-6">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-deepsoft">{showDay(today.day, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            <HomeLink />
+            <p className="flex-1 text-deepsoft">{showDay(today.day, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             <Link to="/settings" aria-label="Settings" className="-mr-3 grid size-12 place-items-center"><GearIcon /></Link>
           </div>
           <h1 className="text-xl font-semibold">{today.done ? 'Day complete. Well done' : 'Hello'}{settings.name && `, ${settings.name}`}</h1>

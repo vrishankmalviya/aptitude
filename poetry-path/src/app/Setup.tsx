@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ReminderButton, VoicePicker } from '../components/SettingsFields';
 import * as settings from '../engine/settings';
 import { config } from '../shared/config';
-import { Note } from '../components/ui';
+import { HomeLink, Note } from '../components/ui';
 import { SyncConnect, useSync } from '../components/SyncPanel';
 
 export function SetupScreen() {
@@ -14,11 +14,12 @@ export function SetupScreen() {
   const synced = useSync();
   return (
     <main className="min-h-dvh bg-deep text-white">
-      <form className="mx-auto max-w-md px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-6" onSubmit={async (e) => {
+      <form className="mx-auto max-w-md px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-6" onSubmit={async (e) => {
         e.preventDefault();
         const r = await settings.update({ name: name.trim(), reminder_time: time || config.reminderTime, voice, hindi_support: hindi, setup_done: true });
         if (!r.ok) setError(r.error.message);
       }}>
+        <HomeLink />
         <h1 className="font-verse text-5xl leading-none">Poetry Path</h1>
         <p className="mt-4 text-lg text-deepsoft">Learn 5 English words a day. In a few weeks, write poems with them.</p>
         <div className="mt-9 grid gap-6">

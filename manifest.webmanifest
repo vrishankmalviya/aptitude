@@ -1,0 +1,17 @@
+{
+  "id": "/aptitude/",
+  "name": "Aptitude",
+  "short_name": "Aptitude",
+  "description": "Learn math, English and quant.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffc629",
+  "theme_color": "#ffc629",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

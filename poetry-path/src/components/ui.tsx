@@ -14,6 +14,11 @@ const icon = (d: string, fill = false) =>
 export const BackIcon = icon('M15 5l-7 7 7 7');
 export const SpeakerIcon = icon('M4 9.5v5h3.5L13 19V5L7.5 9.5zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11');
 export const CheckIcon = icon('M5 12.5l4.5 4.5L19 7.5');
+/** Back to the first screen of the site, where the subjects are. */
+export const HomeLink = () => (
+  <a href="../" aria-label="All subjects" className="-ml-3 grid size-12 place-items-center"><HomeIcon /></a>
+);
+const HomeIcon = icon('M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5');
 export const GearIcon = icon('M4 7h9M18 7h2M4 17h2M11 17h9M15.5 4.5v5M8.5 14.5v5');
 export const TodayIcon = icon('M4 18h16M6.5 14a5.500 5.500 0 0111 0M12 4v2M4.500 8.500l1.500 1.200M19.500 8.500L18 9.700');
 export const WordsIcon = icon('M5 4.500h10a4 4 0 014 4v11H9a4 4 0 01-4-4zM9 9h6M9 13h4');
