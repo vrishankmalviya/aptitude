@@ -13,3 +13,11 @@ test('a token with a public key works after one without', async () => {
   const third = await r.run({ code: "import jwt\nprint(jwt.decode(jwt.encode({'sub': '4'}, 'k' * 32, algorithm='HS256'), 'k' * 32, algorithms=['HS256']))" });
   assert.equal(text(third.out), "{'sub': '4'}");
 });
+test('a program that sets up logging does not change the next one', async () => {
+  const r = await python(), quiet = { code: "import logging\nlogging.getLogger('desk').info('hidden')\nlogging.getLogger('desk.fills').error('seen')\nprint('end')" };
+  const before = text((await r.run(quiet)).out); assert.doesNotMatch(before, /hidden/); assert.match(before, /end/);
+  await r.run({ code: "import logging, sys\nlogging.basicConfig(level=logging.DEBUG, stream=sys.stdout, format='LOG %(message)s', force=True)\nlogging.getLogger('desk').addHandler(logging.StreamHandler(sys.stdout))\nlogging.getLogger('desk.fills').propagate = False\nlogging.info('on')" });
+  assert.equal(text((await r.run(quiet)).out), before);
+  await r.run({ code: "import logging\nlogging.disable(logging.CRITICAL)" });
+  assert.equal(text((await r.run(quiet)).out), before);
+});

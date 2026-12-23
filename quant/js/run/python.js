@@ -159,6 +159,11 @@ _limit, _filters = sys.getrecursionlimit(), warnings.filters[:]
 def _clean(): # one Python serves every run of the page: put back what a program may have changed for good
     m = sys.modules; sys.settrace(None); sys.setprofile(None); sys.setrecursionlimit(_limit); gc.enable(); warnings.filters[:] = _filters
     if 'tracemalloc' in m: m['tracemalloc'].stop()
+    if 'logging' in m:
+        g = m['logging']; g.disable(0); g.setLogRecordFactory(g.LogRecord); g.root.setLevel(g.WARNING)
+        for x in [g.root, *(x for x in g.root.manager.loggerDict.values() if isinstance(x, g.Logger))]:
+            x.handlers[:] = [h for h in x.handlers if isinstance(h, g.NullHandler)]; x.filters.clear(); x.disabled = False
+            if x is not g.root: x.setLevel(0); x.propagate = True
     if 'decimal' in m: m['decimal'].setcontext(m['decimal'].DefaultContext.copy())
     if 'numpy' in m: m['numpy'].seterr(divide='warn', over='warn', under='ignore', invalid='warn')
 
