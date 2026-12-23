@@ -10,7 +10,7 @@ Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you ca
 | Learn | 103 lessons with 653 questions, as one route in twelve stages or by subject. Every example can be run and changed |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
-| DSA | Data structures and algorithms on trading examples: 11 lessons with 109 questions, answers in Python, C++ or C#, more to come |
+| DSA | Data structures and algorithms on trading examples: 13 lessons with 130 questions, answers in Python, C++ or C#, more to come |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
 | Mock | Nine kinds of timed rounds without help, with a review at the end |
