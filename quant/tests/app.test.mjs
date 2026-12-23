@@ -200,7 +200,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   for (const part of [0, 1, 2]) app(`every page opens and fits on a small phone, part ${part + 1} of 3`, { phone: true, width: 360 }, async (t) => {
-    const { page } = t, pages = ['/', '/learn', '/backend', '/multi', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((x) => new RegExp(process.env.PAGES || '').test(x)).filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
+    const { page } = t, pages = ['/', '/learn', '/backend', '/multi', '/dsa', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((x) => new RegExp(process.env.PAGES || '').test(x)).filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
     for (const p of pages) {
       const work = p.startsWith('/q/'); await page.evaluate((h) => { document.querySelector('#app').replaceChildren(); location.hash = h; }, p); await page.waitForSelector(work ? '.work :is(.cm-content, .spot, .answer, .arrange, .race, .pick, .match)' : ':is(.page, .lesson) h1');
       const found = await page.evaluate(() => { for (const n of [1, 2, 3]) document.querySelector(`[data-step="${n}"]`)?.click(); document.querySelectorAll('#app details').forEach((d) => { d.open = true; });
