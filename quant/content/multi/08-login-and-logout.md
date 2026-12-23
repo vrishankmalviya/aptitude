@@ -40,7 +40,7 @@ def find(email):
     return None
 ```
 
-The examples use these three users. On your site they are rows in the table `users`. `find` returns the user with this address, or `None`. To keep it short, everybody has their name as the password. Do not do that.
+The examples use these three users. On your site they are rows in the table `users`. `find` returns the user with this address, or `None`. `DUMMY` is a hash that belongs to nobody, for addresses without a user. To keep it short, everybody has their name as the password. Do not do that.
 
 The first version of the login only checks the password:
 
@@ -119,7 +119,7 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 
 `SESSIONS.get(session)` turns the cookie into a user id, and `USERS.get(...)` turns the id into the user. If one of them finds nothing, the result is `None`, and the answer is 401.
 
-FastAPI can run this function before the endpoint. Then it is called a **dependency**. It is like the reception of an office building: they look at your badge once and announce you. The people in the offices do not have to check it again.
+FastAPI can run this function before the endpoint. Then it is called a **dependency**. It is like the ticket check at a theatre: somebody looks at your ticket at the door, and nobody inside has to ask for it again.
 
 ```py run
 app = FastAPI()

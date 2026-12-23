@@ -156,7 +156,7 @@ ALTER TABLE price_alerts ADD user_id INT NULL;
 GO
 ```
 
-Now start the new version of your Python code, the one that writes `user_id` into every new alert. From this moment on, no more rows without an owner can appear.
+Now start the new version of your Python code, the one that writes `user_id` into every new alert. From this moment on, no more rows without an owner can appear. Until step 2 is done, Mia does not see her old alerts, so do it right after the start. The module about going live shows how to avoid even this short gap.
 
 **Step 2: fill in the owner of the old rows.**
 

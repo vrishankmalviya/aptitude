@@ -256,8 +256,8 @@ labels: state | nonce | PKCE
 Four attacks. Which of the three values stops each of them?
 
 ```pairs
-Somebody sends Asha a link, and one click would sign her in to his account => state | Her browser never started this login, so there is nothing to compare with.
-Somebody catches the code on the way and wants to swap it for a token => PKCE | He would need the secret, and he has only seen its hash.
+Somebody sends Asha a link, and one click would sign her in to the account of a stranger => state | Her browser never started this login, so there is nothing to compare with.
+Somebody catches the code on the way and wants to swap it for a token => PKCE | That needs the secret, and only its hash was ever sent.
 Somebody finds an ID token in a log file and wants to use it once more => nonce | The value inside belongs to a login that is over.
 A browser comes back from the provider, but it never left from your site => state | You remember no value for this browser.
 ```
@@ -335,11 +335,11 @@ medium | 4 | state, login CSRF
 kind: choice
 part: State, nonce and PKCE
 
-A site does not use `state`. The attacker signs in at the provider with his own account, stops before the last step and sends Asha the link `https://desk.example/auth/callback?code=...`. She clicks. What happens?
+A site does not use `state`. An attacker signs in at the provider with an account of their own, stops before the last step and sends Asha the link `https://desk.example/auth/callback?code=...`. She clicks. What happens?
 
 ```choices
-+ She is signed in to the site as the attacker | The code belongs to his account. What she enters from now on lands there, and he can read it.
-- The attacker is signed in as Asha | He would need a code that belongs to her account.
++ She is signed in to the site as the attacker | The code belongs to the account of the attacker. What she enters from now on lands there, and the attacker can read it.
+- The attacker is signed in as Asha | That would need a code that belongs to her account.
 - The site shows an error, a code works only in one browser | Only `state` ties the login to a browser, and it is missing.
 - Asha's password is sent to the attacker | Her password never appears in any of these steps.
 ```
@@ -348,9 +348,9 @@ A site does not use `state`. The attacker signs in at the provider with his own 
 To whom does the code in the link belong, and who uses it?
 
 ### Logic
-1. The code was made when the attacker signed in. It stands for him.
+1. The code was made when the attacker signed in. So it stands for the attacker.
 2. Asha's browser hands it to your server, and your server starts a session for the person the code stands for.
-3. So she works in his account without noticing.
+3. So she works in the account of a stranger without noticing.
 
 ### Code
 It sounds harmless, until she uploads something or connects her broker account. How to notice: open the way back in a fresh browser window. It must answer with an error.

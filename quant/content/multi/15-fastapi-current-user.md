@@ -299,7 +299,7 @@ test data: 0
 
 ## Protect a whole group
 
-A check that you have to remember for every endpoint will be forgotten for one of them. In module 11 you put the check on a router, which is a group of endpoints. Now do the same for the whole site, with **one router per level**:
+A check that you have to remember for every endpoint will be forgotten for one of them. In the module about roles you put the check on a router, which is a group of endpoints. Now do the same for the whole site, with **one router per level**:
 
 ```py run
 app = FastAPI()
@@ -658,7 +658,7 @@ def alerts():
     return alerts_of(NOW["user"])
 ```
 
-`current_user` runs before every endpoint of the group, as in module 11. You try it out alone, and everything works. What happens when many people use the site?
+`current_user` runs before every endpoint of the group, as in the lesson. You try it out alone, and everything works. What happens when many people use the site?
 
 ```choices
 + Now and then Ben sees the alerts of Asha | `NOW` exists once for everybody. If her request comes between his check and his data, she is in it.

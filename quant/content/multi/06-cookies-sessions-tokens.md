@@ -68,11 +68,11 @@ Ben: Ben
 stranger: None
 ```
 
-The parameter `visitor` looks complicated. Read it piece by piece:
+The parameter `visitor` works like the one for a header in the module about requests. Read it piece by piece:
 
 - `str | None` is the type: a text, or nothing.
 - `Cookie()` says where the value comes from: the cookie with the same name as the parameter. Without it, FastAPI would look for `?visitor=` in the address.
-- `Annotated[type, note]` is how Python sticks a note on a type. FastAPI reads the note.
+- `Annotated[type, note]` is how Python sticks this note on the type. FastAPI reads it.
 - `= None` is the value for a browser without this cookie. Without it, the stranger would get a 422.
 
 This is not a login yet. A cookie lies on the user's computer, and the user can change it. Press F12 in your browser and look under "Application" or "Storage". There are the cookies of the site you have open, and you can type into them. Ben turns `visitor=Ben` into `visitor=Mia`, and the server believes him. So a cookie must never say **who** somebody is, unless the server can notice a change. The next two parts show two ways to do that.
