@@ -7,7 +7,7 @@ Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you ca
 | Page | What it does |
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
-| Learn | 103 lessons with 651 questions, as one route in twelve stages or by subject. Every example can be run and changed |
+| Learn | 103 lessons with 653 questions, as one route in twelve stages or by subject. Every example can be run and changed |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
