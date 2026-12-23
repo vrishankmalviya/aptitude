@@ -4,7 +4,7 @@ The home screen has three subjects:
 
 - **Math** (this folder): mental maths, aptitude and finance.
 - **English** (`english/`): Poetry Path, made from the source in [`poetry-path/`](poetry-path/README.md). Do not edit `english/` by hand.
-- **Quant**: coming soon. To open it, change its `div` in `homePage` in `js/app.js` to a link.
+- **Quant** (`quant/`): Python, SQL, T-SQL and C++ on the way to a job as a quant developer, and a course that turns a website for one person into one for many users. It has [its own README](quant/README.md). It is still being made, so the home screen shows only its name, and the tab "Code" in Math opens it. To open it from the home screen, change its `div` in `homePage` in `js/app.js` to a link.
 
 Each subject keeps its progress under its own name in the browser. The site installs as one app and opens without internet after one visit.
 
@@ -40,7 +40,7 @@ The code is in `js/sync.js`.
 
 ## Working on it
 
-Open `index.html` in a browser. To check the maths:
+Open `index.html` in a browser. Quant desk needs a small web server, see its README. To check the maths:
 
     node --test tests/*.test.js
 

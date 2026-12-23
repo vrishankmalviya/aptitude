@@ -1,0 +1,155 @@
+=== history and branches
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > x.txt
+git add .
+git commit -q -m "First"
+git config --global init.defaultBranch trunk
+git switch -q -c f
+echo f >> x.txt
+git commit -q -am "F"
+git switch -q main
+git merge --no-ff f
+git log -1 --format=%s
+git switch -q -c trunk HEAD~1
+git merge --no-ff f
+git log -1 --format=%s
+git switch -q -c master main~1
+git merge --no-ff f
+git log -1 --format=%s
+git revert HEAD
+git revert -m 1 HEAD
+git log -1 --format=%B
+git revert HEAD
+git show
+git switch main
+echo 1 >> x.txt
+git commit -q -am one
+echo 2 >> x.txt
+git commit -q -am two
+echo 3 >> x.txt
+git commit -q -am three
+echo 4 >> x.txt
+git commit -q -am four
+git rebase -i HEAD~4
+  | pick one
+  | squash two
+  | fixup three
+  | squash four
+  ---
+  | all
+git log --format='%h %ad %cd %s' --date=format:%H:%M
+git reflog -8
+git switch -q -c a HEAD~1
+echo a > a.txt
+git add .
+git commit -q -m "A"
+git switch -q -c b HEAD~1
+echo b > b.txt
+git add .
+git commit -q -m "B"
+git switch main
+git merge a b
+git log --oneline --graph
+git switch -q -c c HEAD~1
+git merge a b
+cat .git/MERGE_MSG
+=== switching and the reflog
+git init -q desk
+cd desk
+echo 1 > a
+git add .
+git commit -q -m "One"
+git commit -q --allow-empty -m "Two"
+git tag v1
+git checkout -q --detach
+git reflog -1
+git status
+git checkout -q main
+git switch -q --detach main
+git reflog -1
+git status
+git switch -q main
+git checkout -q v1
+git reflog -1
+git status
+git switch -q main
+git switch -q --detach HEAD~1
+git reflog -1
+git status
+git switch -q -c x
+git reflog -1
+git switch -q -
+git reflog -1
+git branch
+git switch -q -
+git checkout -q main
+git checkout -q HEAD~1
+git branch
+git commit -q --allow-empty -m "Lost"
+git status
+git branch
+git switch main
+=== moving files
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > f.txt
+echo 1 > g.txt
+echo k > k.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+printf 'a\nX\nc\n' > f.txt
+chmod +x g.txt
+git rm -q k.txt
+git commit -q -am "Side"
+git switch -q main
+printf 'a\nY\nc\n' > f.txt
+echo 2 > g.txt
+git commit -q -am "Main"
+git merge side
+git diff
+printf 'a\nZ\nc\n' > f.txt
+chmod -x g.txt
+git diff
+rm f.txt
+git diff
+git rebase side
+git add -A
+git rebase side
+git commit -m "Merged"
+git show
+git show --name-status
+git log -p -1 -m --format=%h
+git log -1 --raw
+git show --raw
+git branch -d side
+git branch extra HEAD^2
+git switch -q extra
+git branch -d main
+git mv nothing.txt f2.txt
+git mv k.txt g.txt
+git mv g.txt g.txt
+=== dry runs of a commit
+git init -q desk
+cd desk
+git commit -m "Nothing"
+git commit --dry-run
+echo a > a.txt
+git commit -m "Nothing"
+git commit --dry-run
+git add .
+git commit --dry-run
+git commit -m "One"
+git commit --dry-run
+git commit --amend --dry-run
+echo b > a.txt
+git commit --dry-run
+git commit --dry-run -a
+git status -s
+git commit -am "Two"
+git commit --amend --dry-run
+echo a > a.txt
+git commit -a --amend
+git commit -a --amend --dry-run
+git status -s

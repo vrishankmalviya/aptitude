@@ -1,0 +1,3162 @@
+=== basic-1
+git init -q desk
+cd desk
+mkdir -p src
+printf 'lot1\nfee2\nvol3\nmark4\n    mark5\n    size6\n    fee7\nvol8\n    tick9\n' > fees.py
+printf 'fee10\nrisk11\nsize12\nfee13\n    vol14\nedge15\nrisk16\n    edge17\n' > risk.py
+printf 'mark18\nrisk19\nvol20\nvol21\nfee22\n    lot23\nlot24\nmark25\nlot26\n    size27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rm src/run.py
+git ls-files -s
+git reflog
+git mv src/book.py src/run.py
+git show HEAD^2:fees.py
+git add -u
+git clean -n
+git diff --staged
+git show v1:notes.txt
+git diff
+git status -s
+git status
+git diff --stat HEAD
+git reset notes.txt
+git restore risk.py
+git commit -am "lot28"
+git diff --staged
+git stash
+git show HEAD@{1}
+git checkout -- risk.py
+git ls-files -s
+git log --oneline
+git checkout -- risk.py
+sed -i '3d' fees.py
+git clean -fd
+git add -u
+git clean -n
+echo edge29 >> src/run.py
+=== basic-1060
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\nmark2\nfee3\nmark4\ntick5\nrisk6\n    size7\nrisk8\nvol9\n' > fees.py
+printf 'size10\n    vol11\ntick12\nrisk13\ntick14\nlot15\n' > risk.py
+printf 'edge16\nlot17\ntick18\n    lot19\nedge20\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit -am "mark21"
+git diff
+git add -A && git commit -m "size22"
+git status -sb
+git diff --stat HEAD
+git rm risk.py
+git diff HEAD
+git clean -n
+echo tick23 >> src/run.py
+git status -s
+git log --oneline
+git diff HEAD
+git mv notes.txt fees.py
+git stash
+git commit -m "tick24" src/run.py
+git commit --amend -m "risk25"
+git clean -n
+sed -i '1d' fees.py
+git commit -q -am "tick26"
+git diff
+git status
+chmod +x risk.py
+git stash pop
+=== basic-1063
+git init -q desk
+cd desk
+mkdir -p src
+printf '    edge1\nfee2\nfee3\nsize4\ntick5\nlot6\n    tick7\n' > fees.py
+printf 'edge8\nrisk9\nmark10\nvol11\nrisk12\ntick13\nedge14\n' > risk.py
+printf 'mark15\nlot16\nrisk17\nrisk18\nmark19\nedge20\ntick21\ntick22\nvol23\n    fee24\n    lot25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash pop
+printf 'size26\nvol27\ntick28\nsize29\n' > fees.py
+git diff --staged
+git log --oneline
+git show v1
+git add -u
+git show v1
+git mv fees.py fees.py
+git restore notes.txt
+git commit -m "risk30"
+git show --stat HEAD^
+git rm risk.py
+git diff HEAD^ v1
+git add .
+git add -u
+echo edge31 >> src/run.py
+git status
+git show HEAD~1
+git reset risk.py
+=== basic-11
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\n    fee2\nvol3\n    edge4\nlot5\nrisk6\nfee7\nfee8\nvol9\nfee10\n    tick11\n    risk12\n' > fees.py
+printf 'fee13\nrisk14\n    risk15\nmark16\n    fee17\nvol18\nlot19\nedge20\nrisk21\nfee22\n    edge23\n' > risk.py
+printf '    risk24\nsize25\n    tick26\nedge27\n    lot28\nfee29\nmark30\nfee31\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff HEAD
+git mv notes.txt src/run.py
+git show v2:fees.py
+=== basic-18
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\nmark2\ntick3\nsize4\n    size5\n' > fees.py
+printf '    risk6\nmark7\nmark8\nlot9\nedge10\ntick11\nfee12\n    tick13\n    risk14\n    tick15\n' > risk.py
+printf 'risk16\n    risk17\n    lot18\ntick19\nmark20\nfee21\nlot22\nvol23\nsize24\nvol25\ntick26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git log --oneline
+sed -i '3s/.*/edge27/' risk.py
+git stash pop
+sed -i '3s/.*/mark28/' notes.txt
+git diff --stat HEAD
+git reset --hard HEAD@{1}
+=== basic-20
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nsize2\ntick3\nmark4\n    fee5\nsize6\ntick7\n    edge8\n    size9\nlot10\n' > fees.py
+printf 'risk11\n    edge12\n    fee13\n    size14\nrisk15\nfee16\n' > risk.py
+printf '    risk17\nedge18\nsize19\nfee20\n    tick21\n    size22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git status
+git add .
+git log --oneline
+git reflog
+git clean -n
+git status -s
+git status
+git diff --staged
+git rm notes.txt
+git restore --staged fees.py
+git restore --source=HEAD~1 fees.py
+git log -2 --stat
+git log --oneline
+git log -2 --stat
+git stash pop
+git diff --stat HEAD
+git log -2 --stat
+git mv src/book.py src/run.py
+git rm risk.py
+git restore --staged .
+git log --oneline
+git rm src/run.py
+git show --stat a
+git diff --staged
+git restore --staged .
+git commit -m "mark23"
+git restore --staged .
+git restore --source=a~1 risk.py
+git restore --staged .
+git rm --cached notes.txt
+echo edge24 >> src/book.py
+=== basic-2024
+git init -q desk
+cd desk
+mkdir -p src
+printf 'edge1\nfee2\nlot3\nrisk4\nvol5\n    tick6\nmark7\nvol8\n    mark9\n    size10\n    risk11\n    size12\n' > fees.py
+printf 'vol13\n    edge14\nfee15\ntick16\n    risk17\nmark18\n    size19\nlot20\ntick21\nfee22\nfee23\n    fee24\n' > risk.py
+printf 'risk25\nsize26\nvol27\nfee28\nmark29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git show b@{1}:fees.py
+git checkout -- risk.py
+git diff HEAD
+git restore --staged fees.py
+printf 'mark30' >> src/book.py
+git status -s
+git status
+git add .
+git add risk.py
+git restore notes.txt
+git ls-files -s
+rm -f notes.txt
+git status -s
+sed -i '3s/.*/mark31/' risk.py
+sed -i '7d' risk.py
+git add risk.py
+git commit -m "risk32" fees.py
+git commit --amend -m "edge33"
+git status -sb
+git stash pop
+git status -s
+git log -2 --stat
+git commit -m "mark34" notes.txt
+git status
+git status
+git status -s
+git log --oneline
+git reset src/book.py
+git status
+git show --stat HEAD
+sed -i '4s/$/ risk35/' src/book.py
+printf 'edge36\nedge37\nsize38\nsize39\nvol40\nvol41\n' > src/book.py
+git status -s
+git show main@{1}:src/run.py
+=== basic-2039
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\nedge2\nvol3\ntick4\n    edge5\n    tick6\nfee7\n    size8\n    fee9\nrisk10\nvol11\n    tick12\n' > fees.py
+printf 'edge13\nfee14\nmark15\nrisk16\nfee17\nsize18\n' > risk.py
+printf 'lot19\nedge20\nedge21\n    vol22\nsize23\nedge24\n    size25\nsize26\nmark27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git restore --staged .
+git status
+git log -2 --stat
+git log --oneline
+git restore --staged src/book.py
+git add risk.py
+git show HEAD~1:risk.py
+git add -A && git commit -m "fee28"
+git log -2 --stat
+git log -p -1
+git ls-files -s
+git rm fees.py
+git status
+git add -u
+git stash
+git clean -fd
+git diff
+git status -s
+git commit -m "fee29"
+git clean -n
+git status
+git diff HEAD~2 HEAD~2
+git show @{-1}:src/run.py
+git log -p -1
+git commit -m "mark30" src/book.py
+git log -2 --stat
+printf 'size31' >> fees.py
+git mv fees.py src/book.py
+git diff --name-status HEAD
+git checkout HEAD^2 -- src/run.py
+git diff
+git diff
+git status
+printf 'mark32\nmark33\nrisk34\n' > fees.py
+sed -i '2d' src/run.py
+git restore --staged .
+git show HEAD@{1}:fees.py
+=== basic-2076
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\nrisk2\nlot3\nlot4\n    tick5\n    tick6\nsize7\n' > fees.py
+printf 'edge8\nmark9\n    size10\nedge11\nvol12\nvol13\nvol14\n' > risk.py
+printf 'fee15\n    vol16\n    mark17\n    risk18\nmark19\n    lot20\n' > src/run.py
+git add .
+git commit -q -m "Start"
+sed -i '6s/.*/tick21/' src/run.py
+git rm src/run.py
+git clean -fd
+git log --oneline
+git stash pop
+git diff
+git checkout -- src/book.py
+git commit --amend -m "vol22"
+git show HEAD^2:risk.py
+sed -i '6s/.*/fee23/' src/book.py
+git checkout @{-1} -- risk.py
+git rm --cached src/run.py
+git diff --name-status HEAD~1
+sed -i '8d' notes.txt
+git diff
+printf 'tick24' >> notes.txt
+git mv notes.txt risk.py
+git mv risk.py notes.txt
+git diff
+git checkout -- src/book.py
+git reflog
+git commit -m "vol25" risk.py
+git stash
+git add . && git commit -q -m "fee26"
+git reflog
+git mv src/run.py src/run.py
+git log --oneline
+rm -f risk.py
+git commit --amend -m "lot27"
+git commit -am "mark28"
+git add .
+git commit -q -am "edge29"
+git stash pop
+=== basic-3014
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\ntick2\n    vol3\nmark4\n    mark5\nrisk6\n    fee7\nlot8\nmark9\n' > fees.py
+printf 'fee10\nlot11\nsize12\n    risk13\nedge14\nlot15\ntick16\n    edge17\n' > risk.py
+printf '    edge18\n    risk19\n    lot20\nvol21\nlot22\n    tick23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff
+git status -s
+git diff --staged
+git checkout HEAD^ -- fees.py
+git diff --staged
+rm -f src/run.py
+sed -i '3s/.*/lot24/' risk.py
+printf 'edge25\ntick26\n    risk27\n    risk28\nsize29\nfee30\nfee31\ntick32\nrisk33\nfee34\n' > src/book.py
+git mv src/run.py fees.py
+=== basic-34
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\n    fee2\nlot3\nlot4\nmark5\nsize6\nfee7\n    edge8\n    vol9\n' > fees.py
+printf '    size10\n    edge11\nvol12\nrisk13\nlot14\n    vol15\nrisk16\nsize17\n' > risk.py
+printf 'lot18\nedge19\n    vol20\nedge21\nlot22\nvol23\nlot24\n    tick25\nlot26\nmark27\nrisk28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash
+git diff --name-status HEAD@{1}
+=== basic-38
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\n    lot2\nlot3\ntick4\n    vol5\nlot6\nrisk7\n' > fees.py
+printf 'tick8\nfee9\nedge10\nmark11\nfee12\n    tick13\nsize14\nfee15\n' > risk.py
+printf '    lot16\nvol17\nlot18\nlot19\n    lot20\nedge21\n    tick22\nlot23\nlot24\nsize25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add notes.txt
+git commit --amend --no-edit
+=== basic-43
+git init -q desk
+cd desk
+mkdir -p src
+printf '    fee1\nsize2\n    fee3\nfee4\nlot5\nmark6\n    lot7\n    fee8\nlot9\nmark10\n' > fees.py
+printf 'vol11\nmark12\nmark13\nvol14\nfee15\n    vol16\ntick17\n' > risk.py
+printf 'fee18\nvol19\n    fee20\ntick21\nfee22\nmark23\ntick24\nfee25\n    fee26\nrisk27\nlot28\n    fee29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+sed -i '8i fee30' src/book.py
+git diff HEAD
+git status -s
+printf 'lot31\nsize32\n    mark33\nrisk34\n    vol35\n    size36\n' > src/run.py
+git show --stat main@{1}
+=== basic-44
+git init -q desk
+cd desk
+mkdir -p src
+printf '    lot1\nrisk2\nfee3\nlot4\nfee5\n    fee6\n' > fees.py
+printf 'fee7\nfee8\ntick9\n    mark10\n    vol11\nlot12\nlot13\n    size14\n    tick15\nvol16\nlot17\n' > risk.py
+printf 'risk18\n    risk19\nsize20\n    size21\nfee22\nmark23\nsize24\ntick25\nmark26\nsize27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit --amend -m "lot28"
+=== basic-46
+git init -q desk
+cd desk
+mkdir -p src
+printf 'mark1\nfee2\nlot3\nrisk4\nsize5\n' > fees.py
+printf 'mark6\n    lot7\nedge8\nsize9\n    lot10\nmark11\n' > risk.py
+printf 'fee12\nfee13\nvol14\nvol15\n    tick16\nfee17\nfee18\n    mark19\nsize20\n    fee21\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git show --stat HEAD~2
+git diff --stat HEAD
+git diff --staged
+echo risk22 >> notes.txt
+git checkout -- src/book.py
+git add risk.py
+git checkout HEAD@{1} -- fees.py
+=== basic-5
+git init -q desk
+cd desk
+mkdir -p src
+printf '    edge1\n    mark2\n    lot3\n    mark4\n    edge5\nmark6\nlot7\n' > fees.py
+printf 'vol8\nlot9\ntick10\n    edge11\nfee12\ntick13\nvol14\ntick15\n    mark16\n' > risk.py
+printf 'edge17\nrisk18\ntick19\n    edge20\nsize21\ntick22\nsize23\n    size24\ntick25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git mv notes.txt risk.py
+git diff --stat HEAD
+git add risk.py
+git log -p -1
+git commit -m "tick26"
+git commit -m "lot27"
+git status
+git restore --source=v1 src/run.py
+git status -s
+git add .
+git status
+git diff HEAD
+sed -i '8s/.*/mark28/' risk.py
+git reset --soft HEAD@{1}
+=== basic-55
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\nrisk2\nmark3\nmark4\nsize5\n    lot6\n    fee7\nvol8\n    vol9\nrisk10\n    size11\n' > fees.py
+printf 'vol12\nrisk13\nmark14\nmark15\nedge16\n    fee17\n' > risk.py
+printf '    vol18\nvol19\nmark20\nsize21\n    lot22\n    mark23\nsize24\n    edge25\n    size26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git restore --source=HEAD~2 notes.txt
+=== basic-57
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\nsize2\ntick3\nlot4\nfee5\nrisk6\nfee7\nsize8\nedge9\ntick10\n' > fees.py
+printf '    vol11\nvol12\n    size13\n    tick14\n    lot15\nsize16\n    size17\nmark18\n' > risk.py
+printf 'risk19\n    size20\nrisk21\ntick22\nrisk23\n    mark24\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff --staged
+git restore --source=HEAD@{1} notes.txt
+=== basic-70
+git init -q desk
+cd desk
+mkdir -p src
+printf '    mark1\n    mark2\n    tick3\nedge4\n    fee5\nsize6\nrisk7\nfee8\nsize9\nrisk10\nfee11\n' > fees.py
+printf 'tick12\nrisk13\nmark14\n    lot15\nfee16\nsize17\nvol18\n    lot19\nfee20\nedge21\nedge22\nsize23\n' > risk.py
+printf 'mark24\n    size25\nfee26\nlot27\n    lot28\nlot29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git status -s
+git rm risk.py
+rm -f src/book.py
+sed -i '3d' risk.py
+rm -f risk.py
+git show --stat HEAD@{1}
+=== basic-88
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nmark2\n    size3\nfee4\n    tick5\n    mark6\n    edge7\nedge8\n' > fees.py
+printf 'vol9\n    edge10\nfee11\nvol12\ntick13\ntick14\nsize15\nedge16\nmark17\n' > risk.py
+printf 'mark18\n    fee19\ntick20\nfee21\n    risk22\ntick23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git status -sb
+git restore --source=main@{1} risk.py
+=== basic-90
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nvol2\ntick3\nsize4\nlot5\n    lot6\nsize7\n' > fees.py
+printf 'risk8\nmark9\nsize10\n    tick11\n    vol12\nsize13\nsize14\n    vol15\nsize16\nrisk17\n' > risk.py
+printf 'vol18\ntick19\nvol20\n    risk21\nmark22\n    risk23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+rm -f risk.py
+git log -p -1
+echo lot24 >> src/run.py
+git show HEAD^
+git rm src/book.py
+git status
+git show --stat v1
+git add -u
+git status -s
+git restore --source=c@{1} src/book.py
+rm -f risk.py
+git reset --mixed HEAD
+sed -i '5s/$/ edge25/' src/book.py
+git log -2 --stat
+git commit -m "risk26" fees.py
+git diff
+rm -f src/book.py
+git clean -fd
+sed -i '9s/.*/edge27/' risk.py
+git log --oneline
+git show --stat @{-1}
+git diff --staged
+git status -sb
+git stash
+git rm risk.py
+git restore --staged notes.txt
+git restore --staged notes.txt
+git diff main@{1} c
+=== basic-91
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\n    mark2\n    fee3\nfee4\nvol5\nsize6\nrisk7\n' > fees.py
+printf 'size8\n    risk9\n    mark10\nmark11\n    size12\n    lot13\n    fee14\nlot15\nedge16\n    size17\n' > risk.py
+printf '    vol18\nlot19\n    fee20\n    vol21\n    size22\nvol23\nmark24\nrisk25\n    edge26\n    vol27\nfee28\nmark29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git clean -n
+git add -A && git commit -m "risk30"
+git add .
+git restore --staged --worktree fees.py
+git show HEAD@{1}:fees.py
+=== basic-97
+git init -q desk
+cd desk
+mkdir -p src
+printf '    edge1\nedge2\n    mark3\nfee4\n    risk5\nedge6\nedge7\n' > fees.py
+printf 'fee8\n    mark9\n    lot10\nlot11\n    edge12\ntick13\n    vol14\ntick15\ntick16\ntick17\n    vol18\n' > risk.py
+printf 'edge19\n    size20\n    risk21\n    risk22\ntick23\nedge24\nedge25\nrisk26\n    tick27\nvol28\nfee29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+printf 'fee30' >> fees.py
+git reset fees.py
+git stash pop
+git restore --staged --worktree risk.py
+git status -s
+sed -i '6i tick31' fees.py
+git status
+git show main@{1}
+=== basic-98
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nlot2\ntick3\nsize4\n    vol5\nvol6\nfee7\n    tick8\nmark9\nsize10\n' > fees.py
+printf '    mark11\nlot12\n    tick13\nmark14\n    risk15\n    edge16\nrisk17\nedge18\nsize19\n' > risk.py
+printf 'vol20\n    size21\n    vol22\nmark23\nsize24\nsize25\n    fee26\n    fee27\nsize28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git show v2:src/book.py
+git restore risk.py
+sed -i '8s/.*/edge29/' risk.py
+sed -i '7i tick30' notes.txt
+git reflog
+printf 'lot31' >> notes.txt
+git diff --staged
+git diff --name-status main@{1}
+=== branch-11034
+git init -q desk
+cd desk
+mkdir -p src
+printf 'mark1\nmark2\ntick3\ntick4\nvol5\n    size6\nmark7\nfee8\n    fee9\n    tick10\nsize11\n    risk12\n' > fees.py
+printf '    edge13\nfee14\nsize15\n    risk16\n    mark17\ntick18\nvol19\n    edge20\n    mark21\n    size22\n' > risk.py
+printf 'edge23\n    mark24\nfee25\nlot26\nvol27\nedge28\nfee29\nfee30\n    risk31\nvol32\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git show HEAD@{1}
+git log --oneline HEAD~2..c~1
+git stash
+chmod +x src/run.py
+git merge b
+git switch -
+git diff
+git status -s
+git log --oneline --graph --all
+git merge b
+git branch -f a HEAD
+git switch main
+git diff
+git merge a
+git checkout --theirs risk.py
+git merge --no-ff a -m "fee33"
+git merge main
+git merge --abort
+git switch main
+git log --first-parent --oneline
+git add -A && git commit -m "tick34"
+git add . && git commit -q --no-edit
+git merge main
+git stash pop
+git checkout --ours risk.py
+git tag v1
+git switch b
+git status
+git status
+git branch -m main b
+git switch -
+git log --oneline c...b --left-right
+git show --raw
+git branch --merged
+git checkout -b c @{-1}
+=== branch-2001
+git init -q desk
+cd desk
+mkdir -p src
+printf 'lot1\nlot2\nlot3\nfee4\n    size5\n    edge6\nvol7\n' > fees.py
+printf 'risk8\nmark9\nlot10\nlot11\n    lot12\nvol13\n' > risk.py
+printf 'fee14\nsize15\nsize16\n    fee17\nmark18\nlot19\n    tick20\nedge21\nmark22\n    fee23\ntick24\nmark25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git checkout v2
+git log --oneline a...a --left-right
+git log --oneline c...a --left-right
+git branch --merged
+git show HEAD~1
+git switch a
+git reset --hard HEAD~1
+git merge --no-ff a -m "tick26"
+git merge-base c a
+git checkout --ours risk.py
+git log --oneline -- src/run.py
+git log --stat -3
+git log --graph --all
+git log --first-parent --oneline
+git tag v2
+git log --oneline HEAD~2..HEAD^2
+git diff
+git switch -c b
+git merge --no-ff main -m "vol27"
+git merge --ff-only c
+git tag -a v2 -m "mark28"
+git merge --abort
+git merge c
+git branch -v
+git merge a
+git log --oneline -- risk.py
+git branch -f b v2
+git stash pop
+git add . && git commit -q -m "lot29"
+git branch
+git branch --merged
+git switch -c b
+git stash pop
+git log --graph --all
+git merge --abort
+git merge b
+git diff a...b
+git add -A && git commit -m "lot30"
+git reset --hard HEAD
+git checkout b@{1}
+=== branch-2017
+git init -q desk
+cd desk
+mkdir -p src
+printf 'lot1\nfee2\nsize3\ntick4\n    risk5\n    vol6\nfee7\ntick8\n' > fees.py
+printf '    tick9\nvol10\nedge11\nlot12\n    lot13\n    tick14\nrisk15\nrisk16\n' > risk.py
+printf 'tick17\nfee18\nsize19\nmark20\n    lot21\nvol22\n    size23\ntick24\nrisk25\nvol26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git show HEAD~2
+git status
+git log --oneline HEAD~2..HEAD@{1}
+git add . && git commit -q --no-edit
+sed -i '4i size27' src/book.py
+git log --oneline --graph --all
+git add . && git commit -q -m "risk28"
+git diff
+git diff a...main
+git log --oneline main...b --left-right
+git merge b
+git describe --always
+git tag v1
+git checkout v1
+git commit -am "risk29"
+git merge c
+git merge --squash b
+git status
+git status
+git diff
+git reset --hard c
+git merge b
+git add -A && git commit -m "edge30"
+git merge main
+git tag -a v1 -m "vol31"
+git checkout -b b c
+git add -A && git commit -m "edge32"
+git branch b HEAD~2
+rm -f fees.py
+git branch
+git add -A && git commit -m "vol33"
+git merge-base main main
+git log --oneline --graph --all
+git branch
+git checkout @{-1}
+=== branch-2024
+git init -q desk
+cd desk
+mkdir -p src
+printf 'edge1\nfee2\nlot3\nrisk4\nvol5\n    tick6\nmark7\nvol8\n    mark9\n    size10\n    risk11\n    size12\n' > fees.py
+printf 'vol13\n    edge14\nfee15\ntick16\n    risk17\nmark18\n    size19\nlot20\ntick21\nfee22\nfee23\n    fee24\n' > risk.py
+printf 'risk25\nsize26\nvol27\nfee28\nmark29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git describe --always
+git add . && git commit -q -m "edge30"
+git merge --abort
+git log --first-parent --oneline
+git add -A && git commit -m "tick31"
+git merge --squash b
+git switch main
+git describe --always
+git log --oneline -- src/book.py
+git switch -c a
+git branch
+git branch -m main b
+git describe --always
+git blame -s fees.py
+git log --graph --all
+git diff main...main
+git add . && git commit -q -m "mark32"
+git branch -D main
+git checkout a@{1}
+git switch main
+git merge b
+git switch -
+=== branch-2039
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\nedge2\nvol3\ntick4\n    edge5\n    tick6\nfee7\n    size8\n    fee9\nrisk10\nvol11\n    tick12\n' > fees.py
+printf 'edge13\nfee14\nmark15\nrisk16\nfee17\nsize18\n' > risk.py
+printf 'lot19\nedge20\nedge21\n    vol22\nsize23\nedge24\n    size25\nsize26\nmark27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff
+git switch c
+git log --oneline HEAD@{1}..HEAD~1
+=== branch-2072
+git init -q desk
+cd desk
+mkdir -p src
+printf '    fee1\nlot2\n    vol3\nsize4\nfee5\nlot6\ntick7\n    mark8\n    lot9\nsize10\n' > fees.py
+printf 'vol11\n    size12\ntick13\ntick14\n    tick15\n' > risk.py
+printf '    risk16\ntick17\nsize18\n    edge19\n    tick20\nedge21\nsize22\nsize23\nedge24\nrisk25\nmark26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add . && git commit -q --no-edit
+git branch -d c
+git status
+git stash pop
+git branch -d b
+git add -A && git commit -m "size27"
+git status
+git merge-base main a
+git merge --abort
+git log --oneline main@{1}..main
+=== branch-23
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\n    tick2\nsize3\nlot4\nrisk5\nmark6\nfee7\n' > fees.py
+printf '    fee8\ntick9\nlot10\nlot11\nlot12\nsize13\n    size14\nsize15\n' > risk.py
+printf 'tick16\n    risk17\n    edge18\nmark19\nedge20\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash
+git switch -c a
+git merge-base c b
+git merge --abort
+git add . && git commit -q --no-edit
+git add -A && git commit -m "tick21"
+git checkout HEAD^
+git describe --always
+git show HEAD~1
+git add . && git commit -q --no-edit
+git branch -d a
+git tag v1
+git status -s
+git add -A && git commit -m "lot22"
+git checkout -b a a~1
+=== branch-3
+git init -q desk
+cd desk
+mkdir -p src
+printf 'edge1\n    tick2\nmark3\n    risk4\nlot5\ntick6\nsize7\nrisk8\nsize9\nmark10\n    fee11\n' > fees.py
+printf 'fee12\nmark13\ntick14\n    edge15\nlot16\n    edge17\nvol18\n    size19\n    risk20\n' > risk.py
+printf 'mark21\ntick22\ntick23\n    vol24\n    vol25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge b
+git branch -f b HEAD^
+git switch b
+git commit -q -am "size26"
+git switch -c c
+git merge b
+git log --oneline v1..@{-1}
+printf 'size27' >> src/run.py
+sed -i '3s/$/ vol28/' src/run.py
+git log --oneline --graph --all
+git log --oneline -- fees.py
+git branch --merged
+git checkout -b c a
+=== branch-3004
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nsize2\n    fee3\nlot4\nfee5\nlot6\nvol7\n' > fees.py
+printf 'edge8\ntick9\n    tick10\nlot11\ntick12\nlot13\n    mark14\nedge15\n' > risk.py
+printf 'size16\nedge17\nsize18\nrisk19\n    risk20\nsize21\nsize22\nsize23\nvol24\n    edge25\nrisk26\n    mark27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+chmod +x notes.txt
+printf 'size28' >> risk.py
+git merge main
+git branch
+git merge --squash c
+sed -i '7s/$/ vol29/' fees.py
+git merge --squash a
+git describe --always
+git log --graph --all
+git merge --ff-only b
+git branch
+git add -A && git commit -m "lot30"
+git blame -s fees.py
+git stash
+git describe --always
+git switch -
+git checkout --theirs src/run.py
+git merge a
+git checkout -b c HEAD^
+git merge c
+git add -A && git commit -m "lot31"
+git status -s
+git switch c
+git add . && git commit -q --no-edit
+git log --oneline main@{1}..c
+git merge-base main b
+git log --graph --all
+git switch a
+git switch a
+git commit -q -am "lot32"
+git branch -d main
+=== branch-3088
+git init -q desk
+cd desk
+mkdir -p src
+printf 'mark1\nrisk2\nfee3\nrisk4\n    tick5\n    fee6\n    risk7\nedge8\n    risk9\nrisk10\n    edge11\nedge12\n' > fees.py
+printf 'size13\nmark14\n    fee15\n    risk16\nlot17\nrisk18\nedge19\n    edge20\n    edge21\nedge22\n' > risk.py
+printf 'edge23\nmark24\n    mark25\nedge26\ntick27\nmark28\nedge29\nsize30\nedge31\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge --abort
+git checkout --theirs src/book.py
+git merge --abort
+git add . && git commit -q --no-edit
+git switch -
+git log --oneline -- fees.py
+git branch
+git merge --abort
+git log --oneline --graph --all
+git tag v2
+git checkout -b a @{-1}
+=== branch-34
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\n    fee2\nlot3\nlot4\nmark5\nsize6\nfee7\n    edge8\n    vol9\n' > fees.py
+printf '    size10\n    edge11\nvol12\nrisk13\nlot14\n    vol15\nrisk16\nsize17\n' > risk.py
+printf 'lot18\nedge19\n    vol20\nedge21\nlot22\nvol23\nlot24\n    tick25\nlot26\nmark27\nrisk28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash
+git status
+git log --oneline --graph --all
+git log --graph --all
+rm -f notes.txt
+git add . && git commit -q --no-edit
+git branch -m main c
+git merge --ff-only b
+rm -f src/run.py
+git switch c
+git commit -am "edge29"
+git blame -s fees.py
+git describe --always
+git merge-base b b
+git log --graph --all
+git status -s
+git stash
+sed -i '1d' fees.py
+git switch c
+git blame -s src/run.py
+git log --graph --all
+git stash pop
+git diff
+git branch --merged
+git branch --merged
+git blame -s notes.txt
+git add -A && git commit -m "edge30"
+git diff
+git status -s
+git stash pop
+git add . && git commit -q -m "lot31"
+git merge c
+git branch
+git stash pop
+git branch -d b
+git branch a HEAD
+git merge --no-ff a -m "edge32"
+git merge --abort
+git show @{-1}
+=== branch-35
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\ntick2\nmark3\nrisk4\n    edge5\nrisk6\nmark7\n    size8\nedge9\nedge10\n    lot11\nvol12\n' > fees.py
+printf 'risk13\n    vol14\ntick15\n    vol16\nfee17\nmark18\nlot19\nvol20\nmark21\n    tick22\nsize23\n' > risk.py
+printf 'fee24\nfee25\nsize26\nmark27\nrisk28\nsize29\nfee30\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff a...main
+git switch a
+git merge c
+git merge-base a main
+git merge --ff-only a
+git merge --squash a
+git add -A && git commit -m "vol31"
+git switch -c c
+git branch -d c
+git switch -c a
+git log --oneline --graph --all
+git branch -d a
+git branch
+git log --oneline --graph --all
+git merge --abort
+git log --oneline --graph --all
+chmod +x notes.txt
+git stash pop
+git branch -f b HEAD@{1}
+git branch
+rm -f risk.py
+sed -i '8s/$/ size32/' risk.py
+git log --oneline --graph --all
+git status
+git add . && git commit -q --no-edit
+git log --oneline --graph --all
+git branch -v
+git log --graph --all
+git checkout -b b b@{1}
+=== branch-46
+git init -q desk
+cd desk
+mkdir -p src
+printf 'mark1\nfee2\nlot3\nrisk4\nsize5\n' > fees.py
+printf 'mark6\n    lot7\nedge8\nsize9\n    lot10\nmark11\n' > risk.py
+printf 'fee12\nfee13\nvol14\nvol15\n    tick16\nfee17\nfee18\n    mark19\nsize20\n    fee21\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git describe --always
+git status
+git add . && git commit -q --no-edit
+git log --stat -3
+sed -i '5s/.*/tick22/' fees.py
+git merge main
+git tag v2
+git status -s
+git branch -D a
+git log --oneline --graph --all
+git diff
+git switch main
+git switch c
+git add . && git commit -q -m "size23"
+git status
+git show b
+git switch main
+git switch -
+=== branch-5013
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\n    risk2\nsize3\n    lot4\n    mark5\nedge6\nlot7\n    risk8\n    risk9\n    mark10\n' > fees.py
+printf '    vol11\nsize12\nedge13\n    lot14\nrisk15\nmark16\ntick17\nrisk18\nfee19\n' > risk.py
+printf '    mark20\n    size21\n    lot22\nedge23\nrisk24\nmark25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git checkout HEAD~1
+git mv src/run.py src/fee26.py
+git merge --abort
+git merge a
+git log --oneline --graph --all
+git checkout HEAD
+git add -A && git commit -m "fee27"
+git diff
+git merge b
+git branch --merged
+git add . && git commit -q --no-edit
+git merge c
+git status
+sed -i '7d' src/run.py
+git switch a
+git switch -c a
+sed -i '7s/$/ fee28/' fees.py
+git stash
+git switch a
+sed -i '5s/.*/lot29/' fees.py
+git switch a
+git log --oneline b..a@{1}
+git show --cc --stat
+git log --oneline --graph --all
+git log --oneline --graph --all
+git mv notes.txt src/fee30.py
+git merge b
+sed -i '4s/$/ lot31/' src/book.py
+git diff a...b
+git branch -v
+git switch b
+git log --oneline -- risk.py
+git branch c HEAD^2
+git diff
+git checkout -b b HEAD~1
+git checkout v1
+git branch
+git commit -q -am "lot32"
+git checkout -b a v1
+git merge --squash a
+=== branch-53
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nvol2\nvol3\nrisk4\nmark5\ntick6\nedge7\nlot8\n    fee9\n    tick10\n' > fees.py
+printf 'edge11\n    size12\n    edge13\nmark14\nrisk15\nfee16\nrisk17\ntick18\nrisk19\n' > risk.py
+printf 'fee20\nvol21\nrisk22\nfee23\nlot24\ntick25\nlot26\nedge27\nrisk28\n    tick29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git branch -v
+git branch -v
+git checkout HEAD
+=== branch-56
+git init -q desk
+cd desk
+mkdir -p src
+printf '    fee1\nsize2\n    lot3\nedge4\n    size5\nfee6\nvol7\nmark8\nedge9\nsize10\n' > fees.py
+printf 'size11\nfee12\n    vol13\nrisk14\n    vol15\nlot16\n    tick17\n    mark18\nfee19\nmark20\nfee21\nrisk22\n' > risk.py
+printf '    fee23\n    vol24\nrisk25\n    lot26\nvol27\nmark28\nedge29\nlot30\n    size31\nsize32\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge a
+git switch -
+git checkout -b a a
+rm -f notes.txt
+git status
+git branch --merged
+git show a
+git log --oneline --graph --all
+git switch -
+git diff
+git commit -q -am "vol33"
+git merge --abort
+git stash
+git log --graph --all
+git log --oneline --graph --all
+git log --oneline c...a --left-right
+sed -i '5s/.*/fee34/' risk.py
+git switch main
+git branch c HEAD^
+git show v1
+git diff
+git merge --abort
+git merge --no-ff c -m "tick35"
+git log --first-parent --oneline
+git checkout -b a HEAD~2
+git blame -s notes.txt
+git branch
+sed -i '9s/.*/lot36/' src/book.py
+git commit -am "lot37"
+git add . && git commit -q --no-edit
+git branch -f b @{-1}
+=== branch-6
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\nlot2\n    vol3\n    size4\nrisk5\n' > fees.py
+printf 'mark6\nlot7\nsize8\nfee9\n    lot10\ntick11\n' > risk.py
+printf 'tick12\n    tick13\nlot14\nrisk15\n    risk16\n    risk17\nvol18\nsize19\nvol20\nedge21\nlot22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git log --oneline -- notes.txt
+git log --oneline v2..HEAD@{1}
+=== branch-7010
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\nvol2\n    risk3\nmark4\nfee5\n' > fees.py
+printf '    vol6\ntick7\ntick8\n    edge9\nmark10\n' > risk.py
+printf 'lot11\nrisk12\nfee13\nvol14\nfee15\nlot16\nsize17\ntick18\n    tick19\nvol20\nedge21\n' > src/run.py
+git add .
+git commit -q -m "Start"
+sed -i '4s/$/ fee22/' src/book.py
+git branch -m c main
+git switch main
+git diff
+git branch --merged
+git show --cc --stat
+git branch --merged
+git tag -a v2 -m "mark23"
+git merge c
+git log --oneline a...main --left-right
+git commit -q -am "fee24"
+git branch -m main c
+git branch -f a HEAD^
+git mv risk.py src/edge25.py
+git log --oneline --graph --all
+git branch -f a HEAD@{1}
+=== branch-7036
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\nvol2\nmark3\nfee4\n    vol5\nvol6\nvol7\n    tick8\nsize9\nvol10\nrisk11\n' > fees.py
+printf 'mark12\nedge13\nfee14\nvol15\n    mark16\nlot17\n' > risk.py
+printf 'size18\n    tick19\nedge20\nvol21\nedge22\n    tick23\nlot24\n    edge25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git branch --merged
+git add . && git commit -q --no-edit
+git log --stat -3
+git checkout --theirs risk.py
+git merge-base a c
+git branch -m c c
+git branch -d a
+git log --oneline a...b --left-right
+git checkout c
+git switch -c a
+git merge --squash b
+git checkout --theirs notes.txt
+git merge --no-ff a -m "size26"
+git mv notes.txt src/lot27.py
+git blame -s risk.py
+git mv fees.py src/risk28.py
+git tag v1
+git merge a
+git switch -c b
+git merge a
+git diff
+git log --oneline -- src/run.py
+git branch
+git commit -am "risk29"
+git log --oneline --graph --all
+git switch -c b
+git commit -am "edge30"
+git show v1
+git merge-base c b
+git branch -v
+git merge main
+git branch -D b
+git checkout --theirs src/book.py
+git diff
+git branch
+git log --oneline --graph --all
+git show --raw
+=== branch-78
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\nedge2\nlot3\n    lot4\n    mark5\nrisk6\nrisk7\n    mark8\nvol9\n' > fees.py
+printf 'tick10\n    size11\n    risk12\nmark13\n    lot14\nsize15\n    vol16\nfee17\nmark18\nrisk19\n' > risk.py
+printf 'risk20\nfee21\n    lot22\nmark23\ntick24\nfee25\n    edge26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git branch -D c
+git switch -c b
+git merge --squash main
+=== branch-83
+git init -q desk
+cd desk
+mkdir -p src
+printf '    lot1\nrisk2\nrisk3\nrisk4\nlot5\nlot6\nfee7\nrisk8\n    lot9\nedge10\n' > fees.py
+printf 'risk11\nsize12\n    vol13\n    tick14\nlot15\nmark16\nrisk17\n' > risk.py
+printf 'edge18\nlot19\n    lot20\ntick21\ntick22\n    risk23\nfee24\nvol25\n    lot26\nsize27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge a
+git log --oneline c...main --left-right
+git add -A && git commit -m "lot28"
+git stash
+git log --oneline HEAD^..HEAD@{1}
+=== branch-9059
+git init -q desk
+cd desk
+mkdir -p src
+printf 'edge1\nfee2\n    size3\n    edge4\nmark5\n    vol6\n    vol7\nfee8\n    edge9\nfee10\n' > fees.py
+printf 'size11\ntick12\nmark13\nfee14\n    edge15\nlot16\ntick17\n' > risk.py
+printf 'tick18\nfee19\nrisk20\n    vol21\nlot22\n    size23\n    lot24\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git switch c
+git branch
+git add . && git commit -q -m "mark25"
+git add . && git commit -q -m "fee26"
+git branch
+git checkout -b a v2
+git show -c
+git switch -c a
+git show main
+git commit -am "risk27"
+git log --oneline b...a --left-right
+git merge c
+git branch -d b
+git log --oneline --graph --all
+printf 'mark28' >> notes.txt
+git commit -q -am "edge29"
+git describe --always
+git switch b
+git merge c
+git log --oneline -- fees.py
+git log --first-parent --oneline
+git diff c...a
+git diff
+git branch -m a b
+git add . && git commit -q --no-edit
+git checkout -b a HEAD
+git diff
+git stash pop
+git branch -m c main
+sed -i '1d' src/run.py
+git tag -a v1 -m "lot30"
+git merge --squash main
+git branch
+git add . && git commit -q --no-edit
+git tag v1
+git merge-base main a
+git checkout -b c main~1
+git branch
+git mv src/run.py src/book.py
+git blame -s src/book.py
+=== plan-2014
+git init -q desk
+cd desk
+mkdir -p src
+printf 'lot1\ntick2\ntick3\nedge4\nvol5\n    tick6\n' > fees.py
+printf 'mark7\n    mark8\n    tick9\nvol10\n    vol11\nedge12\nmark13\n    lot14\n    risk15\n    mark16\n' > risk.py
+printf 'lot17\n    lot18\nfee19\n    mark20\n    tick21\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase --continue
+git add . && git commit -q -m "risk22"
+git rebase -i HEAD~3
+git rebase -i HEAD~2
+git merge b
+git switch -c b
+git rebase --skip
+git stash apply
+git add . && git rebase --continue
+git reset --hard HEAD@{1}
+sed -i '1d' src/book.py
+git rebase -i HEAD~2
+git rebase --abort
+git stash list
+git diff
+git reflog -6
+git rebase --skip
+git rebase -i HEAD~2
+git rebase --abort
+git rebase --onto a b@{1}
+=== plan-2025
+git init -q desk
+cd desk
+mkdir -p src
+printf '    edge1\nedge2\n    lot3\nmark4\n    risk5\n' > fees.py
+printf 'fee6\n    risk7\n    risk8\nvol9\nfee10\nvol11\ntick12\nfee13\nvol14\n' > risk.py
+printf 'size15\nmark16\n    vol17\nsize18\nmark19\nfee20\n    size21\nvol22\nrisk23\n    risk24\n    tick25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase -i HEAD~3
+git switch -c c
+git rebase --continue
+git commit -q -am "vol26"
+git stash drop
+git rebase -i HEAD~4
+git add . && git rebase --continue
+git rebase --continue
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git add . && git rebase --continue
+git switch c
+printf 'tick27\nrisk28\nvol29\n    tick30\n    risk31\n' > src/book.py
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git commit --amend --no-edit
+git merge --abort
+git stash -u
+git stash push -m "risk32" src/book.py
+git stash -u
+git diff
+git switch -c a
+git rebase -i HEAD~4
+chmod +x risk.py
+git commit -am "mark33"
+sed -i '4d' notes.txt
+git add . && git rebase --continue
+git status
+git rebase --abort
+sed -i '3i tick34' src/book.py
+git log --oneline --graph --all
+git rebase --skip
+git diff
+git stash pop
+=== plan-25
+git init -q desk
+cd desk
+mkdir -p src
+printf '    mark1\nrisk2\n    mark3\nfee4\ntick5\nvol6\nrisk7\nsize8\n' > fees.py
+printf '    edge9\n    size10\n    size11\nsize12\n    fee13\nsize14\nedge15\nsize16\ntick17\n' > risk.py
+printf 'fee18\ntick19\n    vol20\n    tick21\nmark22\n    lot23\nfee24\nmark25\nfee26\nedge27\nrisk28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+sed -i '7s/.*/edge29/' src/run.py
+git commit --fixup HEAD~1
+=== plan-28
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\nvol2\ntick3\nlot4\nsize5\n' > fees.py
+printf 'edge6\nlot7\n    lot8\n    tick9\nvol10\nvol11\n    tick12\n' > risk.py
+printf 'mark13\nvol14\nedge15\nsize16\n    vol17\n    tick18\n    vol19\n    lot20\n    risk21\nmark22\n    tick23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase -i HEAD~4
+git commit --fixup c~1
+=== plan-35
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\ntick2\nmark3\nrisk4\n    edge5\nrisk6\nmark7\n    size8\nedge9\nedge10\n    lot11\nvol12\n' > fees.py
+printf 'risk13\n    vol14\ntick15\n    vol16\nfee17\nmark18\nlot19\nvol20\nmark21\n    tick22\nsize23\n' > risk.py
+printf 'fee24\nfee25\nsize26\nmark27\nrisk28\nsize29\nfee30\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add .
+git rebase --abort
+git switch main
+git status
+git diff
+git commit -q --no-edit
+git tag v1
+git switch -c b
+git rebase --skip
+git reflog -6
+=== plan-37
+git init -q desk
+cd desk
+mkdir -p src
+printf '    risk1\nlot2\n    edge3\nmark4\n    mark5\n    lot6\nlot7\n    risk8\n' > fees.py
+printf '    fee9\nfee10\ntick11\nlot12\n    edge13\nsize14\nrisk15\nvol16\n    risk17\nmark18\nedge19\nfee20\n' > risk.py
+printf '    risk21\ntick22\nfee23\n    mark24\nedge25\nedge26\n    fee27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit --fixup a@{1}
+=== plan-38
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\n    lot2\nlot3\ntick4\n    vol5\nlot6\nrisk7\n' > fees.py
+printf 'tick8\nfee9\nedge10\nmark11\nfee12\n    tick13\nsize14\nfee15\n' > risk.py
+printf '    lot16\nvol17\nlot18\nlot19\n    lot20\nedge21\n    tick22\nlot23\nlot24\nsize25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add . && git rebase --continue
+git add . && git rebase --continue
+git status
+git reflog -6
+git rebase --onto b b~1
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git stash apply
+printf 'lot26' >> src/run.py
+git switch c
+git stash apply
+git switch main
+git status
+git status
+git rebase -i HEAD~2
+git tag v2
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git stash -u
+git rebase --abort
+git status
+git status
+git switch c
+git stash show -p
+git stash pop
+=== plan-4
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\nrisk2\nvol3\nfee4\nedge5\n' > fees.py
+printf 'lot6\nsize7\n    tick8\nrisk9\n    risk10\nsize11\nvol12\nlot13\n' > risk.py
+printf 'lot14\n    mark15\ntick16\n    lot17\nsize18\n    risk19\nfee20\ntick21\nfee22\nvol23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase -i HEAD~4
+git stash push -m "risk24" src/book.py
+=== plan-40
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\nrisk2\ntick3\n    tick4\nsize5\nlot6\n    vol7\n    lot8\nlot9\nsize10\n' > fees.py
+printf 'risk11\n    edge12\ntick13\n    fee14\nedge15\ntick16\nrisk17\n    risk18\n' > risk.py
+printf '    tick19\n    fee20\nmark21\n    edge22\n    vol23\n    risk24\n    mark25\nmark26\n    edge27\n    tick28\n    lot29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash show -p
+git rebase --abort
+git stash list
+rm -f src/book.py
+printf 'vol30' >> fees.py
+git rebase --continue
+git stash -u
+git log --oneline --graph --all
+=== plan-41
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nsize2\nrisk3\ntick4\n    mark5\nrisk6\n    fee7\nsize8\ntick9\n    tick10\n    tick11\n    size12\n' > fees.py
+printf 'vol13\n    mark14\n    tick15\n    risk16\nvol17\nlot18\nrisk19\nrisk20\n    lot21\n    tick22\nlot23\n' > risk.py
+printf 'fee24\nsize25\n    vol26\n    size27\n    fee28\ntick29\nrisk30\n    lot31\n    mark32\nfee33\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash drop
+git add . && git rebase --continue
+git add . && git rebase --continue
+git rebase -i HEAD~2
+git stash push -m "edge34" risk.py
+git add . && git rebase --continue
+git merge b
+git stash
+git rebase -i --autosquash HEAD~3
+git rebase --abort
+sed -i '8s/.*/size35/' risk.py
+git switch -c c
+git add . && git rebase --continue
+git commit -q -am "edge36"
+git add . && git rebase --continue
+git log --oneline --graph --all
+git status
+sed -i '2s/.*/mark37/' src/book.py
+git diff
+git add . && git rebase --continue
+git stash list
+git add . && git rebase --continue
+git merge a
+git add . && git rebase --continue
+git switch -c a
+git add . && git rebase --continue
+git stash show -p
+printf 'mark38\nlot39\nrisk40\nfee41\nlot42\ntick43\nmark44\nrisk45\n' > fees.py
+git commit --amend --no-edit
+git switch a
+git add -A && git commit -m "mark46"
+git reset --hard @{-1}
+=== plan-5007
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nrisk2\n    risk3\nmark4\nrisk5\nlot6\n    size7\n    lot8\nvol9\ntick10\nrisk11\n    mark12\n' > fees.py
+printf 'vol13\nfee14\nmark15\nsize16\nedge17\nvol18\nvol19\nlot20\n    tick21\n    vol22\nlot23\n' > risk.py
+printf 'mark24\ntick25\nvol26\n    risk27\nsize28\ntick29\ntick30\nedge31\nedge32\ntick33\ntick34\nedge35\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase -i --autosquash HEAD~3
+git status
+git stash list
+git rebase -i HEAD~4
+git rebase --continue
+git mv src/run.py fees.py
+git rebase -i HEAD~4
+git stash pop
+git add .
+sed -i '9i tick36' fees.py
+git stash -u
+git status
+git commit -q -am "edge37"
+git stash list
+git add . && git rebase --continue
+git stash list
+git add . && git rebase --continue
+git commit -q --no-edit
+sed -i '5s/$/ mark38/' risk.py
+git status
+sed -i '7s/.*/size39/' src/run.py
+git add -A && git commit -m "size40"
+sed -i '7s/.*/risk41/' risk.py
+git add -A && git commit -m "risk42"
+git commit --amend --no-edit
+git switch c
+git commit --fixup main
+git log --oneline --graph --all
+git commit -q -am "size43"
+git rebase -i HEAD~2
+  | pick f7b6f2b risk42
+  | pick 4832c3c size40
+=== plan-5075
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\n    mark2\n    risk3\nfee4\ntick5\n    tick6\nmark7\nrisk8\n    vol9\nrisk10\nsize11\n' > fees.py
+printf 'lot12\n    lot13\n    risk14\n    fee15\ntick16\nvol17\nfee18\nvol19\n' > risk.py
+printf 'vol20\n    vol21\n    vol22\nmark23\n    mark24\nvol25\nfee26\nsize27\nsize28\ntick29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git mv risk.py src/run.py
+git rebase -i HEAD~2
+git stash apply
+git stash pop
+git commit -am "edge30"
+git stash drop
+git commit -q --no-edit
+git add . && git rebase --continue
+git add -A && git commit -m "vol31"
+git merge b
+git switch main
+git rebase --onto main main@{1}
+git add . && git rebase --continue
+git rebase --abort
+git rebase -i HEAD~2
+git rebase --continue
+git mv fees.py src/edge32.py
+git diff
+sed -i '8s/$/ fee33/' fees.py
+git reset --hard a~1
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+printf 'risk34\nedge35\nedge36\n    size37\n    risk38\ntick39\nsize40\nvol41\nrisk42\nrisk43\nrisk44\n' > notes.txt
+git log --oneline --graph --all
+git add . && git rebase --continue
+git switch a
+git stash list
+git rebase -i HEAD~2
+git rebase -i HEAD~2
+git tag v2
+git log --oneline --graph --all
+git diff
+git stash push -m "vol45" notes.txt
+git add . && git commit -q -m "edge46"
+git add . && git rebase --continue
+git rebase -i HEAD~2
+git stash drop
+=== rewrite-11082
+git init -q desk
+cd desk
+mkdir -p src
+printf '    lot1\n    edge2\nsize3\nsize4\n    mark5\nlot6\nsize7\nrisk8\nrisk9\n    risk10\n    fee11\nedge12\n' > fees.py
+printf 'tick13\nsize14\nrisk15\nrisk16\nfee17\nmark18\n    size19\n    size20\n    edge21\n    mark22\n    edge23\nedge24\n' > risk.py
+printf 'size25\nsize26\n    vol27\nvol28\ntick29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git status
+git cherry-pick HEAD^2
+git cherry-pick --abort
+git stash pop
+git cherry-pick --skip
+git cherry-pick --skip
+git commit -am "risk30"
+git rebase --skip
+sed -i '8i fee31' risk.py
+git status
+git revert --abort
+printf 'fee32\nrisk33\nvol34\n    lot35\ntick36\nlot37\nrisk38\n    risk39\n' > src/book.py
+git cherry-pick -n main@{1}
+git rebase b
+git diff
+git revert --no-edit a
+git stash pop
+git switch -c b
+git rebase --skip
+git stash push -m "lot40" notes.txt
+git stash show -p
+git rebase a
+git add -A && git commit -m "mark41"
+git cherry-pick -n b~1
+git stash push -m "edge42" risk.py
+=== rewrite-12
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\n    vol2\nrisk3\nedge4\nrisk5\n    risk6\n    size7\nmark8\nvol9\nedge10\ntick11\n' > fees.py
+printf 'fee12\ntick13\nedge14\n    fee15\nsize16\n    edge17\n    tick18\n' > risk.py
+printf '    lot19\ntick20\n    tick21\nsize22\nlot23\n    mark24\nedge25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase --abort
+chmod +x src/book.py
+git rebase main
+git switch main
+echo mark26 >> fees.py
+printf 'tick27' >> src/run.py
+git rebase --continue
+git rebase --skip
+git stash pop
+git rebase --abort
+git status
+git add . && git revert --continue
+git rebase --continue
+git add . && git rebase --continue
+printf '    risk28\nrisk29\nfee30\nfee31\nrisk32\n' > notes.txt
+git commit -q -am "size33"
+git merge --abort
+git cherry-pick v1
+git stash apply
+git stash drop
+git merge a
+git rebase --skip
+git commit --amend --no-edit
+git rebase main
+git status
+git stash drop
+git stash -u
+git rebase --abort
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git add . && git commit -q -m "edge34"
+git log --oneline --graph --all
+git add . && git rebase --continue
+git rebase --skip
+git revert --no-edit c~1
+git stash drop
+git status
+git add . && git cherry-pick --continue
+git cherry-pick @{-1}
+=== rewrite-20
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nsize2\ntick3\nmark4\n    fee5\nsize6\ntick7\n    edge8\n    size9\nlot10\n' > fees.py
+printf 'risk11\n    edge12\n    fee13\n    size14\nrisk15\nfee16\n' > risk.py
+printf '    risk17\nedge18\nsize19\nfee20\n    tick21\n    size22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase a
+git merge --abort
+git stash show -p
+git commit --fixup b@{1}
+=== rewrite-2000
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\nmark2\nvol3\nvol4\n    risk5\nlot6\n' > fees.py
+printf 'lot7\n    fee8\nrisk9\nedge10\nlot11\n    edge12\n    tick13\n    vol14\n    fee15\nvol16\nedge17\n' > risk.py
+printf '    vol18\nedge19\nfee20\nsize21\n    edge22\nsize23\nrisk24\n    fee25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git cherry-pick --abort
+git commit -q --no-edit
+git rebase --skip
+printf 'lot26' >> fees.py
+git switch -c c
+git stash push -m "tick27" src/book.py
+git add . && git rebase --continue
+git add . && git rebase --continue
+git rebase main
+git cherry-pick c~2..a
+git commit -q --no-edit
+git revert HEAD~2
+git commit -q --no-edit
+git rebase main
+git add . && git rebase --continue
+git reflog -6
+git log --oneline --graph --all
+git cherry-pick --skip
+git status
+git commit --fixup c
+git rebase a
+git log --oneline --graph --all
+git cherry-pick HEAD
+git rebase b
+git merge main
+git add . && git rebase --continue
+git status
+git cherry-pick -n HEAD@{1}
+git rebase --onto a HEAD^
+git commit -am "mark28"
+=== rewrite-2012
+git init -q desk
+cd desk
+mkdir -p src
+printf '    mark1\nsize2\ntick3\n    edge4\nedge5\nrisk6\nfee7\n    fee8\nmark9\n    risk10\nsize11\n' > fees.py
+printf 'edge12\nsize13\n    risk14\nfee15\nvol16\nrisk17\n    lot18\n    mark19\n    fee20\n    vol21\nvol22\n' > risk.py
+printf 'lot23\n    lot24\nfee25\nmark26\nmark27\n    vol28\nrisk29\n    risk30\n    mark31\nlot32\nedge33\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase b
+git add . && git cherry-pick --continue
+git stash list
+git status
+git rebase --skip
+git stash pop
+git log --oneline --graph --all
+git rebase -i --autosquash HEAD~3
+git merge b
+git rebase --skip
+git add . && git rebase --continue
+git stash
+git log --oneline --graph --all
+git rebase --abort
+sed -i '7i tick34' src/run.py
+git diff
+git log --oneline --graph --all
+git cherry-pick -n c
+git rebase --continue
+git commit -am "lot35"
+git stash push -m "mark36" notes.txt
+git stash pop
+git revert --abort
+git status
+git switch -c a
+git merge c
+git cherry-pick @{-1}
+git revert HEAD
+=== rewrite-2018
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\nlot2\n    tick3\nmark4\nlot5\n' > fees.py
+printf '    size6\nvol7\nlot8\nsize9\nedge10\nrisk11\n    mark12\n    size13\nsize14\n' > risk.py
+printf '    risk15\nmark16\nlot17\n    tick18\nrisk19\n    edge20\n    mark21\nfee22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git switch -c c
+git cherry-pick b~2..a
+git log --oneline --graph --all
+git tag v2
+git rebase --skip
+git tag v2
+git add . && git cherry-pick --continue
+git stash push -m "tick23" notes.txt
+git tag v2
+git rebase -i --autosquash HEAD~3
+git status
+git add . && git rebase --continue
+git cherry-pick HEAD
+git stash drop
+git stash drop
+git merge main
+git stash
+git rebase -i --autosquash HEAD~3
+git cherry-pick -n HEAD@{1}
+git switch -c b
+=== rewrite-2020
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\ntick2\nrisk3\ntick4\nlot5\nfee6\nrisk7\ntick8\n' > fees.py
+printf 'mark9\n    lot10\nfee11\n    size12\n    edge13\nfee14\ntick15\nrisk16\n    edge17\n    lot18\nsize19\nrisk20\n' > risk.py
+printf 'edge21\nedge22\nmark23\n    edge24\nrisk25\nmark26\n    fee27\nlot28\nvol29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add .
+git stash apply
+git stash show -p
+git add -A && git commit -m "tick30"
+git stash list
+git switch c
+git stash pop
+git add . && git cherry-pick --continue
+git switch b
+git reset --hard main
+git add -A && git commit -m "mark31"
+printf 'fee32' >> fees.py
+git merge main
+git diff
+git stash show -p
+git diff
+git rebase --abort
+git status
+git stash list
+echo size33 >> notes.txt
+git add . && git cherry-pick --continue
+git cherry-pick c~2..b
+git add . && git cherry-pick --continue
+git status
+git cherry-pick HEAD@{1}
+git commit --fixup main@{1}
+=== rewrite-2023
+git init -q desk
+cd desk
+mkdir -p src
+printf 'mark1\nfee2\nsize3\n    edge4\nedge5\n    risk6\n' > fees.py
+printf '    size7\nfee8\nlot9\nedge10\nsize11\nfee12\n    size13\nmark14\nmark15\nmark16\n' > risk.py
+printf 'risk17\nedge18\ntick19\n    mark20\nsize21\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase --skip
+git merge a
+git switch a
+git rebase a
+git add . && git cherry-pick --continue
+sed -i '4s/$/ lot22/' risk.py
+git stash push -m "vol23" src/book.py
+git stash
+git rebase --skip
+git merge c
+git status
+git add . && git rebase --continue
+git cherry-pick --skip
+git rebase -i --autosquash HEAD~3
+git stash drop
+git cherry-pick -x HEAD~1
+git add . && git cherry-pick --continue
+git diff
+chmod +x src/run.py
+git stash drop
+git rebase main
+git add . && git rebase --continue
+sed -i '2s/.*/risk24/' src/book.py
+git switch c
+printf 'lot25' >> notes.txt
+git add . && git commit -q -m "tick26"
+printf 'tick27\nfee28\nlot29\nedge30\n    edge31\nmark32\nsize33\nsize34\n' > notes.txt
+printf 'vol35\nvol36\n    risk37\n    edge38\n    mark39\nmark40\nmark41\nmark42\nedge43\nmark44\nedge45\n' > src/run.py
+git stash
+git revert --no-edit HEAD~1
+git cherry-pick --abort
+=== rewrite-2027
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nsize2\nlot3\n    lot4\ntick5\nrisk6\ntick7\n    size8\nsize9\nedge10\n' > fees.py
+printf '    size11\nedge12\nedge13\ntick14\n    lot15\n    vol16\nlot17\n    fee18\n    edge19\n' > risk.py
+printf 'mark20\n    mark21\n    mark22\n    lot23\n    lot24\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit --fixup b@{1}
+git reset --hard HEAD~2
+git revert --abort
+git cherry-pick HEAD~2
+git revert --abort
+git stash
+git add . && git cherry-pick --continue
+git diff
+git rebase --onto c main
+echo vol25 >> fees.py
+git tag v2
+git cherry-pick -x HEAD~2
+git add . && git commit -q -m "lot26"
+git stash pop
+git merge a
+git stash
+git cherry-pick c~2..a
+chmod +x src/run.py
+git rebase --skip
+git diff
+git add . && git rebase --continue
+git rebase --abort
+git revert --no-edit HEAD
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git log --oneline --graph --all
+git log --oneline --graph --all
+git stash push -m "size27" src/book.py
+git merge c
+git rebase b
+git add . && git rebase --continue
+git cherry-pick -x c
+git rebase --skip
+git revert --no-edit v2
+git cherry-pick -x HEAD
+git status
+git revert HEAD@{1}
+git stash show -p
+git rebase --abort
+git cherry-pick -n HEAD^
+=== rewrite-2049
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\ntick2\n    risk3\nlot4\nedge5\nmark6\n    risk7\nmark8\n    edge9\nvol10\nfee11\n' > fees.py
+printf 'risk12\nvol13\n    mark14\n    tick15\nlot16\nrisk17\nvol18\nmark19\ntick20\n' > risk.py
+printf 'fee21\ntick22\nsize23\n    vol24\n    fee25\n    size26\n    tick27\nrisk28\n    edge29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge --abort
+git cherry-pick HEAD@{1}
+git switch b
+git switch -c a
+git cherry-pick -n HEAD~1
+git rebase -i --autosquash HEAD~3
+git rebase a
+git add . && git rebase --continue
+git cherry-pick main
+git rebase -i --autosquash HEAD~3
+git switch -c c
+git cherry-pick -x HEAD@{1}
+git switch -c c
+git commit -q -am "lot30"
+git cherry-pick -n HEAD
+git revert --abort
+=== rewrite-2057
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\n    size2\nrisk3\n    size4\n    edge5\nsize6\nedge7\nvol8\n    tick9\nsize10\n' > fees.py
+printf 'mark11\nfee12\n    risk13\nsize14\nfee15\nrisk16\nedge17\n' > risk.py
+printf '    tick18\nfee19\nsize20\n    fee21\nmark22\n    vol23\nvol24\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase b
+git switch -c b
+git stash
+git stash
+git switch main
+git add -A && git commit -m "vol25"
+git add . && git rebase --continue
+git switch -c a
+sed -i '7s/.*/mark26/' src/run.py
+git cherry-pick -n b@{1}
+git rebase --continue
+git rebase --onto b HEAD@{1}
+git rebase c
+git add . && git cherry-pick --continue
+git cherry-pick HEAD~2
+git cherry-pick -n a
+git add . && git cherry-pick --continue
+git status
+git add . && git commit -q -m "mark27"
+git add . && git commit -q -m "fee28"
+git cherry-pick -x HEAD@{1}
+git add . && git commit -q -m "tick29"
+git rebase a
+git merge main
+git rebase --abort
+git add . && git rebase --continue
+git log --oneline --graph --all
+git add .
+git status
+git status
+git rebase --abort
+git cherry-pick -n b~1
+git diff
+git add . && git rebase --continue
+git rebase main
+git add . && git cherry-pick --continue
+=== rewrite-25
+git init -q desk
+cd desk
+mkdir -p src
+printf '    mark1\nrisk2\n    mark3\nfee4\ntick5\nvol6\nrisk7\nsize8\n' > fees.py
+printf '    edge9\n    size10\n    size11\nsize12\n    fee13\nsize14\nedge15\nsize16\ntick17\n' > risk.py
+printf 'fee18\ntick19\n    vol20\n    tick21\nmark22\n    lot23\nfee24\nmark25\nfee26\nedge27\nrisk28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+sed -i '7s/.*/edge29/' src/run.py
+git merge c
+git reflog -6
+git revert --abort
+sed -i '5s/$/ size30/' src/book.py
+git add . && git rebase --continue
+git stash -u
+git rebase a
+git log --oneline --graph --all
+=== rewrite-26
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nlot2\n    fee3\nmark4\ntick5\n' > fees.py
+printf 'lot6\nedge7\n    risk8\nsize9\nlot10\nedge11\n    edge12\nlot13\ntick14\nlot15\n' > risk.py
+printf '    size16\ntick17\nfee18\n    edge19\nvol20\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge --abort
+git revert --no-edit HEAD^
+sed -i '8s/.*/mark21/' src/run.py
+git cherry-pick HEAD~1
+git commit -am "size22"
+git merge --abort
+git log --oneline --graph --all
+git rebase c
+git merge --abort
+git cherry-pick --abort
+git rebase --abort
+git rebase --abort
+sed -i '1s/.*/edge23/' fees.py
+git status
+git add . && git revert --continue
+git diff
+git status
+git commit -q --no-edit
+git commit --amend --no-edit
+git revert --no-edit HEAD~1
+git add . && git rebase --continue
+git rebase --abort
+printf 'mark24\nvol25\n    size26\nsize27\nmark28\n    edge29\n    tick30\ntick31\nlot32\nfee33\nrisk34\n' > src/book.py
+git commit --amend --no-edit
+printf 'size35' >> fees.py
+git add -A && git commit -m "tick36"
+git add -A && git commit -m "risk37"
+git add . && git rebase --continue
+printf 'size38\nedge39\nedge40\nmark41\nrisk42\n    fee43\n' > notes.txt
+git status
+git revert HEAD^
+=== rewrite-3008
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\nedge2\nsize3\n    tick4\nsize5\n    size6\nedge7\n    size8\n    vol9\nlot10\n' > fees.py
+printf 'size11\nvol12\n    size13\n    tick14\nlot15\n' > risk.py
+printf 'vol16\n    size17\nvol18\ntick19\nmark20\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash show -p
+git revert --no-edit b~1
+git cherry-pick HEAD~1
+chmod +x risk.py
+git rebase c
+git switch -c b
+git rebase -i --autosquash HEAD~3
+git cherry-pick --skip
+rm -f risk.py
+git log --oneline --graph --all
+git cherry-pick --abort
+git rebase -i --autosquash HEAD~3
+git commit -q -am "mark21"
+git rebase b
+git add . && git rebase --continue
+git commit -am "mark22"
+git commit -am "size23"
+git cherry-pick HEAD~1
+git commit --amend --no-edit
+git rebase b
+git add . && git rebase --continue
+git revert HEAD^2
+git cherry-pick -x HEAD
+sed -i '1d' fees.py
+git rebase --abort
+git stash pop
+git stash push -m "mark24" src/run.py
+git revert --no-edit HEAD@{1}
+git merge main
+=== rewrite-3019
+git init -q desk
+cd desk
+mkdir -p src
+printf 'risk1\ntick2\nedge3\nvol4\ntick5\n    lot6\nsize7\n' > fees.py
+printf 'fee8\nlot9\nedge10\nmark11\n    fee12\nlot13\nfee14\nrisk15\nrisk16\n    mark17\n' > risk.py
+printf 'vol18\nedge19\n    vol20\nlot21\nvol22\n    lot23\nsize24\n    edge25\nvol26\n    lot27\n    risk28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase b
+git stash
+git reflog -6
+git rebase a
+sed -i '4s/$/ tick29/' risk.py
+git add . && git commit -q -m "vol30"
+git revert main
+git rebase --abort
+echo vol31 >> risk.py
+git cherry-pick HEAD~2
+git revert --no-edit HEAD^
+=== rewrite-3031
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nvol2\nfee3\nsize4\nvol5\nsize6\ntick7\nfee8\nedge9\n    fee10\n' > fees.py
+printf 'risk11\nsize12\nrisk13\n    size14\ntick15\n    mark16\nedge17\n' > risk.py
+printf 'size18\nmark19\nsize20\ntick21\nrisk22\nlot23\nlot24\n    lot25\n    tick26\ntick27\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash pop
+git cherry-pick b@{1}
+git stash list
+git commit -am "edge28"
+git revert --abort
+git switch main
+git log --oneline --graph --all
+git commit -q --no-edit
+git cherry-pick HEAD@{1}
+git commit -q -am "lot29"
+git rebase --continue
+git merge main
+git reset --hard HEAD~2
+git add . && git revert --continue
+=== rewrite-3056
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\nmark2\nmark3\ntick4\n    edge5\nvol6\n    size7\n' > fees.py
+printf 'lot8\nedge9\nrisk10\nvol11\n    fee12\n    edge13\nrisk14\nvol15\n    mark16\n' > risk.py
+printf '    mark17\n    size18\nsize19\nlot20\nedge21\nsize22\n    fee23\nfee24\nlot25\n    edge26\nlot27\nmark28\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase --abort
+sed -i '3i risk29' src/run.py
+git stash drop
+git stash pop
+git commit -q -am "lot30"
+git diff
+git switch c
+git add . && git cherry-pick --continue
+git stash show -p
+git stash list
+git commit -am "lot31"
+git diff
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git status
+git log --oneline --graph --all
+git cherry-pick HEAD~1
+git stash
+git status
+git rebase c
+git rebase main
+=== rewrite-3078
+git init -q desk
+cd desk
+mkdir -p src
+printf 'lot1\nfee2\nedge3\nrisk4\nsize5\nsize6\nmark7\n' > fees.py
+printf 'edge8\ntick9\nsize10\nvol11\n    fee12\nvol13\nmark14\n    risk15\n    vol16\nvol17\nrisk18\n    mark19\n' > risk.py
+printf '    lot20\n    tick21\nfee22\ntick23\nsize24\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git switch a
+git rebase --onto main a
+git status
+git stash list
+git rebase --abort
+git add .
+sed -i '2i fee25' src/run.py
+git cherry-pick -x b
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git tag v2
+git switch -c b
+git log --oneline --graph --all
+sed -i '7s/$/ vol26/' fees.py
+git commit --fixup HEAD^2
+git add . && git revert --continue
+git rebase main
+git commit -q -am "size27"
+git rebase --skip
+rm -f risk.py
+git revert --no-edit HEAD@{1}
+git status
+git cherry-pick v1
+git commit -q -am "risk28"
+git rebase --skip
+git revert HEAD~2
+git rebase c
+git cherry-pick HEAD
+git add . && git rebase --continue
+git log --oneline --graph --all
+git switch c
+git add . && git cherry-pick --continue
+=== rewrite-3083
+git init -q desk
+cd desk
+mkdir -p src
+printf 'edge1\ntick2\nvol3\n    risk4\n    tick5\nlot6\ntick7\nvol8\nsize9\nvol10\n' > fees.py
+printf 'vol11\nlot12\nvol13\n    tick14\n    lot15\nvol16\nrisk17\n    tick18\ntick19\nedge20\nlot21\n' > risk.py
+printf 'fee22\nlot23\nfee24\nrisk25\nfee26\n    edge27\nedge28\nvol29\ntick30\nfee31\nfee32\ntick33\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add . && git cherry-pick --continue
+git status
+git diff
+git cherry-pick b~2..c
+git rebase -i --autosquash HEAD~3
+git add . && git rebase --continue
+git switch b
+sed -i '5s/.*/fee34/' src/run.py
+git cherry-pick a@{1}
+git cherry-pick main
+git diff
+git add . && git cherry-pick --continue
+git cherry-pick HEAD^2
+git cherry-pick -n HEAD
+git rebase --abort
+git add . && git cherry-pick --continue
+git reflog -6
+git switch a
+git switch -c c
+git add . && git rebase --continue
+git rebase --skip
+git stash drop
+git rebase --abort
+git stash push -m "edge35" risk.py
+git rebase main
+sed -i '6i edge36' risk.py
+git rebase b
+sed -i '8s/$/ size37/' fees.py
+git rebase --onto a HEAD^2
+echo lot38 >> fees.py
+git cherry-pick b~2..main
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git add . && git cherry-pick --continue
+git add .
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git log --oneline --graph --all
+git rebase --abort
+git status
+git revert --abort
+git commit -q --no-edit
+=== rewrite-31
+git init -q desk
+cd desk
+mkdir -p src
+printf '    lot1\n    risk2\nedge3\nlot4\nlot5\nvol6\nvol7\nlot8\nvol9\nedge10\n' > fees.py
+printf 'mark11\nlot12\nlot13\nsize14\n    lot15\n' > risk.py
+printf 'vol16\nvol17\ntick18\n    fee19\nmark20\n    edge21\ntick22\nfee23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add -A && git commit -m "fee24"
+git stash push -m "size25" notes.txt
+=== rewrite-3141
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nmark2\nlot3\n    tick4\nsize5\n' > fees.py
+printf 'lot6\nsize7\ntick8\nvol9\nedge10\ntick11\ntick12\nsize13\ntick14\ntick15\nlot16\nedge17\n' > risk.py
+printf 'risk18\nfee19\nlot20\ntick21\nfee22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase c
+git add . && git rebase --continue
+git log --oneline --graph --all
+git status
+git rebase --skip
+git revert --no-edit v2
+git add . && git commit -q -m "edge23"
+chmod +x src/run.py
+git cherry-pick HEAD
+git revert --no-edit v1
+sed -i '8d' src/book.py
+git rebase --onto main HEAD^2
+git add . && git rebase --continue
+git rebase a
+git add . && git commit -q -m "mark24"
+git cherry-pick -n HEAD^
+git revert --abort
+git rebase --abort
+git rebase --onto a c
+git stash pop
+printf 'edge25\ntick26\ntick27\nmark28\n    fee29\nrisk30\nmark31\nvol32\nedge33\nsize34\nmark35\n' > risk.py
+git diff
+=== rewrite-3145
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\n    vol2\nlot3\nvol4\nsize5\nedge6\nrisk7\nmark8\nmark9\nlot10\n' > fees.py
+printf 'risk11\nedge12\nmark13\n    vol14\n    edge15\n' > risk.py
+printf 'edge16\nsize17\nvol18\nvol19\n    lot20\ntick21\n    mark22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add .
+git commit -am "edge23"
+git rebase --continue
+git stash apply
+git switch -c b
+git rebase -i --autosquash HEAD~3
+sed -i '6d' notes.txt
+git commit --fixup @{-1}
+git stash pop
+git cherry-pick -x @{-1}
+git switch -c c
+git revert --no-edit main
+git tag v2
+git revert --no-edit c~1
+git log --oneline --graph --all
+git commit --fixup main
+=== rewrite-33
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nvol2\ntick3\nfee4\ntick5\nrisk6\nmark7\nedge8\n    mark9\nlot10\nsize11\n    tick12\n' > fees.py
+printf 'edge13\n    mark14\nfee15\nedge16\n    edge17\n    risk18\nvol19\n' > risk.py
+printf 'tick20\n    tick21\nedge22\nfee23\n    size24\nlot25\nlot26\n    lot27\nvol28\n    vol29\nrisk30\nrisk31\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit --fixup HEAD^2
+=== rewrite-49
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\n    fee2\nedge3\nfee4\nrisk5\n    lot6\nfee7\nvol8\n' > fees.py
+printf 'risk9\nvol10\nlot11\nlot12\nvol13\nfee14\nmark15\n    lot16\n    mark17\nfee18\nvol19\n' > risk.py
+printf 'lot20\ntick21\n    risk22\ntick23\nsize24\nsize25\n    fee26\nsize27\ntick28\nsize29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash -u
+git status
+git switch a
+git add . && git rebase --continue
+git switch -c c
+git cherry-pick HEAD@{1}
+git commit -am "vol30"
+git stash drop
+git cherry-pick HEAD~2
+git cherry-pick main
+rm -f fees.py
+git tag v2
+git commit -am "tick31"
+sed -i '6s/.*/lot32/' src/run.py
+sed -i '2d' notes.txt
+git tag v2
+git rebase a
+git merge main
+git tag v2
+git rebase --skip
+git switch -c c
+=== rewrite-5022
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\n    lot2\ntick3\nlot4\n    risk5\nmark6\nvol7\n    fee8\n    risk9\n' > fees.py
+printf '    risk10\nvol11\nrisk12\nmark13\n    lot14\nedge15\n    fee16\nrisk17\n' > risk.py
+printf 'mark18\nlot19\nlot20\nmark21\nfee22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git cherry-pick --skip
+git stash list
+git diff
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git merge --abort
+git tag v1
+sed -i '8s/.*/size23/' src/run.py
+git cherry-pick -n HEAD
+git merge a
+git mv notes.txt src/tick24.py
+git rebase b
+git add . && git commit -q -m "vol25"
+git add . && git cherry-pick --continue
+git revert v1
+git tag v2
+git cherry-pick HEAD
+git status
+git status
+git cherry-pick --skip
+git rebase main
+git add . && git revert --continue
+git commit --amend --no-edit
+git switch a
+git stash drop
+git stash apply
+git revert --no-edit HEAD@{1}
+git add . && git commit -q -m "fee26"
+sed -i '5i lot27' risk.py
+git cherry-pick -n HEAD~2
+git rebase --onto b HEAD
+git merge --abort
+git revert --no-edit c@{1}
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git commit --amend --no-edit
+=== rewrite-5024
+git init -q desk
+cd desk
+mkdir -p src
+printf '    size1\nfee2\nmark3\n    risk4\nlot5\n' > fees.py
+printf 'fee6\ntick7\nvol8\n    tick9\nsize10\nlot11\n' > risk.py
+printf '    fee12\n    vol13\ntick14\ntick15\nmark16\nvol17\nrisk18\nfee19\nfee20\n    size21\n    risk22\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add .
+git cherry-pick HEAD^
+git commit -am "mark23"
+git rebase c
+git rebase -i --autosquash HEAD~3
+git rebase c
+git rebase a
+git status
+git add . && git rebase --continue
+git commit -q --no-edit
+git cherry-pick main~2..b
+printf 'fee24' >> src/run.py
+git stash pop
+git add . && git commit -q -m "risk25"
+git status
+chmod +x notes.txt
+git switch c
+git stash -u
+git tag v1
+git revert --no-edit v2
+git cherry-pick main~1
+git tag v1
+git diff
+=== rewrite-56
+git init -q desk
+cd desk
+mkdir -p src
+printf '    fee1\nsize2\n    lot3\nedge4\n    size5\nfee6\nvol7\nmark8\nedge9\nsize10\n' > fees.py
+printf 'size11\nfee12\n    vol13\nrisk14\n    vol15\nlot16\n    tick17\n    mark18\nfee19\nmark20\nfee21\nrisk22\n' > risk.py
+printf '    fee23\n    vol24\nrisk25\n    lot26\nvol27\nmark28\nedge29\nlot30\n    size31\nsize32\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git cherry-pick a~2..a
+=== rewrite-60
+git init -q desk
+cd desk
+mkdir -p src
+printf 'vol1\nlot2\nsize3\nfee4\nsize5\n' > fees.py
+printf 'edge6\n    tick7\nmark8\nmark9\nvol10\n    edge11\nlot12\n' > risk.py
+printf 'lot13\nedge14\ntick15\n    fee16\nedge17\n    vol18\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git revert --no-edit HEAD^2
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git add . && git rebase --continue
+printf '    lot19\nsize20\n    tick21\nvol22\nmark23\n' > src/book.py
+git add . && git cherry-pick --continue
+git commit --fixup HEAD@{1}
+git status
+git tag v2
+git add . && git cherry-pick --continue
+git add . && git rebase --continue
+git add -A && git commit -m "size24"
+git status
+git add . && git commit -q -m "edge25"
+git add -A && git commit -m "size26"
+git revert --no-edit HEAD~1
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git cherry-pick v1
+git cherry-pick -x HEAD@{1}
+git stash
+git rebase HEAD~2 --exec 'cat fees.py | head -1'
+git log --oneline --graph --all
+git switch -c b
+git add . && git rebase --continue
+git cherry-pick HEAD@{1}
+git revert --abort
+=== rewrite-7043
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\nfee2\nvol3\nedge4\n    edge5\nfee6\nedge7\n    edge8\n    tick9\n    edge10\n' > fees.py
+printf 'edge11\nrisk12\n    risk13\nvol14\nfee15\nmark16\nsize17\nedge18\nvol19\nmark20\n' > risk.py
+printf 'edge21\n    vol22\n    risk23\nedge24\nlot25\ntick26\nedge27\nsize28\nfee29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git switch main
+git stash drop
+git commit -q -am "fee30"
+git show --cc --stat
+git commit --fixup a@{1}
+printf '    edge31\ntick32\nfee33\nrisk34\n    risk35\nmark36\nsize37\nfee38\n' > notes.txt
+git add . && git rebase --continue
+git add . && git rebase --continue
+git mv fees.py fees.py
+rm -f fees.py
+git rebase -i --autosquash HEAD~3
+git add . && git rebase --continue
+printf 'risk39\n    tick40\nvol41\n    risk42\nedge43\n    tick44\n    risk45\n    mark46\n    mark47\n    mark48\n    fee49\n' > fees.py
+git stash drop
+git stash -u
+git commit -am "lot50"
+=== rewrite-76
+git init -q desk
+cd desk
+mkdir -p src
+printf '    tick1\nfee2\nvol3\n    mark4\nvol5\n' > fees.py
+printf 'size6\nvol7\nvol8\n    vol9\nvol10\ntick11\nmark12\n' > risk.py
+printf 'edge13\n    tick14\n    tick15\n    edge16\nedge17\n    size18\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git diff
+git status
+git cherry-pick main
+git merge --abort
+git add -A && git commit -m "lot19"
+git switch c
+=== rewrite-78
+git init -q desk
+cd desk
+mkdir -p src
+printf '    vol1\nedge2\nlot3\n    lot4\n    mark5\nrisk6\nrisk7\n    mark8\nvol9\n' > fees.py
+printf 'tick10\n    size11\n    risk12\nmark13\n    lot14\nsize15\n    vol16\nfee17\nmark18\nrisk19\n' > risk.py
+printf 'risk20\nfee21\n    lot22\nmark23\ntick24\nfee25\n    edge26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add . && git rebase --continue
+git stash pop
+git rebase a
+git add . && git cherry-pick --continue
+git switch -c c
+git merge --abort
+chmod +x risk.py
+git commit -q -am "vol27"
+git revert --no-edit HEAD^
+=== rewrite-9000
+git init -q desk
+cd desk
+mkdir -p src
+printf '    edge1\ntick2\nvol3\nsize4\n    fee5\n' > fees.py
+printf 'vol6\nvol7\nrisk8\nedge9\nlot10\nedge11\nrisk12\nfee13\n    mark14\nfee15\n' > risk.py
+printf '    size16\nsize17\nsize18\nvol19\n    tick20\n    tick21\n    fee22\nvol23\ntick24\ntick25\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git rebase --abort
+git stash drop
+git commit --fixup HEAD~2
+git cherry-pick -n a
+git status
+git cherry-pick -x v1
+git cherry-pick main~1
+git cherry-pick HEAD~1
+git status
+git stash
+git commit -am "risk26"
+git rebase --abort
+echo edge27 >> notes.txt
+git switch b
+git commit --fixup HEAD~1
+git stash pop
+git rebase --continue
+git stash
+git revert --no-edit HEAD^2
+git rebase --abort
+git add . && git rebase --continue
+echo size28 >> risk.py
+git cherry-pick -x HEAD
+git add . && git rebase --continue
+git switch c
+git add . && git commit -q -m "edge29"
+git revert b@{1}
+sed -i '3d' src/run.py
+echo tick30 >> src/book.py
+git merge a
+git cherry-pick HEAD@{1}
+git stash push -m "lot31" src/book.py
+=== rewrite-9017
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\nvol2\nvol3\nlot4\nsize5\nvol6\n    tick7\n    risk8\n    lot9\n' > fees.py
+printf 'vol10\ntick11\n    fee12\ntick13\n    size14\nsize15\n    mark16\nlot17\nfee18\n    mark19\n    lot20\n    risk21\n' > risk.py
+printf 'size22\nrisk23\nrisk24\nedge25\n    risk26\nrisk27\nmark28\nedge29\nmark30\ntick31\n    tick32\nfee33\n' > src/run.py
+git add .
+git commit -q -m "Start"
+printf 'fee34\nlot35\n    risk36\nedge37\nedge38\ntick39\n    lot40\nlot41\n    mark42\nlot43\n' > fees.py
+git add . && git cherry-pick --continue
+git commit --fixup HEAD~2
+git rebase b
+git add -A && git commit -m "risk44"
+git stash push -m "lot45" src/book.py
+git stash drop
+git cherry-pick HEAD
+git rebase --onto main HEAD^
+git cherry-pick a~2..a
+git stash show -p
+git switch -c a
+=== rewrite-9026
+git init -q desk
+cd desk
+mkdir -p src
+printf 'size1\ntick2\n    edge3\nlot4\nsize5\nedge6\ntick7\n    lot8\nrisk9\nrisk10\ntick11\n' > fees.py
+printf 'fee12\nvol13\nedge14\nmark15\nvol16\nlot17\ntick18\nsize19\nfee20\n' > risk.py
+printf 'mark21\nfee22\nfee23\nmark24\nlot25\nmark26\nvol27\nrisk28\nrisk29\nvol30\nlot31\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git commit --fixup main
+git stash list
+git commit -am "fee32"
+git cherry-pick main~2..a
+git tag v1
+git commit -am "size33"
+git cherry-pick --skip
+git stash
+git cherry-pick -n c~1
+sed -i '6s/$/ vol34/' fees.py
+git stash apply
+git stash pop
+sed -i '2i risk35' src/run.py
+git stash apply
+git add . && git rebase --continue
+git cherry-pick -x v1
+git stash
+git commit -q -am "risk36"
+git stash drop
+git revert --no-edit @{-1}
+git cherry-pick -x v1
+git stash show -p
+git stash drop
+git mv src/book.py src/tick37.py
+git cherry-pick -n HEAD@{1}
+git stash
+git merge main
+git rebase c
+git merge main
+git switch c
+git rebase main
+git switch -c c
+git commit -q -am "risk38"
+git add . && git rebase --continue
+sed -i '5d' fees.py
+git add . && git cherry-pick --continue
+=== rewrite-9525
+git init -q desk
+cd desk
+mkdir -p src
+printf 'tick1\nvol2\ntick3\nrisk4\nedge5\nedge6\nedge7\n    edge8\nedge9\n' > fees.py
+printf '    mark10\nedge11\ntick12\nedge13\nvol14\nlot15\nedge16\nlot17\nedge18\n' > risk.py
+printf '    fee19\n    size20\nlot21\ntick22\nvol23\n    fee24\ntick25\n    tick26\n    vol27\nmark28\nfee29\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git merge --abort
+git commit -q -am "edge30"
+git tag v1
+git rebase --onto b @{-1}
+git rebase --skip
+git commit -q -am "fee31"
+git stash drop
+git add . && git revert --continue
+git add . && git revert --continue
+git log --oneline --graph --all
+git rebase --skip
+git rebase --abort
+git rebase --skip
+git revert --no-edit a
+git add . && git rebase --continue
+git rebase --continue
+git rebase main
+git switch b
+git commit --fixup HEAD^2
+git diff
+git add . && git revert --continue
+git cherry-pick HEAD^
+git switch -c c
+git cherry-pick -x a@{1}
+sed -i '3s/.*/edge32/' fees.py
+sed -i '1d' risk.py
+git add . && git revert --continue
+git add . && git revert --continue
+git stash
+git stash pop
+git tag v2
+git stash apply
+git cherry-pick HEAD
+git merge --abort
+git diff
+git mv fees.py src/vol33.py
+git cherry-pick --skip
+=== rewrite-9559
+git init -q desk
+cd desk
+mkdir -p src
+printf 'fee1\n    vol2\n    tick3\n    size4\n    lot5\nvol6\nvol7\nfee8\nfee9\n    vol10\n' > fees.py
+printf 'mark11\n    tick12\nrisk13\nmark14\nmark15\nrisk16\nfee17\n' > risk.py
+printf '    size18\nedge19\nmark20\nfee21\nsize22\n    lot23\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git stash apply
+git switch c
+git commit -am "vol24"
+git stash show -p
+git stash show -p
+git rebase a
+git switch -c c
+git stash show -p
+git merge a
+git commit --amend --no-edit
+git merge b
+git rebase --abort
+git add .
+sed -i '5s/$/ vol25/' notes.txt
+git commit -q -am "fee26"
+git rebase --continue
+git add . && git revert --continue
+git rebase -i --autosquash HEAD~3
+git revert HEAD@{1}
+git stash apply
+git log --oneline --graph --all
+git rebase c
+git cherry-pick a~1
+git stash
+git stash list
+git cherry-pick HEAD~1
+git rebase main
+=== rewrite-99
+git init -q desk
+cd desk
+mkdir -p src
+printf '    size1\ntick2\n    lot3\n    vol4\ntick5\n    fee6\n' > fees.py
+printf 'size7\nrisk8\nsize9\nmark10\nlot11\nvol12\nfee13\nrisk14\n' > risk.py
+printf '    mark15\n    tick16\nrisk17\nvol18\nsize19\nrisk20\ntick21\nsize22\nsize23\n    lot24\n    fee25\n    size26\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git add . && git cherry-pick --continue
+git diff
+git status
+git cherry-pick -x HEAD^
+git switch -c a
+git rebase --onto a HEAD~2
+git merge b
+sed -i '6s/.*/tick27/' fees.py
+git switch a
+git merge --abort
+git add . && git commit -q -m "risk28"
+git reflog -6
+=== team-1001
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf 'lot30\nlot31\ntick32\nedge33\nfee34\n    mark35\n' > fees.py
+printf '    lot36\n    tick37\nmark38\nmark39\nvol40\nsize41\n    lot42\nfee43\n' > risk.py
+printf 'tick44\nlot45\n    lot46\n    edge47\nrisk48\n    fee49\nlot50\nfee51\nedge52\nlot53\n    tick54\nrisk55\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git switch c
+as mia
+git add . && git rebase --continue
+as you
+git checkout --track origin/a
+=== team-2014
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf '    tick22\n    mark23\nedge24\n    size25\n    tick26\n    mark27\nsize28\nlot29\nedge30\nsize31\nvol32\nrisk33\n' > fees.py
+printf 'edge34\nvol35\n    lot36\nfee37\nfee38\n    fee39\nlot40\n' > risk.py
+printf 'edge41\n    size42\nsize43\ntick44\ntick45\nsize46\n    fee47\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git push origin a:main
+as mia
+git pull --rebase
+as you
+git checkout --track origin/b
+=== team-24
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf 'tick31\n    vol32\ntick33\nmark34\nfee35\nvol36\ntick37\n' > fees.py
+printf 'risk38\nmark39\nrisk40\nfee41\nvol42\nlot43\nfee44\nmark45\n    size46\n    vol47\nmark48\nlot49\n' > risk.py
+printf 'vol50\nmark51\n    edge52\nsize53\n    risk54\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git log --oneline origin/a..b
+git branch -a
+git pull --rebase
+git pull --rebase
+git push --tags
+git stash pop
+git push --all
+git fetch -p
+git pull
+git push
+as mia
+git pull --no-rebase --no-edit origin a
+=== team-503
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf 'mark28\ntick29\nmark30\nrisk31\n    tick32\n    mark33\n    fee34\nedge35\nmark36\nfee37\nrisk38\nrisk39\n' > fees.py
+printf 'lot40\nlot41\nrisk42\n    mark43\nrisk44\ntick45\nrisk46\nedge47\n    risk48\nrisk49\n' > risk.py
+printf 'risk50\ntick51\nedge52\nedge53\n    size54\nlot55\nmark56\n    edge57\nfee58\nlot59\nsize60\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git pull --no-rebase --no-edit origin b
+=== team-527
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf '    lot27\nmark28\nvol29\n    edge30\nvol31\nvol32\n    lot33\nmark34\nsize35\ntick36\n' > fees.py
+printf 'mark37\nrisk38\nlot39\nfee40\nedge41\n    vol42\n    risk43\nvol44\nfee45\nrisk46\n    vol47\n' > risk.py
+printf 'edge48\nfee49\nlot50\n    risk51\nedge52\nfee53\n    edge54\ntick55\ntick56\ntick57\nfee58\n    size59\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+as mia
+git checkout --track origin/c
+=== team-6
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf 'lot23\nlot24\n    size25\nrisk26\nmark27\n    lot28\nvol29\nrisk30\nfee31\n    mark32\nlot33\n    risk34\n' > fees.py
+printf '    risk35\n    size36\ntick37\nedge38\n    lot39\nsize40\nlot41\n    fee42\n    tick43\nlot44\nfee45\nsize46\n' > risk.py
+printf 'size47\n    tick48\nrisk49\nedge50\nmark51\nedge52\nedge53\nlot54\nmark55\n    mark56\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git fetch
+as mia
+git push -u origin a
+as you
+git push
+git pull --no-rebase --no-edit
+sed -i '4s/$/ lot57/' fees.py
+git push --all
+as mia
+git add . && git commit -q --no-edit
+as you
+as mia
+git checkout --track origin/c
+=== team-9
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+mkdir -p src
+printf 'vol31\n    risk32\nlot33\n    risk34\nlot35\nmark36\nvol37\nsize38\n' > fees.py
+printf 'fee39\nlot40\nvol41\nmark42\nrisk43\n' > risk.py
+printf 'vol44\nlot45\nlot46\n    fee47\n    tick48\nvol49\nedge50\nfee51\n    fee52\nlot53\nrisk54\n' > src/run.py
+git add .
+git commit -q -m "Start"
+git push -q -u origin main
+as mia
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+as you
+git tag -a v2 -m "size55"
+as mia
+git pull --no-rebase --no-edit
+as you
+git push -u origin c
+git tag -a v1 -m "fee56"
+git fetch
+as mia
+git branch -d c
+as you
+git push origin --delete main
+=== git log --format= --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= --name-only
+=== git log --format= --stat
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= --stat
+=== git log --format= -p
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= -p
+=== git log --pretty=format: --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format: --name-only
+=== git log --format=format: --name-only -2
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format: --name-only -2
+=== git log --format=%d --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d --name-only
+=== git log --format=%d --stat
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d --stat
+=== git log --format=format:%d --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format:%d --name-only
+=== git log --format=%d
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d
+=== git log --format=format:%d
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format:%d
+=== git log --format=%N --name-only -2
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%N --name-only -2
+=== git log --pretty=format:%h --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format:%h --name-only
+=== git log --pretty=format: --name-only | sort | uniq -c | sort -rn
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format: --name-only | sort | uniq -c | sort -rn
+=== git show --format= v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= v1
+=== git show --format= --name-only v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= --name-only v1
+=== git show --format=short v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=short v1
+=== git show --format=full v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=full v1
+=== git show --format=fuller v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=fuller v1
+=== git show --format=oneline v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=oneline v1
+=== git show --oneline v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --oneline v1
+=== git show --oneline --stat v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --oneline --stat v1
+=== git show --format=%h v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=%h v1
+=== git show --format=raw v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=raw v1
+=== git show -s v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show -s v1
+=== git show v1 HEAD
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show v1 HEAD
+=== git show --format= HEAD v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= HEAD v1
+=== git show --pretty=format: --name-only HEAD HEAD~1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --pretty=format: --name-only HEAD HEAD~1
