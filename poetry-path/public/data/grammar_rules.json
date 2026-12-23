@@ -1,0 +1,66 @@
+[
+{"rule_id":"spelling-grammar","title":"Grammar ends in -ar","explanation_en":"Grammar ends in -ar, not -er.","explanation_hi":"शब्द का अंत -ar से होता है।","example":"grammer → grammar","practice_questions":[
+{"question":"Which spelling is right?","options":["grammar","grammer","gramar"],"answer":"grammar"},
+{"question":"I study English ____ every day.","options":["grammer","grammar","grammor"],"answer":"grammar"},
+{"question":"What are the last two letters of “gramm__”?","options":["er","ar","or"],"answer":"ar"}]},
+{"rule_id":"if-present-tense","title":"Present tense after “if”","explanation_en":"After “if”, use the present tense even for the future.","explanation_hi":"“if” के बाद भविष्य के लिए भी वर्तमान काल लिखें।","example":"If it rains tomorrow, I will stay home.","practice_questions":[
+{"question":"If it ____ tomorrow, I will stay home.","options":["will rain","rains","rained"],"answer":"rains"},
+{"question":"I will call you if I ____ late.","options":["am","will be","would be"],"answer":"am"},
+{"question":"Which sentence is right?","options":["If she will come, we will eat.","If she comes, we will eat."],"answer":"If she comes, we will eat."}]},
+{"rule_id":"polite-request","title":"Polite requests","explanation_en":"Use “please” to make a request polite.","explanation_hi":"विनम्रता से कहने के लिए “please” लगाएँ।","example":"You correct me → Please correct me.","practice_questions":[
+{"question":"Which is a polite request?","options":["You correct me.","Please correct me.","Correct me now."],"answer":"Please correct me."},
+{"question":"____ close the door.","options":["Please","You","Do you"],"answer":"Please"},
+{"question":"Which sentence is polite?","options":["Give me water.","You give water.","Please give me some water."],"answer":"Please give me some water."}]},
+{"rule_id":"run-on-sentence","title":"One idea per sentence","explanation_en":"Keep one main idea per sentence and use full stops.","explanation_hi":"एक वाक्य में एक ही मुख्य बात लिखें।","example":"Split three ideas into two or three sentences.","practice_questions":[
+{"question":"Which is easier to read?","options":["I woke up and I ate and I ran and I slept.","I woke up and ate. Then I ran. At night, I slept."],"answer":"I woke up and ate. Then I ran. At night, I slept."},
+{"question":"What should end each main idea?","options":["a comma","a full stop","the word “and”"],"answer":"a full stop"},
+{"question":"“It rained we stayed home.” How do you fix it?","options":["It rained. We stayed home.","It rained, we stayed home.","It rained we, stayed home."],"answer":"It rained. We stayed home."}]},
+{"rule_id":"article-a-the","title":"“a” or “the”","explanation_en":"Use “a” for something new or general, and “the” for something specific.","explanation_hi":"नई या आम चीज़ के लिए “a”, ख़ास चीज़ के लिए “the”।","example":"This is the good part → This is a good idea.","practice_questions":[
+{"question":"I saw ____ dog in the street. (You have not spoken of this dog before.)","options":["a","the","an"],"answer":"a"},
+{"question":"____ sun is hot today.","options":["A","The","An"],"answer":"The"},
+{"question":"I bought a pen. ____ pen is blue.","options":["A","The","An"],"answer":"The"}]},
+{"rule_id":"divided-into","title":"Divided into","explanation_en":"Say “divided into” sections, not “classifying in”.","explanation_hi":"हिस्सों के लिए “divided into” लिखें।","example":"The app is divided into two sections: one for English and one for poems.","practice_questions":[
+{"question":"The book is divided ____ three parts.","options":["in","into","to"],"answer":"into"},
+{"question":"Which sentence is right?","options":["It is classifying in two sections.","It is divided into two sections."],"answer":"It is divided into two sections."},
+{"question":"We ____ the cake into four pieces.","options":["divided","classified","divided in"],"answer":"divided"}]},
+{"rule_id":"spelling","title":"Check your spelling","explanation_en":"This word may be spelled wrong. Look at the suggestion, then write it again slowly.","explanation_hi":"वर्तनी जाँचें और शब्द को धीरे से दोबारा लिखें।","example":"beautifull → beautiful","practice_questions":[
+{"question":"Which spelling is right?","options":["beautifull","beautiful","beutiful"],"answer":"beautiful"},
+{"question":"Which spelling is right?","options":["tomorrow","tommorow","tomorow"],"answer":"tomorrow"},
+{"question":"Which spelling is right?","options":["definately","definitely","definitly"],"answer":"definitely"}]},
+{"rule_id":"capital-letter","title":"Start with a capital letter","explanation_en":"Start every sentence with a capital letter. Always write “I” as a capital.","explanation_hi":"हर वाक्य बड़े अक्षर से शुरू करें। “I” हमेशा बड़ा लिखें।","example":"the lake is calm. → The lake is calm.","practice_questions":[
+{"question":"Which sentence is right?","options":["the lake is calm.","The lake is calm."],"answer":"The lake is calm."},
+{"question":"Yesterday ____ went home.","options":["i","I"],"answer":"I"},
+{"question":"Which sentence is right?","options":["She lives in delhi.","She lives in Delhi."],"answer":"She lives in Delhi."}]},
+{"rule_id":"end-full-stop","title":"End with a full stop","explanation_en":"End every sentence with a full stop, a question mark or an exclamation mark.","explanation_hi":"हर वाक्य के अंत में पूर्ण विराम (.) लगाएँ।","example":"I like rain → I like rain.","practice_questions":[
+{"question":"Which sentence is complete?","options":["I like rain","I like rain."],"answer":"I like rain."},
+{"question":"What do you put after a question?","options":[".","?",","],"answer":"?"},
+{"question":"The moon is bright__","options":[".",",","?"],"answer":"."}]},
+{"rule_id":"a-an","title":"“a” or “an”","explanation_en":"Use “an” before a vowel sound and “a” before other sounds.","explanation_hi":"स्वर की ध्वनि से पहले “an”, बाक़ी में “a”।","example":"a apple → an apple","practice_questions":[
+{"question":"I ate ____ apple.","options":["a","an"],"answer":"an"},
+{"question":"He waited for ____ hour.","options":["a","an"],"answer":"an"},
+{"question":"She goes to ____ university.","options":["a","an"],"answer":"a"}]},
+{"rule_id":"subject-verb","title":"Match the verb to the person","explanation_en":"With he, she or it, add -s to the verb. With I, you, we or they, do not.","explanation_hi":"he, she, it के साथ क्रिया में -s लगाएँ।","example":"She walk → She walks","practice_questions":[
+{"question":"She ____ to school.","options":["walk","walks"],"answer":"walks"},
+{"question":"They ____ in Pune.","options":["live","lives"],"answer":"live"},
+{"question":"The birds ____ singing.","options":["is","are"],"answer":"are"}]},
+{"rule_id":"to-verb","title":"“to” before the second verb","explanation_en":"After want, need, like or hope, put “to” before the next verb.","explanation_hi":"want, need, hope के बाद अगली क्रिया से पहले “to” लगाएँ।","example":"I want learn → I want to learn","practice_questions":[
+{"question":"I want ____ English.","options":["learn","to learn","learning"],"answer":"to learn"},
+{"question":"She hopes ____ a poem.","options":["to write","write","writes"],"answer":"to write"},
+{"question":"Which sentence is right?","options":["We need go now.","We need to go now."],"answer":"We need to go now."}]},
+{"rule_id":"verb-form","title":"Use the right verb form","explanation_en":"After “did”, “can”, “will” or “to”, use the simple verb. After “have” or “has”, use the third form.","explanation_hi":"did, can, will के बाद क्रिया का पहला रूप लिखें।","example":"I did not went → I did not go","practice_questions":[
+{"question":"I did not ____ there.","options":["went","go","gone"],"answer":"go"},
+{"question":"She has ____ her work.","options":["finish","finished","finishing"],"answer":"finished"},
+{"question":"He can ____ well.","options":["sings","sing","sang"],"answer":"sing"}]},
+{"rule_id":"repeated-word","title":"The same word twice","explanation_en":"You wrote the same word two times together. Remove one.","explanation_hi":"एक ही शब्द दो बार लिखा है। एक हटाएँ।","example":"the the lake → the lake","practice_questions":[
+{"question":"Which sentence is right?","options":["I saw the the moon.","I saw the moon."],"answer":"I saw the moon."},
+{"question":"Fix: “She is is happy.”","options":["She is happy.","She happy."],"answer":"She is happy."},
+{"question":"What do you do with “in in the house”?","options":["Remove one “in”","Add a comma"],"answer":"Remove one “in”"}]},
+{"rule_id":"comma","title":"Commas","explanation_en":"Put a comma after an opening part, and a space after every comma, not before it.","explanation_hi":"शुरुआती हिस्से के बाद कॉमा लगाएँ, और कॉमा के बाद जगह छोड़ें।","example":"After dinner we walked → After dinner, we walked","practice_questions":[
+{"question":"Which is right?","options":["After dinner, we walked.","After, dinner we walked."],"answer":"After dinner, we walked."},
+{"question":"Which has the right space?","options":["red ,blue","red, blue","red,blue"],"answer":"red, blue"},
+{"question":"“If you come____ we will eat.”","options":[",",".","?"],"answer":","}]},
+{"rule_id":"confused-words","title":"Words that look or sound the same","explanation_en":"Some words sound the same but have different meanings, like its and it’s, or your and you’re.","explanation_hi":"कुछ शब्द सुनने में एक जैसे होते हैं पर अर्थ अलग होता है।","example":"Its raining → It’s raining","practice_questions":[
+{"question":"____ raining outside.","options":["Its","It’s"],"answer":"It’s"},
+{"question":"The bird hurt ____ wing.","options":["its","it’s"],"answer":"its"},
+{"question":"I left my bag over ____.","options":["their","there","they’re"],"answer":"there"}]}
+]

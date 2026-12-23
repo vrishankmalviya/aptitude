@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+/* Peacock green for the app, rani pink only for corrections: the teacher's pen. */
+:root {
+  color-scheme: light dark;
+  --c-page: #f3f8f7;
+  --c-card: #ffffff;
+  --c-ink: #0f282b;
+  --c-soft: #4a6365;
+  --c-line: #cfdedd;
+  --c-deep: #0b4a50;
+  --c-deep2: #0f5c63;
+  --c-deepsoft: #b9dedc;
+  --c-btn: #0b4a50;
+  --c-btnink: #ffffff;
+  --c-pen: #b4125a;
+  --c-penbg: #fde9f1;
+  --c-leaf: #17683a;
+  --c-leafbg: #e2f3e8;
+  --c-mark: #ffd9e7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-page: #071d20;
+    --c-card: #0d2b2f;
+    --c-ink: #e8f3f2;
+    --c-soft: #a3bfbf;
+    --c-line: #24494e;
+    --c-deep: #0c3f45;
+    --c-deep2: #14535a;
+    --c-btn: #a6dcd9;
+    --c-btnink: #06282c;
+    --c-pen: #ff97bf;
+    --c-penbg: #3a1a2b;
+    --c-leaf: #86dba6;
+    --c-leafbg: #113626;
+    --c-mark: #6b2747;
+  }
+}
+
+@theme inline {
+  --color-page: var(--c-page);
+  --color-card: var(--c-card);
+  --color-ink: var(--c-ink);
+  --color-soft: var(--c-soft);
+  --color-line: var(--c-line);
+  --color-deep: var(--c-deep);
+  --color-deep2: var(--c-deep2);
+  --color-deepsoft: var(--c-deepsoft);
+  --color-btn: var(--c-btn);
+  --color-btnink: var(--c-btnink);
+  --color-pen: var(--c-pen);
+  --color-penbg: var(--c-penbg);
+  --color-leaf: var(--c-leaf);
+  --color-leafbg: var(--c-leafbg);
+  --color-mark: var(--c-mark);
+  --font-sans: 'Mukta', system-ui, sans-serif;
+  --font-verse: 'Tiro Devanagari Hindi', Georgia, serif;
+}
+
+@layer base {
+  html { background: var(--color-page); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); font-size: 17px; line-height: 1.5; color: var(--color-ink); overflow-wrap: break-word; }
+  button, a, label, summary { touch-action: manipulation; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  main:focus { outline: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+  .btn, .btn-line, .btn-text {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 50px; padding: .5rem 1.25rem; border-radius: 10px; font-weight: 600; line-height: 1.2; text-align: center;
+  }
+  .btn { background: var(--color-btn); color: var(--color-btnink); }
+  .btn-line { border: 1.5px solid currentColor; }
+  .btn-text { min-height: 44px; padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
+  .btn:disabled, .btn-line:disabled { opacity: .5; }
+  .btn:active, .btn-line:active { transform: translateY(1px); }
+  .field {
+    width: 100%; min-height: 50px; padding: .6rem .85rem; border: 1.5px solid var(--color-soft); border-radius: 10px;
+    background: var(--color-card); color: var(--color-ink);
+  }
+  .card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 14px; }
+  .rows > * + * { border-top: 1px solid var(--color-line); }
+  /* The poem editor: a coloured copy of the text sits under a see-through text box. */
+  .sheet { position: relative; font-family: var(--font-verse); font-size: 19px; line-height: 34px; }
+  .sheet textarea, .sheet .under > div { padding: 0 3.3rem 0 1.6rem; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 34px; }
+  .sheet textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: transparent; color: var(--color-ink); outline-offset: 6px; }
+  .sheet .under > div { position: relative; color: transparent; }
+  .sheet .side { position: absolute; top: 0; font-family: var(--font-sans); font-size: 14px; color: var(--color-soft); font-variant-numeric: tabular-nums; }
+  .sheet mark { background: var(--color-leafbg); box-shadow: 0 2px 0 var(--color-leaf); color: transparent; border-radius: 2px; }
+}
