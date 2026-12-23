@@ -417,6 +417,8 @@ w.push(20)
 w.spread() == 18
 [w.pop(), w.pop(), w.spread()] == [2, 6, 0]
 [w.pop(), w.spread()] == [20, 0]
+for x in [1, 8, 9]: w.push(x)
+w.spread() == 8
 big = Window()
 for x in range(20000): big.push(x)
 within(0.6, lambda: [(big.push(1), big.pop(), big.spread()) for _ in range(20000)])
@@ -444,6 +446,8 @@ w.pop() == 6
 w.spread() == 0
 w.pop() == 20
 w.spread() == 0
+w.push(1); w.push(8); w.push(9);
+w.spread() == 8
 Window big;
 for (int i = 0; i < 20000; ++i) { big.push(i); }
 within(100, [&] { for (int i = 0; i < 20000; ++i) { big.push(1); big.pop(); big.spread(); } })
@@ -471,6 +475,8 @@ w.Pop() == 6
 w.Spread() == 0
 w.Pop() == 20
 w.Spread() == 0
+w.Push(1); w.Push(8); w.Push(9);
+w.Spread() == 8
 var big = new Window();
 for (int i = 0; i < 20000; i++) { big.Push(i); }
 Within(400, () => { for (int i = 0; i < 20000; i++) { big.Push(1); big.Pop(); big.Spread(); } })
