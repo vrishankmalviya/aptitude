@@ -10,7 +10,7 @@ const modules = TRACKS.flatMap((t) => { const d = `${root}content/${t.id}`; retu
 const questions = modules.flatMap((m) => m.questions.map((q) => ({ ...q, module: m.id })));
 const route = [...fs.readFileSync(`${root}js/route.js`, 'utf8').matchAll(/modules: \[(.*?)\]/g)].flatMap((x) => [...x[1].matchAll(/'([^']+)'/g)].map((y) => y[1]));
 
-const WRITING = ['multi']; // courses that go online module by module: their route may name a module that has no file yet
+const WRITING = []; // courses that go online module by module: their route may name a module that has no file yet
 test('every module has exactly one place in the route', () => {
   assert.deepEqual(route.filter((id, i) => route.indexOf(id) !== i), [], 'listed twice');
   assert.deepEqual(modules.map((m) => m.id).filter((id) => !route.includes(id)), [], 'has a file but no place');
