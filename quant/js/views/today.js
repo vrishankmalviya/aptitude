@@ -3,6 +3,7 @@ import * as content from '../content.js';
 import { LANGS } from '../parse.js';
 import { nextUp, stageOf } from '../route.js';
 import * as store from '../store.js';
+import { sync } from '../sync.js';
 import { el, esc, facts, nameOfDay, row, squares, when } from '../ui.js';
 
 const DONE = ['solved', 'helped', 'code'];
@@ -18,5 +19,5 @@ export function today(host) {
   host.replaceChildren(el(`<div class="page"><header class="head"><h1>${nameOfDay(key)}</h1><p>${left === langs.length ? 'One question in each language. New ones at midnight.' : left ? `${left} of today’s questions left.` : 'All four done. New ones at midnight.'}${run > 1 ? ` You have solved something ${run} days in a row.` : ''}</p></header>
     <div class="slips">${langs.map((l) => slipFor(l, content.question(picks[l]))).join('')}</div>
     <div class="pair"><section><h2>${fresh ? 'Start here' : 'Keep learning'}</h2>${next ? `<a class="next ${content.track(next.track).lang}" href="#/m/${next.id}"><small>${esc(stageOf(next.id)?.name || '')}</small><b>${esc(next.title)}</b><span>${esc(next.about)}</span>${squares(next.questions)}</a><p class="small"><a href="#/learn">See the whole route</a></p>` : '<p>You have been through every module. Keep sharp with <a href="#/mock">mock rounds</a>.</p>'}</section>
-    <section><h2>Try again${due.length ? ` <span class="count">${due.length}</span>` : ''}</h2>${due.length ? `<ul class="list">${due.slice(0, 6).map((q) => row(q, `#/q/${q.id}?in=redo`)).join('')}</ul>${due.length > 6 ? `<p class="small">And ${due.length - 6} more.</p>` : ''}` : `<p>${fresh ? 'Questions you needed help with come back here after two days, until you solve them alone.' : store.upcoming(key).length ? `Nothing today. The next one comes back on ${nameOfDay(store.upcoming(key)[0].due)}.` : 'Nothing waiting. Questions you need help with come back here after two days.'}</p>`}</section></div>${calendar()}</div>`));
+    <section><h2>Try again${due.length ? ` <span class="count">${due.length}</span>` : ''}</h2>${due.length ? `<ul class="list">${due.slice(0, 6).map((q) => row(q, `#/q/${q.id}?in=redo`)).join('')}</ul>${due.length > 6 ? `<p class="small">And ${due.length - 6} more.</p>` : ''}` : `<p>${fresh ? 'Questions you needed help with come back here after two days, until you solve them alone.' : store.upcoming(key).length ? `Nothing today. The next one comes back on ${nameOfDay(store.upcoming(key)[0].due)}.` : 'Nothing waiting. Questions you need help with come back here after two days.'}</p>`}</section></div>${calendar()}${sync.on() || fresh ? '' : '<p class="small">Your progress is on this device only. <a href="#/progress/devices">Connect your other devices</a></p>'}</div>`));
 }

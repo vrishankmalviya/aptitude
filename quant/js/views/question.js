@@ -20,7 +20,7 @@ const given = (q, lang) => (q.given?.[lang] ? (() => { const d = el(`<details cl
 
 /* mode: 'practice' (help, stamps) or 'mock' (no help, no detail). next: { href, label } */
 export function mountQuestion(host, q, { mode = 'practice', next = null, saved = null, onAnswer = () => {}, note = '' } = {}) {
-  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = { ...(mock ? saved?.codes : back ? {} : past.code) }; let help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false;
+  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = { ...(mock ? saved?.codes : back ? {} : past.code) }; const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false;
   const page = el(`<article class="work ${lang}">
     <section class="ticket">
       <header class="slip"><div><h1>${esc(q.title)}</h1><p class="facts">${facts(q)}</p></div><div class="stamp-at"></div></header>
@@ -45,7 +45,7 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   const unlock = () => { const b = $('[data-step="3"]', page); if (b) { b.disabled = false; $('small', b)?.remove(); } };
   const nudge = () => { if (mock || done) return; const b = $(`[data-step="${$('[data-panel="1"]', page).hidden && misses < 2 ? 1 : $('[data-panel="2"]', page).hidden ? 2 : 3}"]`, page); if (b && !b.disabled) { $$('.nudge', page).forEach((x) => x.classList.remove('nudge')); b.classList.add('nudge'); } };
   $('.ladder', page)?.addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) open(Number(b.dataset.step)); });
-  $('.plan textarea', page)?.addEventListener('input', (e) => store.patch(q.id, { plan: e.target.value }));
+  $('.plan textarea', page)?.addEventListener('input', (e) => store.setPlan(q.id, e.target.value));
 
   function finish(ok = true) {
     if (done) return; done = true; unlock(); if (mock) return; const r = ok ? store.solved(q.id, help) : store.get(q.id), alone = r.s === 'solved'; if (ok) $('.stamp-at', page).replaceChildren(stamp(alone ? 'solved' : 'helped', Date.now(), true));
@@ -58,13 +58,13 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   /* ---- code ---- */
   const start = (l) => (q.kind === 'bug' ? q.buggy : q.starter?.[l] || '');
   async function write(doc, opts = {}) {
-    live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { kept[lang] = v; if (!mock) store.patch(q.id, { code: { ...store.get(q.id).code, [lang]: v }, lang }); else onAnswer({ code: v, codes: { ...kept }, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',
+    live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { kept[lang] = v; if (!mock) { store.setCode(q.id, lang, v); at = codeAt(); } else onAnswer({ code: v, codes: { ...kept }, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',
       onResult: (r, src, out, { jump }) => { const ok = verdict(r, lang, out, { jump, brief: mock }); if (mock) { onAnswer({ code: src, lang, ok, passed: r.checks.filter((c) => c.ok).length, total: r.checks.length }); return; } store.tried(q.id, src, lang); if (ok) finish(); else if (!r.stopped) wrong(); }, ...opts }); return live;
   }
   const kinds = {
     code() {
       extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const doc = (l) => kept[l] ?? start(l);
-      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; if (mock) onAnswer({ lang }); else store.patch(q.id, { lang }); page.className = `work ${lang}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
+      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; if (mock) onAnswer({ lang }); else store.setLang(q.id, l); page.className = `work ${lang}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
       write(doc(lang));
     },
     bug() {
@@ -104,5 +104,10 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
       box.addEventListener('click', (e) => { const b = e.target.closest('button'), said = $('.said', box); if (!b) return; if (b.hasAttribute('data-again')) { x.reset(); said.textContent = ''; draw(); return; } x.step(Number(b.dataset.t)); draw(); if (!x.over) return; store.tried(q.id, undefined, 'py'); if (x.broken) { said.className = 'said yes'; said.textContent = x.deadlock ? 'Both are waiting for each other. You found the deadlock.' : 'You broke it. This order can happen for real.'; onAnswer({ ok: true, passed: 1, total: 1 }); finish(); } else { said.className = 'said no'; said.textContent = 'This order works out fine. Start over and find one that does not.'; wrong(); } });
     },
   };
-  kinds[q.kind](); return { destroy: () => { live?.destroy(); } };
+  /* Something changed on another device: show its code, unless something newer was typed here, and its result. */
+  function update() {
+    if (mock) return; const s = store.get(q.id), was = at, plan = $('.plan textarea', page); at = codeAt(); for (const l of Object.keys(at)) if (at[l] > (was[l] || 0)) { kept[l] = s.code[l]; if (l === lang && live && live.ed.value !== s.code[l]) live.ed.value = s.code[l]; }
+    if (plan && document.activeElement !== plan && plan.value !== (s.plan || '') && !back) plan.value = s.plan || ''; if (!done && s.done && s.done !== past.done) $('.stamp-at', page).replaceChildren(stamp(s.s === 'solved' ? 'solved' : 'helped', s.done));
+  }
+  kinds[q.kind](); return { update, destroy: () => { live?.destroy(); } };
 }

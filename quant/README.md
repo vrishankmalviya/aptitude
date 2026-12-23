@@ -11,7 +11,7 @@ Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pa
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
 | Mock | Five kinds of timed rounds without help, with a review at the end |
-| Progress | What you solve alone, by language and level, the topics where you needed help, and a backup file |
+| Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
 Eight subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
@@ -19,7 +19,19 @@ The solution to a question is hidden. Help opens in steps: **Explain the questio
 
 SQL and T-SQL queries are only checked, never saved: the page says whether a query is right, and when you reload it the editor is empty again. Python and C++ code is kept.
 
-Your progress stays in this browser. Use **Progress**, **Save a copy** before you clear the browser or change device.
+## The same progress on every device
+
+Without any setup, progress stays in the browser you use. To have it on all your devices, open **Progress**, **All your devices**:
+
+1. **Open GitHub** leads to a page that makes a key. It is filled in already, and the key can only write gists. Press Generate token and copy the key.
+2. Paste it into the app and press **Connect**.
+3. For the next device, press **Add a device** and point the camera of your phone at the code. For a computer, copy the code and paste it there.
+
+From then on every device shows what the others did, usually within five seconds: solved questions, lessons you read, Python, C++ and git answers as you type them, plans, the questions of the day, and a mock round that is still running. A device without a connection keeps its changes and sends them later. When two devices changed something while they were apart, both keep their work: only for the same answer to the same question the newer one counts.
+
+The first time you use the app on a day it makes a backup of everything. **Backups** lists them, and **Go back to this** brings one back on all devices. **Save a copy** still gives you a file.
+
+Your progress is stored in two secret gists of your own GitHub account. A secret gist is not listed anywhere, but whoever has its address can read it. The key stays in the browser, and the code for the next device contains it, so treat that code like a password. SQL and T-SQL queries are never saved anywhere.
 
 ## How the languages run
 
@@ -52,11 +64,13 @@ The tests need Node 22 or newer:
     npx playwright install chromium
     npm run check              # runs every example and every solution
     npm run check -- sql/      # only the files whose path contains sql/
-    npm test                   # content rules, T-SQL against SQL Server, the app in a browser
+    npm test                   # content rules, T-SQL against SQL Server, sync, the app in a browser
 
 `npm run check` makes sure that each solution passes its own tests, that each starting code and each planted bug fails them, and that each printed output in a lesson is what the code really prints. It keeps what it has already checked in `node_modules/.cache`. `--fresh` runs everything again, `--write` updates the outputs in the lessons.
 
 `node tools/mutants.mjs` measures how well wrong queries are noticed. It plants typical mistakes in every SQL and T-SQL answer, one at a time, and lists those that still count as right. Of 1,410 it finds 1,242 to be wrong. Most of the others change nothing, for example a `LEFT JOIN` where every row has a partner.
+
+The sync is in three files. `js/merge.js` says what is kept and how the states of two devices become one, `js/store.js` keeps the state of this device, and `js/sync.js` talks to GitHub. A device writes only files of its own, so two devices never overwrite each other. The tests let three simulated devices with wrong clocks and a bad connection work at random, and check that all end up the same and that nothing is missing. `tests/github.mjs` stands in for GitHub there. If you add something to what is kept, raise `VERSION` in `js/merge.js`: a device with an older version of the app then asks for a reload instead of dropping what it does not know.
 
 `tests/tsql/sqlserver-2022.json` holds the answers of a real SQL Server 2022 to 364 small scripts. `npm test` compares the T-SQL engine of the page with them.
 

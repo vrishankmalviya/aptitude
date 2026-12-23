@@ -9,9 +9,10 @@ import { mockHome, mockResult, mockRun } from './views/mock.js';
 import { currentSet, practice } from './views/practice.js';
 import { progress } from './views/progress.js';
 import { mountQuestion } from './views/question.js';
+import { badge } from './views/devices.js';
 import { today } from './views/today.js';
 
-const app = $('#app'); let mounted = null, turn = 0; const DONE = ['solved', 'helped', 'code'];
+const app = $('#app'), again = (draw) => { draw(app); return { update() { const box = document.createElement('div'); draw(box); if (box.innerHTML !== app.innerHTML) app.replaceChildren(...box.childNodes); } }; }; let mounted = null, turn = 0, arrived = ''; const DONE = ['solved', 'helped', 'code'];
 /* Where "next" goes depends on how you got here. */
 function nextFrom(q, where) {
   if (where === 'daily') { const p = Object.values(content.dailyPicks()), left = p.find((id) => id !== q.id && !DONE.includes(store.statusOf(id))); return left ? { href: `#/q/${left}?in=daily`, label: 'Next question of the day' } : { href: '#/', label: 'Back to today' }; }
@@ -20,20 +21,23 @@ function nextFrom(q, where) {
   if (where === 'mock') return { href: `#/mock/${store.mocks()[0]?.id || ''}`, label: 'Back to the round' };
   const m = content.module(q.module.id), i = m.questions.findIndex((x) => x.id === q.id), n = m.questions[i + 1]; if (n) return { href: `#/q/${n.id}`, label: 'Next question' }; const a = after(m.id); return a ? { href: `#/m/${a.id}`, label: `Next module: ${a.title}` } : { href: '#/learn', label: 'Back to the route' };
 }
-async function showQuestion(id, where) {
-  const meta = content.question(id); if (!meta) return notFound(); const q = await content.fullQuestion(id), set = where === 'set' ? currentSet() : null, crumb = where === 'daily' ? ['#/', 'Today'] : where === 'set' ? ['#/practice', `Mixed set, ${set.indexOf(id) + 1} of ${set.length}`] : where === 'redo' ? ['#/', 'Try again'] : [`#/m/${meta.module.id}`, meta.module.title];
+async function showQuestion(id, where, still) {
+  const meta = content.question(id); if (!meta) return notFound(); const q = await content.fullQuestion(id); if (!still()) return ''; const set = where === 'set' ? currentSet() : null, crumb = where === 'daily' ? ['#/', 'Today'] : where === 'set' ? ['#/practice', `Mixed set, ${set.indexOf(id) + 1} of ${set.length}`] : where === 'redo' ? ['#/', 'Try again'] : [`#/m/${meta.module.id}`, meta.module.title];
   app.replaceChildren(el(`<p class="crumb wide"><a href="${crumb[0]}">${esc(crumb[1])}</a>${set ? `<a class="skip" href="${nextFrom(meta, 'set').href}">Skip</a>` : ''}</p>`), el('<div class="host"></div>')); mounted = mountQuestion($('.host', app), q, { next: nextFrom(meta, where) }); return meta.title;
 }
 const notFound = () => { app.replaceChildren(el('<div class="page"><header class="head"><h1>Nothing here</h1><p>That page does not exist. <a href="#/">Go to today</a></p></header></div>')); return 'Not found'; };
 async function go() {
-  const my = ++turn, [path, query] = (location.hash.slice(1) || '/').split('?'), p = path.split('/').filter(Boolean), where = new URLSearchParams(query).get('in'); mounted?.destroy(); mounted = null; let title = '';
+  const my = ++turn, still = () => my === turn; if (location.hash.startsWith('#/join/')) { const code = location.hash.slice(7); history.replaceState(null, '', '#/progress'); arrived = code; } const [path, query] = (location.hash.slice(1) || '/').split('?'), p = path.split('/').filter(Boolean), where = new URLSearchParams(query).get('in'); mounted?.destroy?.(); mounted = null; let title = '';
   const tab = !p[0] ? 'today' : p[0] === 'm' || p[0] === 'learn' ? (p[1] === 'logic' ? 'logic' : 'learn') : p[0] === 'q' ? (where === 'daily' || where === 'redo' ? 'today' : where === 'set' ? 'practice' : where === 'mock' ? 'mock' : p[1] === 'logic' ? 'logic' : 'learn') : p[0]; $$('[data-tab]').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); document.body.dataset.view = p[0] === 'q' || (p[0] === 'mock' && p[1] === 'run') ? 'work' : 'read';
   try {
-    if (!p[0]) today(app); else if (p[0] === 'learn') { if (p[1] === 'logic') logic(app); else learn(app, p[1]); title = 'Learn'; } else if (p[0] === 'logic') { logic(app); title = 'Logic gym'; } else if (p[0] === 'practice') { practice(app); title = 'Practice'; } else if (p[0] === 'progress') { progress(app); title = 'Progress'; }
-    else if (p[0] === 'm') { const id = p.slice(1).join('/'); if (!content.module(id)) title = notFound(); else { await lesson(app, id); title = content.module(id).title; } } else if (p[0] === 'q') title = await showQuestion(p.slice(1).join('/'), where); else if (p[0] === 'mock') { if (p[1] === 'run') await mockRun(app); else if (p[1]) mockResult(app, p[1]); else mockHome(app); title = 'Mock rounds'; } else title = notFound();
-  } catch (e) { console.error(e); app.replaceChildren(el(`<div class="page"><header class="head"><h1>That did not load</h1><p>${esc(e.message)}</p></header><div class="acts"><button class="go">Try again</button></div></div>`)); $('.go', app).onclick = go; }
-  if (my !== turn) return; document.title = title ? `${title} | Quant desk` : 'Quant desk'; if (!where || p[0] === 'q') scrollTo(0, 0); app.focus({ preventScroll: true });
+    if (!p[0]) mounted = again(today); else if (p[0] === 'learn') { mounted = again((box) => (p[1] === 'logic' ? logic(box) : learn(box, p[1]))); title = 'Learn'; } else if (p[0] === 'logic') { mounted = again(logic); title = 'Logic gym'; } else if (p[0] === 'practice') { mounted = practice(app); title = 'Practice'; } else if (p[0] === 'progress') { mounted = progress(app, { join: arrived, devices: p[1] === 'devices' }); arrived = ''; title = 'Progress'; }
+    else if (p[0] === 'm') { const id = p.slice(1).join('/'); if (!content.module(id)) title = notFound(); else { const page = await lesson(app, id, still); if (!still()) return; mounted = page; title = content.module(id).title; } } else if (p[0] === 'q') title = await showQuestion(p.slice(1).join('/'), where, still); else if (p[0] === 'mock') { if (p[1] === 'run') { const page = await mockRun(app); if (!still()) { page?.destroy(); return; } mounted = page; } else mounted = again((box) => (p[1] ? mockResult(box, p[1]) : mockHome(box))); title = 'Mock rounds'; } else title = notFound();
+  } catch (e) { if (!still()) return; console.error(e); app.replaceChildren(el(`<div class="page"><header class="head"><h1>That did not load</h1><p>${esc(e.message)}</p></header><div class="acts"><button class="go">Try again</button></div></div>`)); $('.go', app).onclick = go; }
+  if (!still()) return; document.title = title ? `${title} | Quant desk` : 'Quant desk'; if (!where || p[0] === 'q') scrollTo(0, 0); app.focus({ preventScroll: true });
 }
 addEventListener('hashchange', go);
+/* Something was done on another device: the page that is open shows it, and stays where it is. */
+store.onChange((c) => { if (!c.away || !mounted?.update) return; const y = scrollY; mounted.update(); scrollTo({ top: y, behavior: 'instant' }); });
+badge($('[data-tab="progress"]'));
 try { await content.loadIndex(); go(); } catch (e) { app.replaceChildren(el(`<div class="page"><header class="head"><h1>The lessons did not load</h1><p>${esc(e.message)} Check your connection and reload.</p></header></div>`)); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -9,6 +9,8 @@ import * as store from './store.js';
 export const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 export const $ = (s, root = document) => root.querySelector(s);
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+/* Writes HTML into a place, but only when it is different from last time. */
+const last = new WeakMap(); export const fill = (node, html) => { if (last.get(node) !== html) { last.set(node, html); node.innerHTML = html; } };
 let ed; export const editor = () => (ed ||= import('../vendor/editor.js'));
 /* Code with colours. It appears plain at once and is coloured when the highlighter has loaded. */
 export function code(src, lang) { const pre = document.createElement('pre'); pre.className = 'code'; pre.tabIndex = 0; const c = document.createElement('code'); c.textContent = src; pre.append(c); if (LANGS[lang]) editor().then((m) => { c.innerHTML = m.highlight(src, lang); }); return pre; }

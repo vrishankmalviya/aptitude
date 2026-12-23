@@ -23,14 +23,15 @@ const hash = (s) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c
 export const shuffled = (list, seed = Math.random() * 2 ** 31) => { const r = mulberry(seed | 0), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* One question per language per day. It stays the same all day, prefers what is not solved yet, stays near the part of the course reached, and gets harder as more is solved alone. */
+export const DAILY = ['py', 'sql', 'tsql', 'cpp'];
 export function dailyPicks(key = store.dayKey()) {
-  const had = store.daily(key); if (had && Object.values(had).every((id) => qById.has(id))) return had; const picks = {}, recent = new Set(Object.entries(store.allDaily()).filter(([k]) => k >= store.addDays(key, -14) && k !== key).flatMap(([, p]) => Object.values(p)));
-  for (const lang of ['py', 'sql', 'tsql', 'cpp']) {
+  const known = Object.entries(store.daily(key) || {}).filter(([, id]) => qById.has(id)), picks = Object.fromEntries(known); if (DAILY.every((l) => picks[l])) return Object.fromEntries(DAILY.map((l) => [l, picks[l]])); const recent = new Set(Object.entries(store.allDaily()).filter(([k]) => k >= store.addDays(key, -14) && k !== key).flatMap(([, p]) => Object.values(p)));
+  for (const lang of DAILY.filter((l) => !picks[l])) {
     const own = questions().filter((q) => q.langs.includes(lang)), alone = own.filter((q) => store.statusOf(q.id) === 'solved').length, home = { py: 'python', sql: 'sql', tsql: 'tsql', cpp: 'cpp' }[lang], course = inTrack(home);
     const reach = Math.max(1, ...course.map((m, i) => (store.lessonRead(m.id) || m.questions.some((q) => store.statusOf(q.id)) ? i + 1 : 0))) + 1, near = (q) => q.module.track !== home || course.indexOf(q.module) <= reach;
     const want = alone < 6 ? ['easy', 'medium'] : alone < 20 ? ['medium', 'easy'] : alone < 45 ? ['medium', 'hard'] : ['hard', 'medium'], turn = Math.abs(hash(`${key}${lang}lvl`)) % 3 === 0 ? 1 : 0, rnd = mulberry(hash(key + lang));
     const score = (q) => (store.statusOf(q.id) === 'solved' ? 100 : 0) + (recent.has(q.id) ? 60 : 0) + (near(q) ? 0 : 30) + (q.module.track === home ? 0 : alone < 12 ? 20 : 2) + (q.level === want[turn] ? 0 : q.level === want[1 - turn] ? 6 : 14) + (q.kind === 'trace' ? 3 : 0) + rnd() * 5;
     if (own.length) picks[lang] = own.map((q) => [score(q), q.id]).sort((a, b) => a[0] - b[0])[0][1];
   }
-  store.setDaily(key, picks); return picks;
+  store.setDaily(key, picks); return Object.fromEntries(DAILY.filter((l) => picks[l]).map((l) => [l, picks[l]]));
 }

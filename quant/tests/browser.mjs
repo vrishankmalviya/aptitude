@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { pyodideDir } from '../tools/engines.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), modules = path.join(root, 'node_modules'), online = !!process.env.ONLINE;
-const TYPE = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', woff2: 'font/woff2', md: 'text/markdown', gz: 'application/gzip' };
+const TYPE = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', woff2: 'font/woff2', md: 'text/markdown', png: 'image/png', webmanifest: 'application/manifest+json', gz: 'application/gzip' };
 const type = (f) => TYPE[f.split('.').pop()] || 'application/octet-stream';
 const PLACES = [
   [/^https:\/\/cdn\.jsdelivr\.net\/pyodide\/v[\d.]+\/full\/(.*)$/, (m) => [pyodideDir() && path.join(pyodideDir(), m[1]), path.join(modules, 'pyodide', m[1])]],
@@ -33,14 +33,15 @@ export async function serve() {
   await new Promise((d) => server.listen(0, '127.0.0.1', d));
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } };
 }
-/* options: phone, dark, width, timeout, context for anything else Playwright takes, and refuse(url, size) for a CDN that says no.
+/* options: phone, dark, width, timeout, context for anything else Playwright takes, refuse(url, size) for a CDN that says no,
+   and hub, a stand-in for GitHub from github.mjs.
    errors collects what the page complains about, missing the addresses nobody could answer. */
 export async function open(options = {}) {
   const { chromium, devices } = playwright, site = await serve(), browser = await chromium.launch(), errors = [], missing = [];
   const device = options.phone ? { ...devices['Pixel 7'], ...(options.width ? { viewport: { width: options.width, height: 780 } } : {}) } : { viewport: { width: options.width || 1360, height: 900 } };
   const context = await browser.newContext({ ...device, colorScheme: options.dark ? 'dark' : 'light', serviceWorkers: 'block', ...options.context });
-  if (!online) await context.route(/^https:\/\//, async (route) => {
-    const url = route.request().url();
+  if (!online || options.hub) await context.route(/^https:\/\//, async (route) => {
+    const url = route.request().url(); if (options.hub && /^https:\/\/(api\.github|gist\.githubusercontent)\.com\//.test(url)) return options.hub.route(route); if (online) return route.continue();
     for (const [re, to] of PLACES) { const m = re.exec(url.split('?')[0]), f = m && to(m).find((x) => x && fs.existsSync(x)); if (f && options.refuse?.(url, fs.statSync(f).size)) return route.fulfill({ status: 403, body: 'File size exceeded the limit', headers: { 'access-control-allow-origin': '*' } }); if (f) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': type(f), 'access-control-allow-origin': '*' } }); }
     const whole = fromRegistry(url); if (whole) return route.fulfill({ status: 200, body: fs.readFileSync(whole), headers: { 'content-type': 'application/octet-stream', 'access-control-allow-origin': '*' } });
     return route.continue();
