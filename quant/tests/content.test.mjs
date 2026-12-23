@@ -10,7 +10,7 @@ const modules = TRACKS.flatMap((t) => { const d = `${root}content/${t.id}`; retu
 const questions = modules.flatMap((m) => m.questions.map((q) => ({ ...q, module: m.id })));
 const courses = fs.readFileSync(`${root}js/route.js`, 'utf8').split(/^export const /m).map((part) => [...part.matchAll(/modules: \[(.*?)\]/g)].flatMap((x) => [...x[1].matchAll(/'([^']+)'/g)].map((y) => y[1]))).filter((l) => l.length), route = courses.flat(); // the way through everything, and the two backend courses
 
-const WRITING = ['cs']; // courses that go online module by module: their route may name a module that has no file yet
+const WRITING = []; // courses that go online module by module: their route may name a module that has no file yet
 test('every module has its place in the route', () => {
   assert.equal(courses.length, 3); for (const c of courses) assert.deepEqual(c.filter((id, i) => c.indexOf(id) !== i), [], 'listed twice'); assert.deepEqual(courses[0].filter((id) => [...courses[1], ...courses[2]].includes(id)), [], 'only the two backend courses share modules');
   assert.deepEqual(modules.map((m) => m.id).filter((id) => !route.includes(id)), [], 'has a file but no place');

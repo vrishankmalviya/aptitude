@@ -7,7 +7,7 @@ Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you ca
 | Page | What it does |
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
-| Learn | 101 lessons with 634 questions, as one route in twelve stages or by subject. Every example can be run and changed |
+| Learn | 103 lessons with 651 questions, as one route in twelve stages or by subject. Every example can be run and changed |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
@@ -15,7 +15,7 @@ Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you ca
 | Mock | Eight kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
-Ten subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (13, more to come), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+Ten subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (15), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 
