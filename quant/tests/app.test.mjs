@@ -8,6 +8,8 @@ import { open, playwright } from './browser.mjs';
 
 const content = fileURLToPath(new URL('../content/', import.meta.url)), modules = JSON.parse(fs.readFileSync(`${content}index.json`)).modules;
 const full = (id) => { const [track, slug, short] = id.split('/'), m = modules.find((x) => x.id === `${track}/${slug}`), parsed = parseModule(fs.readFileSync(content + m.file, 'utf8'), track, m.file.split('/')[1]); return parsed.questions.find((q) => q.id === id || q.id === short || q.id.endsWith(`/${short}`)); };
+/* The first question that fits, those of the multi-user course first. */
+const some = (test) => [...modules].sort((a, b) => b.id.startsWith('multi/') - a.id.startsWith('multi/')).flatMap((m) => parseModule(fs.readFileSync(content + m.file, 'utf8'), m.id.split('/')[0], m.file.split('/')[1]).questions.map((q) => ({ ...q, id: q.id.includes('/') ? q.id : `${m.id}/${q.id}` }))).find(test);
 const app = (name, options, body) => test(name, { timeout: 240000 }, async () => {
   const t = await open({ timeout: 90000, ...options }), { page } = t;
   t.say = async (s) => (await page.locator(s).first().textContent()).trim(); t.shown = (s) => page.locator(s).first().isVisible(); t.at = (time) => page.clock.setFixedTime(new Date(time));
@@ -42,6 +44,33 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   app('finds the wrong command and fixes it, on a phone', { phone: true, timeout: 15000 }, async (t) => {
     const { page } = t; await t.go('/q/git/first-commit/the-key-that-must-not-get-in'); await page.click('[data-n="1"]'); assert.match(await t.say('.said'), /is fine\. Look again/); await page.click('[data-n="2"]'); await page.waitForSelector('.cm-content'); assert.match(await t.say('.found'), /Now fix it/); await t.check(); assert.ok(!(await t.shown('.stamp')), 'still the wrong commands');
     await t.write('git add strategy.py sizing.py\ngit commit -m "Add the strategy"'); assert.match(await t.check(), /pass/);
+  });
+
+  app('leads from the multi-user tab into the course and back', {}, async (t) => {
+    const { page } = t, first = modules.filter((m) => m.id.startsWith('multi/'))[0], tab = 'nav [aria-current="page"]'; await t.go('/'); await page.click('nav a[href="#/multi"]'); await page.waitForSelector('.stages'); assert.equal(await t.say(tab), 'Multi-user'); assert.equal(await t.say('h1'), 'From one user to many');
+    assert.equal(await page.locator('.stages .mod').count(), modules.filter((m) => m.id.startsWith('multi/')).length, 'every module that has a file'); assert.equal(await t.say('.acts .go'), `Start: ${first.title}`); await page.click('.acts .go'); await page.waitForSelector('.lesson'); assert.equal(await t.say('h1'), first.title); assert.equal(await t.say(tab), 'Multi-user');
+    await page.locator('.lesson a[href="#/multi"]').first().click(); await page.waitForSelector('.stages'); await t.go('/learn'); await page.waitForSelector('.stages'); assert.equal(await page.locator('.mod.multi').count(), 0, 'the course stays in its own tab');
+  });
+
+  app('takes answers with a tap: pick one, and sort lines into groups', { phone: true }, async (t) => {
+    const { page } = t, said = () => t.say('.said'); let q = some((x) => x.kind === 'choice' && x.choices.filter((c) => c.ok).length === 1); await t.go(`/q/${q.id}`); await page.waitForSelector('.pick'); const tap = (c) => page.locator('.options button', { hasText: c.text.replaceAll('`', '') }).click();
+    await tap(q.choices.find((c) => !c.ok)); assert.match(await said(), /Not that one/); assert.equal(await page.locator('.because').count(), 1, 'says why'); assert.ok(!(await t.shown('.stamp'))); await tap(q.choices.find((c) => c.ok)); assert.equal(await said(), 'Right.'); await page.waitForSelector('.stamp'); assert.match(await t.say('.done p'), /^Solved/);
+    q = some((x) => x.kind === 'match'); await t.go(`/q/${q.id}`); await page.waitForSelector('.match'); await page.click('.match .go'); assert.equal(await said(), 'Choose a group for every line.');
+    const put = async (pick) => { for (const p of q.pairs) await page.locator('.pairs li', { hasText: p.text.replaceAll('`', '') }).locator('.tick', { hasText: pick(p) }).click(); await page.click('.match .go'); }, wrong = q.pairs.filter((p) => p.label !== q.pairs[0].label).length;
+    await put(() => q.pairs[0].label); assert.equal(await said(), `${q.pairs.length - wrong} of ${q.pairs.length} are right. Look at the marked ones again.`); assert.equal(await page.locator('.pairs li.no').count(), wrong); await put((p) => p.label); assert.equal(await said(), 'All of them are right.'); await page.waitForSelector('.stamp');
+    await page.reload(); await page.waitForSelector('.match'); assert.ok(await t.shown('.stamp'), 'it stays solved'); assert.equal(await page.locator('.match input:checked').count(), 0, 'and can be tried once more from the start');
+  });
+
+  app('takes a word, and steps in the right order', {}, async (t) => {
+    const { page } = t, w = some((x) => x.kind === 'word'), s = some((x) => x.steps); await t.go(`/q/${w.id}`); await page.fill('.answer input', 'something else'); await page.click('.answer .go'); assert.match(await t.say('.said'), /Not that/); await page.fill('.answer input', ` ${w.answer.split(' | ')[0].toUpperCase()} `); await page.keyboard.press('Enter'); assert.equal(await t.say('.said'), 'Right.'); await page.waitForSelector('.stamp');
+    if (!s) return; await t.go(`/q/${s.id}`); await page.waitForSelector('.arrange'); const put = async (list) => { for (const x of list) await page.locator('.arrange [data-in]', { hasText: x.replaceAll('`', '') }).first().click(); await page.click('.arrange .go'); await page.waitForSelector('.arrange .verdict'); };
+    await put([s.steps[1], s.steps[0], ...s.steps.slice(2)]); assert.match(await t.say('.arrange .verdict'), /Not yet/); while (await page.locator('.arrange [data-out]').count()) await page.locator('.arrange [data-out]').first().click(); await put(s.steps); assert.match(await t.say('.arrange .verdict'), /This order works/); await page.waitForSelector('.stamp');
+  });
+
+  app('runs FastAPI in the page', {}, async (t) => {
+    const { page } = t, id = some((x) => (x.kind || 'code') === 'code' && /fastapi/.test(x.given?.py))?.id; if (!id) return; await t.go(`/q/${id}`); await page.waitForSelector('.cm-content'); await page.evaluate(() => { window.told = new Set(); new MutationObserver(() => { const s = document.querySelector('.bench')?.innerText.match(/Getting [^\n]+/); if (s) window.told.add(s[0]); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
+    await t.check(); assert.ok(!(await t.shown('.stamp')), 'the starter must not pass'); assert.ok((await page.evaluate(() => [...window.told])).some((s) => /Getting FastAPI/.test(s)), 'says what takes so long the first time'); await t.write(full(id).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('.stamp');
+    await t.write('import sqlite3\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\napp = FastAPI()\n\n@app.get("/hi")\ndef hi(name: str = "you"):\n    return f"hi {name}"\n\nprint(TestClient(app).get("/hi?name=Ben").json())'); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out > *'); assert.match(await page.locator('.bench .out').innerText(), /hi Ben/);
   });
 
   app('says once and plainly that a name is missing', {}, async (t) => {
@@ -159,9 +188,9 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   for (const part of [0, 1, 2]) app(`every page opens and fits on a small phone, part ${part + 1} of 3`, { phone: true, width: 360 }, async (t) => {
-    const { page } = t, pages = ['/', '/learn', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
+    const { page } = t, pages = ['/', '/learn', '/multi', ...TRACKS.map((x) => `/learn/${x.id}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((x) => new RegExp(process.env.PAGES || '').test(x)).filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
     for (const p of pages) {
-      const work = p.startsWith('/q/'); await page.evaluate((h) => { document.querySelector('#app').replaceChildren(); location.hash = h; }, p); await page.waitForSelector(work ? '.work :is(.cm-content, .spot, .answer, .arrange, .race)' : ':is(.page, .lesson) h1');
+      const work = p.startsWith('/q/'); await page.evaluate((h) => { document.querySelector('#app').replaceChildren(); location.hash = h; }, p); await page.waitForSelector(work ? '.work :is(.cm-content, .spot, .answer, .arrange, .race, .pick, .match)' : ':is(.page, .lesson) h1');
       const found = await page.evaluate(() => { for (const n of [1, 2, 3]) document.querySelector(`[data-step="${n}"]`)?.click(); document.querySelectorAll('#app details').forEach((d) => { d.open = true; });
         const out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('the page is too wide'); if (/did not load|Nothing here/.test(document.querySelector('h1').textContent)) out.push('it did not load');
         for (const e of document.querySelectorAll('#app *')) { if (e.closest('svg, .stamp') || (e.children.length && !['BUTTON', 'A', 'PRE', 'CODE', 'TABLE'].includes(e.tagName))) continue; const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue; let a = e.parentElement, cut = b.right > innerWidth + 1; while (a && a !== document.body) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') { cut = false; break; } if (o !== 'visible' && b.right > a.getBoundingClientRect().right + 1) { cut = true; break; } a = a.parentElement; } if (cut) out.push(`cut off: ${e.tagName} ${e.textContent.slice(0, 40)}`); } return out.slice(0, 3); });

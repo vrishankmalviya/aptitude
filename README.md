@@ -3,7 +3,7 @@
 Two apps that share one site:
 
 - **Aptitude** (this folder): mental maths and aptitude practice
-- **Quant desk** (the folder `quant/`, the tab "Code"): Python, SQL, T-SQL and C++ on the way to a job as a quant developer. It has [its own README](quant/README.md).
+- **Quant desk** (the folder `quant/`, the tab "Code"): Python, SQL, T-SQL and C++ on the way to a job as a quant developer, and a course that turns a website for one person into one for many users. It has [its own README](quant/README.md).
 
 ## Aptitude
 

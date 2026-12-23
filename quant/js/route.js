@@ -16,6 +16,16 @@ export const STAGES = [
 ];
 /* From one user to many: a course with a tab of its own, in the order of its nine topics. */
 export const TOPICS = [
+  { name: 'Start from zero', goal: 'You know what happens between a click and the answer, can read and write small endpoints, and can ask a database for the right rows.', modules: ['multi/what-is-a-backend', 'multi/first-endpoints', 'multi/requests-and-responses', 'multi/database-from-zero'] },
+  { name: 'What has to change', goal: 'You can say where one user is built in, which data belongs to whom, and what to decide before you start.', modules: ['multi/from-one-to-many'] },
+  { name: 'Signing in', goal: 'You can recognise people between requests, keep their passwords safe, and end a session when it should end.', modules: ['multi/cookies-sessions-tokens', 'multi/passwords', 'multi/login-and-logout', 'multi/reset-lockout-2fa', 'multi/company-login'] },
+  { name: 'Who may do what', goal: 'You can check on the server what somebody may do and whose row it is, also in lists and exports.', modules: ['multi/roles', 'multi/ownership'] },
+  { name: 'The database', goal: 'You can give every row an owner without breaking what runs, and make the database a second lock.', modules: ['multi/tables-for-many-users', 'multi/procedures-and-shared-data'] },
+  { name: 'FastAPI', goal: 'You can hand the current user to every endpoint and prove with tests that nobody sees the data of others.', modules: ['multi/fastapi-current-user', 'multi/fastapi-models-and-tests'] },
+  { name: 'Live updates', goal: 'You can send news to exactly the people who want it.', modules: ['multi/live-updates'] },
+  { name: 'Pages and admin panel', goal: 'You can show everybody the page that fits them, and give the admin the tools to manage people and features.', modules: ['multi/pages-per-role', 'multi/admin-panel'] },
+  { name: 'Security and going live', goal: 'You know how sites like yours are attacked, and can switch over without locking anybody out.', modules: ['multi/attacks', 'multi/going-live'] },
+  { name: 'The whole change', goal: 'You turn a site for one person into one for many, step by step, against tests that try to break in.', modules: ['multi/the-whole-change'] },
 ];
 const flat = (stages = STAGES) => stages.flatMap((s) => s.modules).map((id) => content.module(id)).filter(Boolean), home = (id) => (TOPICS.some((s) => s.modules.includes(id)) ? TOPICS : STAGES);
 export const finished = (m) => m.questions.every((q) => ['solved', 'helped', 'code'].includes(store.statusOf(q.id)));

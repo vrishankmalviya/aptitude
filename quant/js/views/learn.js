@@ -1,11 +1,11 @@
 /* Learn: the route in stages, or one subject at a time. The multi-user course and the logic gym have a page of their own. */
 import * as content from '../content.js';
 import { TRACKS } from '../parse.js';
-import { STAGES, TOPICS, finished, nextUp } from '../route.js';
+import { STAGES, TOPICS, begun, finished, nextUp } from '../route.js';
 import * as store from '../store.js';
 import { el, esc, squares } from '../ui.js';
 
-const stages = (list, next) => list.map((s) => { const ms = s.modules.map(content.module).filter(Boolean), n = ms.filter(finished).length; return `<section class="stage"><div class="what"><h2>${esc(s.name)}</h2><p>${esc(s.goal)}</p><p class="small">${n === ms.length && n ? 'Done' : ms.length === 1 ? 'Not finished yet' : `${n} of ${ms.length} modules done`}, ${hours(ms)}</p></div><ol class="mods">${ms.map((m) => line(m, m === next)).join('')}${s.mock ? MOCKS : ''}</ol></section>`; }).join('');
+const stages = (list, next) => list.filter((s) => s.mock || s.modules.some(content.module)).map((s) => { const ms = s.modules.map(content.module).filter(Boolean), n = ms.filter(finished).length; return `<section class="stage"><div class="what"><h2>${esc(s.name)}</h2><p>${esc(s.goal)}</p><p class="small">${n === ms.length && n ? 'Done' : ms.length === 1 ? 'Not finished yet' : `${n} of ${ms.length} modules done`}, ${hours(ms)}</p></div><ol class="mods">${ms.map((m) => line(m, m === next)).join('')}${s.mock ? MOCKS : ''}</ol></section>`; }).join('');
 const MOCKS = '<li><a class="mod" href="#/mock"><span class="t"><b>Mock rounds</b><small>Timed sets with no help, the way coding rounds are run</small></span></a></li><li><a class="mod" href="../"><span class="t"><b>Mental maths</b><small>Fast sums without a calculator, which many first rounds also ask for. In the Aptitude app next door</small></span></a></li>';
 const line = (m, here) => `<li class="${here ? 'here' : ''}"><a class="mod ${content.track(m.track).lang} ${m.track}" href="#/m/${m.id}"><span class="t"><b>${esc(m.title)}</b><small>${esc(m.about)}</small></span><span class="meta"><small>${esc(content.track(m.track).name)}${store.lessonRead(m.id) ? ', read' : ''}</small>${squares(m.questions)}</span></a></li>`;
 const hours = (ms) => { const t = ms.reduce((n, m) => n + m.minutes + m.questions.reduce((a, q) => a + q.minutes, 0), 0) / 60; return t < 1.5 ? 'about an hour' : `about ${Math.round(t)} hours`; };
@@ -21,6 +21,6 @@ export function logic(host) {
     <ol class="mods">${ms.map((m) => line(m, m === next)).join('')}</ol><p class="small">${ms.length} modules and ${qs.length} questions.</p></div>`));
 }
 export function multi(host) {
-  const next = nextUp(TOPICS), ms = content.inTrack('multi'), qs = ms.flatMap((m) => m.questions);
-  host.replaceChildren(el(`<div class="page"><header class="head"><h1>From one user to many</h1><p>Your website works for one person. This course turns it into one that many people sign in to, where everybody sees their own data and only an admin can manage it. ${ms.length} modules and ${qs.length} questions, ${hours(ms)}.</p></header>${next ? `<p class="acts"><a class="go" href="#/m/${next.id}">${ms.indexOf(next) ? 'Go on' : 'Start'}: ${esc(next.title)}</a></p>` : ''}<div class="stages">${stages(TOPICS, next)}</div></div>`));
+  const next = nextUp(TOPICS), ms = content.inTrack('multi'), qs = ms.flatMap((m) => m.questions), more = TOPICS.flatMap((s) => s.modules).filter((id) => !content.module(id)).length;
+  host.replaceChildren(el(`<div class="page"><header class="head"><h1>From one user to many</h1><p>Your website works for one person. This course turns it into one that many people sign in to, where everybody sees their own data and only an admin can manage it. ${ms.length} modules and ${qs.length} questions, ${hours(ms)}.</p></header>${next ? `<p class="acts"><a class="go" href="#/m/${next.id}">${begun(TOPICS) ? 'Go on' : 'Start'}: ${esc(next.title)}</a></p>` : ''}<div class="stages">${stages(TOPICS, next)}</div>${more ? `<p class="small">${more === 1 ? 'One more module is' : `${more} more modules are`} being written. Each one appears here as soon as it is ready.</p>` : ''}</div>`));
 }
