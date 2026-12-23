@@ -79,5 +79,7 @@ export async function prepare(py, src, base, quiet, tell = () => {}) {
   const { web, from, own } = needs(src), have = new Set(Object.keys(py.loadedPackages)), missing = from.filter((n) => !have.has(n)); (py.desk ||= { own: new Set(), web: false });
   if (missing.length) { tell(missing.includes('fastapi') ? 'Getting FastAPI, about 4 MB' : `Getting ${missing[0]}`); await py.loadPackage(missing, quiet); }
   for (const n of own) if (!py.desk.own.has(n)) { await py.loadPackage(`${base}${wheel(n)}`, quiet); py.desk.own.add(n); }
+  /* jwt looks for cryptography once, at its first import. If an earlier program used jwt without it, jwt has to be imported again. */
+  if (py.loadedPackages.cryptography && !py.desk.crypto) { py.runPython("import sys\nfor n in [n for n in sys.modules if n.split('.')[0] == 'jwt']: del sys.modules[n]"); py.desk.crypto = true; }
   if (web && !py.desk.web) { tell('Starting FastAPI'); py.runPython(PATCH); py.desk.web = true; }
 }
