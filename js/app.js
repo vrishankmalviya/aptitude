@@ -19,7 +19,7 @@
   const stop = () => { clearInterval(ticker); clearTimeout(jump); game = null; closeTrick(); };
 
   /* ---------- Pages ---------- */
-  const tabs = [['calc', 'Calculate', '#/'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance']];
+  const tabs = [['calc', 'Calculate', '#/'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance'], ['code', 'Code', 'quant/']];
   // Where the current round goes when you leave it.
   let from = '#/';
   function page(tab, html) {

@@ -43,7 +43,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   app('gives one question per language every day, without repeats', {}, async (t) => {
-    const cards = async () => t.page.$$eval('.slip-card', (l) => l.map((a) => [a.classList[1], a.getAttribute('href')])), seen = new Set(); let before;
+    const cards = async () => { await t.page.waitForSelector('.slip-card'); return t.page.$$eval('.slip-card', (l) => l.map((a) => [a.classList[1], a.getAttribute('href')])); }, seen = new Set(); let before;
     for (let d = 1; d <= 14; d++) { await t.at(`2026-04-${String(d).padStart(2, '0')}T08:00`); await t.go('/'); await t.page.reload(); const now = await cards(); assert.deepEqual(now.map(([l]) => l), ['py', 'sql', 'tsql', 'cpp']); for (const [, href] of now) { assert.ok(!seen.has(href), `${href} came twice`); seen.add(href); } assert.notDeepEqual(now, before); before = now; }
     await t.at('2026-04-14T23:00'); await t.page.reload(); assert.deepEqual(await cards(), before, 'the same all day'); assert.ok(await t.shown('.cal'), 'shows the past days');
     const id = before[0][1].replace('#/q/', '').split('?')[0]; await t.page.evaluate((i) => { const s = JSON.parse(localStorage['quantdesk.v1']); s.q[i] = { s: 'solved', done: Date.now(), at: Date.now() }; localStorage['quantdesk.v1'] = JSON.stringify(s); }, id); await t.page.reload(); assert.match(await t.say('.head p'), /^3 of today/); assert.match(await t.say('.slip-card.py .stamp'), /^Filled/);

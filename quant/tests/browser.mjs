@@ -1,5 +1,6 @@
-/* Opens the app in Chromium. The engines come from node_modules instead of the CDN, so the tests need no internet.
-   numpy and pandas come from PYODIDE_DIR, a full Pyodide download. With ONLINE=1 everything comes from the real CDN. */
+/* Opens the app in Chromium. The engines come from node_modules instead of the CDN.
+   Only numpy and pandas are not there: they come from PYODIDE_DIR, a full Pyodide download, or else from the CDN.
+   With ONLINE=1 everything comes from the real CDN. */
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -35,8 +36,9 @@ export async function open(options = {}) {
   if (!online) await context.route(/^https:\/\//, async (route) => {
     const url = route.request().url();
     for (const [re, to] of PLACES) { const m = re.exec(url.split('?')[0]), f = m && to(m).find((x) => x && fs.existsSync(x)); if (f) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': type(f), 'access-control-allow-origin': '*' } }); }
-    missing.push(url); return route.abort();
+    return route.continue();
   });
+  context.on('requestfailed', (r) => { if (/^https:/.test(r.url())) missing.push(r.url()); });
   const page = await context.newPage(); page.setDefaultTimeout(options.timeout || 8000);
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const go = async (hash) => { await page.goto(`${site.url}#${hash}`); await page.waitForSelector('#app > :not(noscript)'); };

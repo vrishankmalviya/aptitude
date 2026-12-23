@@ -1,0 +1,87 @@
+# Quant desk
+
+Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pass a coding round for quant developers. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
+
+## What is in it
+
+| Page | What it does |
+|---|---|
+| Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
+| Learn | 86 lessons with 489 questions, as one route in ten stages or by subject. Every example can be run and changed |
+| Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
+| Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
+| Mock | Five kinds of timed rounds without help, with a review at the end |
+| Progress | What you solve alone, by language and level, the topics where you needed help, and a backup file |
+
+Eight subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+
+The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
+
+Your progress stays in this browser. Use **Progress**, **Save a copy** before you clear the browser or change device.
+
+## How the languages run
+
+| | Runs as | Good to know |
+|---|---|---|
+| Python | Python 3.14 with numpy and pandas ([Pyodide](https://pyodide.org)) | Threads cannot start in a page. Those examples show recorded output |
+| SQL | PostgreSQL 19 ([PGlite](https://pglite.dev)) | The real database, in memory |
+| T-SQL | An own T-SQL engine on top of the same database | Its results were compared with SQL Server 2022, see below. It covers what the lessons use, not every command |
+| C++ | Clang 22 with C++23 ([YoWASP](https://yowasp.org)) | 32-bit addresses, no threads, and undefined behaviour is reported. Not a place to measure nanoseconds |
+
+The first run of a language downloads it from a CDN. After that it is kept on the device, and lessons you have opened work without internet.
+
+## Working on it
+
+There is no build step. The page needs a web server, because browsers do not load modules from plain files. In the folder above this one:
+
+    python3 -m http.server 8000
+
+Then open <http://localhost:8000/quant/>.
+
+The tests need Node 22 or newer:
+
+    npm install
+    npx playwright install chromium
+    npm run check              # runs every example and every solution
+    npm run check -- sql/      # only the files whose path contains sql/
+    npm test                   # content rules, T-SQL against SQL Server, the app in a browser
+
+`npm run check` makes sure that each solution passes its own tests, that each starting code and each planted bug fails them, and that each printed output in a lesson is what the code really prints. It keeps what it has already checked in `node_modules/.cache`. `--fresh` runs everything again, `--write` updates the outputs in the lessons.
+
+`tests/tsql/sqlserver-2022.json` holds the answers of a real SQL Server 2022 to 364 small scripts. `npm test` compares the T-SQL engine of the page with them.
+
+## Adding a question
+
+Lessons are text files in `content/`. After the lesson comes the line `# Practice`, then one block per question:
+
+    ## Total of the buys
+    easy | 5 | lists, sums
+
+    Write `bought(trades)`, which adds up the quantities of all trades with side `"B"`.
+
+    ```py starter
+    def bought(trades):
+        return 0
+    ```
+    ```py tests
+    bought([("B", 100), ("S", 40), ("B", 10)]) == 110
+    bought([]) == 0
+    ```
+
+    ### Question
+    What it means, with one example by hand.
+
+    ### Logic
+    1. The steps in words, without code.
+
+    ### Code
+    ```py
+    def bought(trades):
+        return sum(qty for side, qty in trades if side == "B")
+    ```
+
+Below the line with level, minutes and topics there can be more settings, for example `kind: bug`, `kind: trace`, `kind: number`, `kind: order`, `kind: interleave` or `tables: orders, fills`. The existing files show each kind. Afterwards run `npm run check` and `npm run index`, which updates `content/index.json`.
+
+## Licences
+
+The editor, the fonts and the C++ runtime in `vendor/` come from other people. Their licences are in `vendor/LICENSES.txt` and `vendor/cpp/LICENSE-LLVM.txt`.

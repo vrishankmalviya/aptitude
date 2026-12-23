@@ -1,6 +1,13 @@
 # Aptitude
 
-Mental maths and aptitude practice in the browser. 126 topics in three tracks, taken in order:
+Two apps that share one site:
+
+- **Aptitude** (this folder): mental maths and aptitude practice
+- **Quant desk** (the folder `quant/`, the tab "Code"): Python, SQL, T-SQL and C++ on the way to a job as a quant developer. It has [its own README](quant/README.md).
+
+## Aptitude
+
+Practice in the browser. 126 topics in three tracks, taken in order:
 
 1. **Calculate**: sums, shortcuts, fractions, roots, percentages
 2. **Aptitude**: number system, ratio, profit and loss, time and work, speed, algebra, probability, shapes, reasoning
@@ -20,7 +27,7 @@ It is a static site with no build step. In the repository, open **Settings → P
 
 ## Working on it
 
-Open `index.html` in a browser. To check the maths:
+Open `index.html` in a browser. Quant desk needs a small web server, see its README. To check the maths:
 
     node --test tests/*.test.js
 

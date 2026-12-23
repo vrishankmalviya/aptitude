@@ -11,6 +11,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",
     "@yowasp/clang": "22.0.0-git20695-13",
+    "playwright": "1.63.0",
     "pyodide": "314.0.8"
   }
 }
