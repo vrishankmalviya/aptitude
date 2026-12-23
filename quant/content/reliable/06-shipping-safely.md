@@ -258,6 +258,9 @@ INSERT INTO new_scores VALUES
 ('MSFT', '2026-01-05', 0.2000), ('MSFT', '2026-01-07', -0.3100), ('NVDA', '2026-01-07', 0.7700),
 ('XOM', '2026-01-05', 0.1250), ('XOM', '2026-01-06', 0.0200), ('XOM', '2026-01-07', 0.0500);
 ```
+```sql hidden
+INSERT INTO old_scores VALUES ('ZM', '2026-01-09', 0.1), ('ZM', '2026-01-08', 0.2), ('ZM', '2026-01-07', 0.3);
+```
 
 ### Question
 MSFT on 5 January went from -0.2 to 0.2, so the sign has changed. GLD exists only on the old side, and its score there is empty. It must appear as `only old`, although both scores look the same in the result.

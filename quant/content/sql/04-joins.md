@@ -295,6 +295,9 @@ For any number of levels you need a recursive query, which has its own module.
 hard | 14 | fan-out, interview
 
 For every trader who placed at least one order, return `name`, `ordered` (total quantity of all their orders), `filled` (total quantity of all their fills) and `ratio` (filled divided by ordered, 3 decimals). Sort by `name`.
+```sql hidden
+INSERT INTO orders VALUES (301, 8, 'AAPL', 'BUY', 10, 180, 'NEW', '2026-03-20 10:00:00');
+```
 
 ### Question
 An order with three fills must count its own quantity once, not three times. In the visible data Ben's orders add up to 580 shares, and his fills to 380.

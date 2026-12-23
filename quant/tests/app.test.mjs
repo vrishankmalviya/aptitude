@@ -20,7 +20,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   app('solves a question in all four languages', {}, async (t) => {
     for (const [lang, id] of [['py', 'python/values-loops-functions/longest-losing-streak'], ['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) {
       await t.go(`/q/${id}`); await t.page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), `${id}: the starter must not pass`);
-      await t.write(full(id).code[lang]); assert.match(await t.check(), /pass/, id); assert.match(await t.say('.stamp'), /^Filled/); assert.match(await t.say('.done p'), /^Solved on your own\.$/);
+      await t.write(full(id).code[lang]); assert.match(await t.check(), /sql/.test(lang) ? /^Your query is right\.$/ : /pass/, id); assert.match(await t.say('.stamp'), /^Filled/); assert.match(await t.say('.done p'), /^Solved on your own\.$/);
     }
   });
 
@@ -69,6 +69,17 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
     await page.reload(); await page.waitForSelector('.cm-content'); assert.match(await page.locator('.cm-content').innerText(), /python side/, 'still there after closing the page'); await page.click('.langs [data-l="cpp"]'); await page.waitForSelector('.bench.cpp .cm-content'); assert.match(await page.locator('.cm-content').innerText(), /cpp side/); await page.click('[data-reset]'); assert.doesNotMatch(await page.locator('.cm-content').innerText(), /cpp side/);
   });
 
+  app('checks SQL queries and never saves them', {}, async (t) => {
+    const { page } = t, MARK = 'only_in_my_head', text = () => page.locator('.cm-content').innerText(), saved = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])), nowhere = async (when) => assert.ok(!(await saved()).includes(MARK), `saved ${when}`);
+    for (const [lang, id] of [['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included']]) {
+      const open = async () => { await t.go(`/q/${id}`); await page.waitForSelector(`.bench.${lang} .cm-content`); }; await open(); await t.write(`SELECT 1 AS ${MARK}`); await nowhere('while typing'); assert.equal(await t.check(), 'Your query is not right yet.'); await nowhere('after a wrong answer');
+      await t.go('/learn'); await page.waitForSelector('.stages'); await open(); assert.match(await text(), new RegExp(MARK), 'still there after a look at a lesson'); await t.write(`${full(id).code[lang]}\n-- ${MARK}`); assert.equal(await t.check(), 'Your query is right.'); await nowhere('after a right answer');
+      await page.reload(); await page.waitForSelector(`.bench.${lang} .cm-content`); assert.doesNotMatch(await text(), new RegExp(MARK), 'gone after closing the page'); assert.match(await t.say('.stamp'), /^Filled/, 'the result stays');
+    }
+    await t.go('/mock'); await page.click('[data-r="data"]'); await page.waitForSelector('.exam .bench.sql .cm-content'); await t.write(`SELECT 2 AS ${MARK}`); await t.check(); await page.click('[data-i="1"]'); await page.waitForFunction((m) => !document.querySelector('.cm-content')?.innerText.includes(m), MARK); await page.click('[data-i="0"]'); await page.waitForFunction((m) => document.querySelector('.cm-content')?.innerText.includes(m), MARK); await nowhere('in a running round');
+    page.on('dialog', (d) => d.accept()); await page.click('[data-end]'); await page.waitForSelector('.page h1'); await nowhere('after the round'); await t.go('/progress'); const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-save]')]); assert.ok(!fs.readFileSync(await file.path(), 'utf8').includes(MARK), 'not in the backup either');
+  });
+
   app('stops an endless loop and goes on working', {}, async (t) => {
     const { page } = t; await t.go('/q/python/values-loops-functions/longest-losing-streak'); await t.write('while True:\n    pass'); await page.click('[data-run]'); await page.waitForSelector('[data-stop]'); await page.click('[data-stop]'); await page.waitForSelector('.bench:not(.busy) .err'); assert.match(await t.say('.err'), /Stopped/);
     await t.write('print(6 * 7)'); await page.click('[data-run]'); await page.waitForSelector('.out pre.text'); assert.equal(await t.say('.out pre.text'), '42');
@@ -112,7 +123,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
 
   app('takes the engines from the npm registry when the CDNs refuse the big files', { refuse: (url, size) => size > 5e6 && !/pyodide/.test(url) }, async (t) => {
     const asked = []; t.page.on('request', (r) => { if (/npm/.test(r.url())) asked.push(r.url()); });
-    for (const [lang, id] of [['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) { await t.go(`/q/${id}`); await t.write(full(id).code[lang]); assert.match(await t.check(), /pass/, id); }
+    for (const [lang, id] of [['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) { await t.go(`/q/${id}`); await t.write(full(id).code[lang]); assert.match(await t.check(), /pass|is right/, id); }
     for (const name of ['pglite', 'clang']) assert.ok(asked.some((u) => u.includes(`registry.npmjs.org`) && u.includes(name)), `${name} came from the registry`); assert.ok(t.errors.splice(0).every((e) => /403/.test(e)));
   });
 

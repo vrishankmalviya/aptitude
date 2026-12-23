@@ -1,5 +1,6 @@
 /* The practice desk: one set of tables, written out for Postgres and for SQL Server. Every price is made up.
-   Variant 'b' holds different rows of the same shape. Answers are checked against both, so a hard-coded result fails. */
+   Variant 'b' holds different rows of the same shape. Answers are checked against both, so a hard-coded result fails.
+   The rows of 'b' are stored in no particular order, so a query that forgets to sort does not look right by luck. */
 
 const T = (pg, ms = pg) => ({ pg, ms });
 const TEXT = (n) => T(`varchar(${n})`), INT = T('integer', 'INT'), DATE = T('date', 'DATE'), TS = T('timestamp(3)', 'DATETIME2(3)'), PX = T('numeric(10,2)', 'DECIMAL(10,2)');
@@ -31,7 +32,7 @@ const INSTRUMENTS = [
 ];
 const TRADERS = [[1, 'Asha', 'Equities', null, '2015-04-01'], [2, 'Ben', 'Equities', 1, '2018-09-17'], [3, 'Chen', 'Equities', 1, '2020-01-06'], [4, 'Dina', 'Macro', null, '2012-06-11'], [5, 'Eli', 'Macro', 4, '2021-03-01'], [6, 'Farah', 'Equities', 2, '2024-08-05'], [7, 'Gus', 'Macro', 4, '2025-11-03']];
 
-/* order: id, trader, symbol, side, qty, limit, status, day index, seconds after midnight, then fills [qty, price, fee, seconds later] */
+/* order: id, trader, symbol, side, qty, limit, status, day index (or a full time), seconds after midnight, then fills [qty, price, fee, seconds later (or a full time)] */
 const ORDERS = {
   a: [
     [101, 2, 'AAPL', 'BUY', 100, 190.50, 'FILLED', 0, 34215, [[60, 190.40, 0.60, 2], [40, 190.50, 0.40, 9]]], [102, 3, 'MSFT', 'BUY', 50, null, 'FILLED', 0, 34260, [[50, 412.10, 0.50, 1]]],
@@ -50,6 +51,13 @@ const ORDERS = {
     [204, 6, 'SAP', 'BUY', 200, 150.00, 'FILLED', 1, 36000, [[100, 149.90, 1.00, 1], [50, 149.95, 0.50, 2], [50, 150.00, 0.50, 3]]], [205, 6, 'XOM', 'SELL', 90, null, 'FILLED', 1, 36010, [[90, 105.50, 0.90, 1]]], [206, 1, 'GLD', 'BUY', 70, 185.00, 'NEW', 2, 50000, []],
     [207, 2, 'AAPL', 'BUY', 40, null, 'FILLED', 2, 50100, [[40, 188.25, 0.40, 4]]], [208, 5, 'GLD', 'BUY', 70, 186.00, 'PARTIAL', 4, 34200, [[35, 185.90, 0.35, 7]]], [209, 2, 'MSFT', 'SELL', 15, null, 'FILLED', 4, 57599, [[15, 409.90, null, 1]]],
     [210, 2, 'AAPL', 'SELL', 40, 191.00, 'FILLED', 7, 34200, [[40, 191.10, 0.40, 2]]], [211, 3, 'SHEL', 'BUY', 500, 26.50, 'CANCELLED', 7, 40000, []], [212, 6, 'SAP', 'SELL', 80, null, 'FILLED', 22, 36000, [[80, 155.25, 0.80, 2]]], [213, 5, 'GLD', 'SELL', 35, null, 'FILLED', 22, 36100, [[35, 188.00, 0.35, 1]]],
+    // Rows that sit exactly on a limit, tie with another one, or came in late. They tell a right query from a nearly right one.
+    [214, 5, 'AAPL', 'BUY', 5, 100.00, 'NEW', '2026-03-01 00:00:00', 0, []], [215, 2, 'AAPL', 'BUY', 5, 100.50, 'NEW', '2026-03-08 00:00:00', 0, []], [216, 7, 'GLD', 'BUY', 35, 186.00, 'FILLED', 3, 36000, [[35, 185.90, 0.35, 7]]],
+    [217, 7, 'GLD', 'SELL', 35, null, 'FILLED', 21, 36000, [[35, 188.00, 0.35, 1]]], [218, 3, 'AAPL', 'SELL', 10, 178.50, 'CANCELLED', '2026-03-06 00:00:00', 0, []], [219, 3, 'AAPL', 'SELL', 10, 178.00, 'CANCELLED', 4, 50000, []],
+    [220, 3, 'AAPL', 'SELL', 10, 190.00, 'NEW', '2026-03-07 00:00:00', 0, []], [221, 1, 'MSFT', 'BUY', 20, 410.00, 'FILLED', 0, 86398, [[10, 409.80, 0.10, '2026-03-03 00:00:00'], [10, 409.90, 0.10, '2026-03-04 00:00:00']]],
+    [222, 2, 'AAPL', 'SELL', 40, 192.00, 'NEW', 5, 34200, []], [223, 6, 'NVDA', 'BUY', 25, null, 'FILLED', 1, 34200, [[25, 131.60, 0.25, 1]]], [224, 2, 'AAPL', 'SELL', 15, 195.00, 'CANCELLED', '2026-04-01 00:00:00', 0, []],
+    [225, 3, 'NVDA', 'BUY', 11, 131.10, 'FILLED', 0, 34240, [[7, 131.02, 0.07, 1], [4, 131.05, 0.04, 2]]], [226, 4, 'JPM', 'BUY', 10, null, 'FILLED', 3, 40000, [[10, 200.00, null, 1]]], [227, 4, 'JPM', 'SELL', 10, null, 'FILLED', 6, 40000, [[10, 201.00, null, 1]]],
+    [228, 4, 'SHEL', 'BUY', 500, 26.00, 'CANCELLED', 8, 40000, []], [229, 4, 'SHEL', 'BUY', 400, 25.00, 'NEW', 8, 40000, []], [230, 1, 'NVDA', 'BUY', 40, 136.51, 'NEW', 10, 40000, []], [231, 1, 'GLD', 'BUY', 79, null, 'CANCELLED', 11, 40000, []], [232, 4, 'GLD', 'BUY', 135, null, 'PARTIAL', 12, 40000, [[35, 186.20, 0.35, 1]]],
   ],
 };
 
@@ -57,40 +65,49 @@ export function rows(variant = 'a') {
   const b = variant === 'b', next = rng(b ? 77 : 20260105), days = weekdays(b ? '2026-03-02' : '2026-01-05', 24, b ? [] : ['2026-01-19']);
   const out = { instruments: INSTRUMENTS.map((r) => [...r]), traders: TRADERS.map((r) => [...r]) };
   if (b) { out.instruments.find((r) => r[0] === 'JPM')[2] = null; out.traders = [[1, 'Asha', 'Rates', null, '2015-04-01'], [2, 'Ben', 'Equities', 1, '2018-09-17'], [3, 'Chen', 'Equities', 2, '2020-01-06'], [4, 'Dina', 'Macro', 1, '2020-01-06'], [5, 'Eli', 'Macro', 4, '2021-03-01'], [6, 'Farah', 'Equities', 3, '2024-08-05'], [7, 'Gus', 'Rates', null, '2025-11-03'], [8, 'Hana', 'Equities', 6, '2026-02-02']]; }
-  out.orders = []; out.fills = []; let fid = b ? 900 : 500;
-  for (const [id, tr, sym, side, qty, lim, status, d, sec, fills] of ORDERS[variant]) { out.orders.push([id, tr, sym, side, qty, lim, status, at(days[d], sec)]); for (const [q, p, fee, later] of fills) out.fills.push([++fid, id, q, p, fee, at(days[d], sec + later)]); }
+  out.orders = []; out.fills = []; const when = (d, sec) => (typeof d === 'string' ? d : at(days[d], sec));
+  for (const [id, tr, sym, side, qty, lim, status, d, sec, fills] of ORDERS[variant]) { out.orders.push([id, tr, sym, side, qty, lim, status, when(d, sec)]); for (const [q, p, fee, later] of fills) out.fills.push([0, id, q, p, fee, typeof later === 'string' ? later : when(d, sec + later)]); }
+  out.fills.sort((x, y) => (x[5] < y[5] ? -1 : x[5] > y[5] ? 1 : 0)).forEach((f, i) => { f[0] = (b ? 901 : 501) + i; }); // numbered in time order
   // Daily bars: a random walk, with a missing day, a missing volume and a repeated close.
-  const start = b ? { AAPL: [188, 0.1], NVDA: [131, -0.2], GLD: [185.5, 0.1], SAP: [150, 0] } : { AAPL: [190, 0.24], MSFT: [411.5, -0.05], NVDA: [130, 0.35], XOM: [105, 0.09], GLD: [185.2, 0.03] }; const vol = { AAPL: 0.012, MSFT: 0.01, NVDA: 0.022, XOM: 0.011, GLD: 0.006, SAP: 0.014 };
+  const start = b ? { AAPL: [188, 0.1], NVDA: [131, -0.2], GLD: [185.5, 0.1], SAP: [150, 0], XOM: [105, 0.1] } : { AAPL: [190, 0.24], MSFT: [411.5, -0.05], NVDA: [130, 0.35], XOM: [105, 0.09], GLD: [185.2, 0.03] }; const vol = { AAPL: 0.012, MSFT: 0.01, NVDA: 0.022, XOM: 0.011, GLD: 0.006, SAP: 0.014 };
   out.prices = [];
   for (const [sym, [s0, drift]] of Object.entries(start)) {
     let c = s0;
     days.forEach((d, i) => {
-      const v0 = vol[sym], pull = (s0 + drift * i - c) * 0.35, o = r2(c * (1 + (next() - 0.5) * v0 * 0.6)); c = i % 11 === 10 ? c : r2(o + pull + o * (next() - 0.5) * v0 * 2);
+      const v0 = vol[sym], pull = (s0 + drift * i - c) * 0.35, o = r2(c * (1 + (next() - 0.5) * v0 * 0.6)); c = i % 11 === 10 ? c : r2(o + pull + o * (next() - 0.5) * v0 * 2); if (b && sym === 'AAPL' && i === 7) c = o;
       const hi = r2(Math.max(o, c) * (1 + next() * v0 * 0.5)), lo = r2(Math.min(o, c) * (1 - next() * v0 * 0.5)), v = Math.round((sym === 'AAPL' ? 52000 : sym === 'NVDA' ? 91000 : 21000) * (0.7 + next() * 0.7));
-      if ((sym === 'XOM' && i === 6) || (sym === 'GLD' && (i === 3 || i === 12 || i === 13)) || (sym === 'SAP' && i > 0)) return;
+      if ((sym === 'XOM' && i === 6) || (sym === 'GLD' && (i === 3 || i === 12 || i === 13)) || (sym === 'SAP' && i > 0) || (b && sym === 'GLD' && i === 17)) return; if (b && sym === 'XOM' && (i < 1 || i > 20)) return;
       out.prices.push([sym, d, o, hi, lo, c, (sym === 'NVDA' && i === 4) || (sym === 'GLD' && i === 9) ? null : v]);
     });
+  }
+  if (b) { // the two highest closes of NVDA are each reached twice, and it rose on as many days as AAPL
+    const of = (s) => out.prices.filter((r) => r[0] === s), nvda = of('NVDA'), ups = (l) => l.filter((r) => r[5] > r[2]).length, put = (r, c) => { r[5] = c; r[3] = Math.max(r[3], c); r[4] = Math.min(r[4], c); };
+    const [first, second] = [...new Set(nvda.map((r) => r[5]))].sort((x, y) => y - x), free = nvda.filter((r) => r[5] < second); put(free.at(-1), first); put(free.at(-3), second);
+    for (const r of nvda) { const d = ups(of('AAPL')) - ups(nvda); if (d > 0 && r[5] <= r[2]) r[2] = r2(r[5] - 0.1); else if (d < 0 && r[5] > r[2]) r[2] = r2(r[5] + 0.1); r[3] = Math.max(r[3], r[2]); r[4] = Math.min(r[4], r[2]); }
   }
   // Quotes for the first days, uneven in time, with one landing exactly on a fill.
   out.quotes = []; const qs = b ? [['NVDA', 131], ['AAPL', 188.2], ['GLD', 185.8]] : [['AAPL', 190.4], ['MSFT', 412], ['XOM', 105]];
   for (const [sym, p0] of qs) for (const d of [0, 1, 2]) { let p = p0 * (1 + d * 0.004), t = 34200; for (let k = 0; k < 6; k++) { out.quotes.push([sym, at(days[d], t), r2(p - 0.02 - next() * 0.05), r2(p + 0.02 + next() * 0.05)]); t += k === 0 && !b && d === 0 && sym === 'AAPL' ? 17 : 5 + Math.floor(next() * next() * 9000); p *= 1 + (next() - 0.5) * 0.004; } }
+  if (b) out.quotes.push(['SAP', at(days[1], 35701), 149.80, 150.00], ['MSFT', at(days[2], 0), 409.80, 410.00]); // exactly five minutes before a fill, exactly at a fill
   // Exchange prints: a few busy minutes, some empty ones, and two prints in the same millisecond.
   out.ticks = []; let tid = b ? 5000 : 1000;
-  for (const [sym, p0, n] of b ? [['NVDA', 131, 14], ['SAP', 150, 9]] : [['AAPL', 190.4, 22], ['MSFT', 412, 14]]) { let p = p0, t = 34200; for (let k = 0; k < n; k++) { if (k !== 5) t += k === 8 ? 190 : Math.round(next() * 45000) / 1000; p = r2(p * (1 + (next() - 0.5) * 0.0016)); out.ticks.push([++tid, sym, at(days[0], Math.round(t * 1000) / 1000), p, 10 * (1 + Math.floor(next() * 20))]); } }
-  out.fundamentals = b ? [['AAPL', '2025-09-30', '2025-11-01', 1.40], ['AAPL', '2025-12-31', '2026-03-04', 2.10], ['AAPL', '2025-12-31', '2026-03-12', 2.05], ['NVDA', '2025-12-31', '2026-03-02', 0.90], ['GLD', '2025-12-31', '2026-03-31', 0]]
+  for (const [sym, p0, n] of b ? [['NVDA', 131, 14], ['SAP', 150, 9]] : [['AAPL', 190.4, 22], ['MSFT', 412, 14]]) { let p = p0, t = 34200; for (let k = 0; k < n; k++) { const sap = b && sym === 'SAP'; if (k !== 5 && !(sap && (k === 1 || k === n - 1))) t += k === 8 ? 190 : sap && k === 3 ? 60 : Math.round(next() * 45000) / 1000; p = r2(p * (1 + (next() - 0.5) * 0.0016)); out.ticks.push([++tid, sym, at(days[0], Math.round(t * 1000) / 1000), p, b && k === 5 ? 900 : 10 * (1 + Math.floor(next() * 20))]); } }
+  out.fundamentals = b ? [['AAPL', '2025-09-30', '2026-03-03', 1.40], ['AAPL', '2025-12-31', '2026-03-04', 2.10], ['AAPL', '2025-12-31', '2026-03-12', 2.05], ['NVDA', '2025-12-31', '2026-03-02', 0.90], ['GLD', '2025-12-31', '2026-03-31', 0]]
     : [['AAPL', '2025-06-30', '2025-07-31', 1.40], ['AAPL', '2025-09-30', '2025-10-30', 1.46], ['AAPL', '2025-12-31', '2026-01-15', 2.18], ['AAPL', '2025-09-30', '2026-01-28', 1.31], ['MSFT', '2025-09-30', '2025-10-24', 3.30], ['MSFT', '2025-12-31', '2026-01-22', 3.42], ['NVDA', '2025-10-31', '2025-11-20', 0.78], ['XOM', '2025-09-30', '2025-10-31', 1.92], ['XOM', '2025-12-31', '2026-02-02', 1.67], ['XOM', '2025-12-31', '2026-02-05', 1.60]];
-  out.index_members = b ? [['AAPL', '2001-01-02', null], ['SHEL', '2010-01-04', '2026-03-05'], ['NVDA', '2026-03-05', null], ['GLD', '2015-01-05', '2018-01-05'], ['GLD', '2026-03-10', null]] : [['AAPL', '1982-11-30', null], ['MSFT', '1994-06-01', null], ['XOM', '1957-03-04', '2026-01-14'], ['NVDA', '2026-01-14', null], ['JPM', '1975-06-30', null], ['SHEL', '2005-07-20', '2020-08-31'], ['SHEL', '2026-01-20', null]];
+  out.index_members = b ? [['AAPL', '2026-03-03', null], ['MSFT', '2026-03-10', null], ['SHEL', '2010-01-04', '2026-03-05'], ['NVDA', '2026-03-05', null], ['GLD', '2015-01-05', '2018-01-05'], ['GLD', '2026-03-10', null]] : [['AAPL', '1982-11-30', null], ['MSFT', '1994-06-01', null], ['XOM', '1957-03-04', '2026-01-14'], ['NVDA', '2026-01-14', null], ['JPM', '1975-06-30', null], ['SHEL', '2005-07-20', '2020-08-31'], ['SHEL', '2026-01-20', null]];
   out.splits = b ? [['AAPL', '2026-03-10', 2], ['AAPL', '2026-03-24', 5]] : [['NVDA', '2026-01-14', 4], ['AAPL', '2026-01-27', 2]];
   out.fx_rates = weekdays(b ? '2026-03-02' : '2026-01-05', 10).flatMap((d, i) => [['EUR', d, 1.08 + i * 0.0015], ['GBP', d, 1.27 - i * 0.002]].filter(([c]) => !(c === 'GBP' && i % 4 === 2)).map(([c, dd, r]) => [c, dd, Math.round(r * 1e6) / 1e6]));
-  out.accounts = b ? [[1, 'Asha', 40], [2, 'Ben', 0], [3, 'Chen', 900.5]] : [[1, 'Asha', 1000], [2, 'Ben', 250], [3, 'Chen', 75.5]];
+  out.accounts = b ? [[1, 'Asha', 40], [2, 'Ben', 0], [3, 'Chen', 900.5], [4, 'Dina', 200], [5, 'Eli', 200.5], [6, 'Farah', 249.5], [7, 'Gus', 250]] : [[1, 'Asha', 1000], [2, 'Ben', 250], [3, 'Chen', 75.5]];
   return out;
 }
 
 const sqlValue = (v) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replace(/'/g, "''")}'`);
 /* Tables a question needs, parents first. */
 export function closure(names) { const out = []; const add = (n) => { if (!TABLES[n]) throw new Error(`Unknown table ${n}`); Object.values(TABLES[n].fk || {}).forEach(add); if (!out.includes(n)) out.push(n); }; names.forEach(add); return out; }
-export function ddl(dialect, names, variant = 'a') {
-  const data = rows(variant), ms = dialect === 'tsql', key = ms ? 'ms' : 'pg', pre = ms ? 'dbo.' : '';
+const mixed = (list, seed) => { const next = rng(seed), l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* mix 0 stores the rows of 'b' shuffled, mix 1 backwards. */
+export function ddl(dialect, names, variant = 'a', mix = 0) {
+  const data = rows(variant); if (variant === 'b') for (const n of closure(names)) data[n] = mix ? data[n].reverse() : mixed(data[n], 11 + n.length); const ms = dialect === 'tsql', key = ms ? 'ms' : 'pg', pre = ms ? 'dbo.' : '';
   return closure(names).map((n) => {
     const t = TABLES[n]; const cols = Object.entries(t.cols).map(([c, d]) => `  ${c} ${(Array.isArray(d) ? d[0] : d)[key]}${ms || !Array.isArray(d) ? (Array.isArray(d) ? ' NULL' : ' NOT NULL') : ''}`);
     cols.push(`  CONSTRAINT pk_${n} PRIMARY KEY (${t.pk.join(', ')})`); for (const [c, ref] of Object.entries(t.fk || {})) cols.push(`  CONSTRAINT fk_${n}_${c} FOREIGN KEY (${c}) REFERENCES ${pre}${ref} (${TABLES[ref].pk[0]})`); if (t.check) cols.push(`  CONSTRAINT ck_${n} CHECK (${t.check})`);

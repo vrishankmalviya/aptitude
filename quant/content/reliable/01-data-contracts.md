@@ -207,6 +207,9 @@ INSERT INTO price_file VALUES
 ('MSFT', '2026-01-07', 415.00, 409.00, 415.00, 1900), ('XOM', '2026-01-05', 106.00, 104.10, 104.05, 3300),
 ('XOM', '2026-01-06', 107.20, 105.00, 106.10, -10);
 ```
+```sql hidden
+INSERT INTO price_file VALUES ('GLD', '2026-01-06', 185.00, 185.00, 185.00, 1), ('GLD', '2026-01-09', 186.00, 184.00, 185.00, 5), ('GLD', '2026-01-10', 186.00, 184.00, 185.00, 5), ('GLD', '2026-01-11', 186.00, 184.00, 185.00, 5);
+```
 
 ### Question
 AAPL on 8 January has its high at 189 and its low at 194. This breaks two rules, because no close can lie in such a range. MSFT has three rows for 5 January, so two are too many. No day is on a weekend, and the report must say 0.
@@ -277,6 +280,7 @@ BEGIN TRY INSERT INTO clean_quotes (symbol, quoted_at, bid, ask, size) VALUES ('
 BEGIN CATCH SELECT ERROR_NUMBER() AS size_zero; END CATCH;
 BEGIN TRY INSERT INTO clean_quotes (symbol, quoted_at, bid, ask, size) VALUES ('AAPL', '2026-01-05 14:35:00.000', 190.40, 190.50, NULL); SELECT 'accepted' AS size_null; END TRY
 BEGIN CATCH SELECT ERROR_NUMBER() AS size_null; END CATCH;
+INSERT INTO clean_quotes (symbol, quoted_at, bid, ask, size) VALUES ('PNNY', '2026-01-05 14:36:00.000', 0.50, 0.51, 1);
 SELECT symbol, quoted_at, bid, ask, size FROM clean_quotes ORDER BY quoted_at;
 ```
 

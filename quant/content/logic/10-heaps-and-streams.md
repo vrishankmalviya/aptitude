@@ -349,7 +349,7 @@ def day(n):
     for i in range(n):
         x.add((i * 7919) % 10007)
         x.value()
-within(0.6, lambda: day(4000))
+within(0.6, lambda: day(9000))
 ```
 ```cpp starter
 #include <algorithm>

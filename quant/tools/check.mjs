@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TRACKS, LANGS, parseModule } from '../js/parse.js';
+import { TRACKS, LANGS, forEngine, parseModule } from '../js/parse.js';
 import { toText } from '../js/run/text.js';
 import { explore, parseThreads } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
@@ -77,7 +77,7 @@ async function main() {
     for (const q of mod.questions) {
       questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
       need(q.ask.length, 'no question text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"');
-      const slim = (l) => ({ tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: { [l]: q.code[l] }, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output, stops: q.stops });
+      const slim = (l) => ({ ...forEngine(q), code: { [l]: q.code[l] } });
       const passes = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
       const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l];
@@ -107,7 +107,7 @@ async function runAll(tasks, fresh, verbose) {
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [] };
   for (const t of tasks) { const { id, then, answered, from, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
-  const share = { py: 1, sql: 1, cpp: 2 }; if (!todo.cpp.length) { share.py = 2; share.sql = 2; } if (!todo.py.length) share.cpp++; if (!todo.sql.length) share.cpp++;
+  const cost = { py: 0.4, sql: 0.3, cpp: 3 }, active = { py: 0, sql: 0, cpp: 0 }, load = (k) => (todo[k].length * cost[k]) / (active[k] + 1);
   /* One lane works through the list with one process. If that hangs or dies, the task fails and a new process takes the rest. */
   const lane = (list) => new Promise((done) => {
     const w = fork(me, [], { silent: true }); let now = null, timer, noise = '', over = false;
@@ -116,6 +116,8 @@ async function runAll(tasks, fresh, verbose) {
     w.stderr.on('data', (d) => { noise = (noise + d).slice(-1500); }); w.on('exit', () => end(`the engine process ended: ${noise}`));
     w.on('message', (m) => { if (m.ready) return give(); if (verbose) console.log(now.lang, now.do, JSON.stringify(m.r).slice(0, 200)); if (!m.r.fail) next[now.key] = m.r; now.then(m.r); give(); });
   });
-  await Promise.all(Object.entries(todo).flatMap(([k, list]) => Array.from({ length: Math.min(share[k], Math.ceil(list.length / 3)) }, async () => { while (list.length) await lane(list); })));
+  // One process per core. Whoever is free takes the language with the most work left per process.
+  const helper = async () => { for (;;) { const k = Object.keys(todo).sort((a, b) => load(b) - load(a))[0]; if (!todo[k].length) return; active[k]++; await lane(todo[k]); active[k]--; } };
+  await Promise.all(Array.from({ length: Math.max(3, Math.min(6, os.availableParallelism())) }, helper));
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(next));
 }

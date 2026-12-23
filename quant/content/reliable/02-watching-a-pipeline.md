@@ -341,6 +341,9 @@ INSERT INTO job_log VALUES
 ('report', 5, 'start', '2026-01-05 18:45'),
 ('load fx', 6, 'start', '2026-01-04 18:10'), ('load fx', 6, 'error', '2026-01-04 18:12');
 ```
+```tsql hidden
+INSERT INTO job_log VALUES ('margin', 7, 'start', '2026-01-05 18:29'), ('limits', 8, 'start', '2026-01-05 18:28');
+```
 
 ### Question
 Run 2 has been going on for 55 minutes. Run 4 started exactly 30 minutes ago, which is not more than 30. Run 6 wrote an error and never an end. It counts as not ended, and it is the worst case in the list.
@@ -379,6 +382,13 @@ INSERT INTO job_runs VALUES
 ('fills', '2026-01-05', 900), ('fills', '2026-01-06', 100), ('fills', '2026-01-07', 950), ('fills', '2026-01-08', 870), ('fills', '2026-01-09', 910), ('fills', '2026-01-12', 400), ('fills', '2026-01-13', 390),
 ('fx', '2026-01-05', 12), ('fx', '2026-01-06', 12), ('fx', '2026-01-07', 12), ('fx', '2026-01-08', 12),
 ('news', '2026-01-05', 300), ('news', '2026-01-06', 20), ('news', '2026-01-07', 10);
+```
+```sql hidden
+INSERT INTO job_runs
+SELECT job, DATE '2026-01-04' + n::integer, loaded
+FROM (VALUES ('half', ARRAY[100, 100, 100, 50, 49]), ('early', ARRAY[100, 100, 100, 10]), ('longer', ARRAY[10, 10, 10, 100, 100, 100, 40])) AS j (job, l),
+     unnest(l) WITH ORDINALITY AS u (loaded, n)
+ORDER BY n DESC;
 ```
 
 ### Question

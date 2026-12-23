@@ -17,6 +17,8 @@ Eight subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), logic (12),
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 
+SQL and T-SQL queries are only checked, never saved: the page says whether a query is right, and when you reload it the editor is empty again. Python and C++ code is kept.
+
 Your progress stays in this browser. Use **Progress**, **Save a copy** before you clear the browser or change device.
 
 ## How the languages run
@@ -31,6 +33,10 @@ Your progress stays in this browser. Use **Progress**, **Save a copy** before yo
 The page needs a browser from the middle of 2024 or newer: Chrome 123, Firefox 120, Safari 17.5. It was tested in Chromium.
 
 The first run of a language downloads it: Python from jsDelivr, the others from jsDelivr, unpkg or the npm registry, whichever delivers. After that it is kept on the device, and lessons you have opened work without internet.
+
+## How a query is checked
+
+Your query and the model answer run on the same tables, and the results are compared. This happens twice: on the rows you see, and on hidden rows with values that sit exactly on a limit, ties, gaps and missing partners, stored in another order. So a query that is right by luck does not pass. That includes a missing `ORDER BY`, or one that leaves open which of two rows comes first. Names of columns and the way a query is written do not matter.
 
 ## Working on it
 
@@ -49,6 +55,8 @@ The tests need Node 22 or newer:
     npm test                   # content rules, T-SQL against SQL Server, the app in a browser
 
 `npm run check` makes sure that each solution passes its own tests, that each starting code and each planted bug fails them, and that each printed output in a lesson is what the code really prints. It keeps what it has already checked in `node_modules/.cache`. `--fresh` runs everything again, `--write` updates the outputs in the lessons.
+
+`node tools/mutants.mjs` measures how well wrong queries are noticed. It plants typical mistakes in every SQL and T-SQL answer, one at a time, and lists those that still count as right. Of 1,410 it finds 1,242 to be wrong. Most of the others change nothing, for example a `LEFT JOIN` where every row has a partner.
 
 `tests/tsql/sqlserver-2022.json` holds the answers of a real SQL Server 2022 to 364 small scripts. `npm test` compares the T-SQL engine of the page with them.
 
@@ -82,7 +90,7 @@ Lessons are text files in `content/`. After the lesson comes the line `# Practic
         return sum(qty for side, qty in trades if side == "B")
     ```
 
-Below the line with level, minutes and topics there can be more settings, for example `kind: bug`, `kind: trace`, `kind: number`, `kind: order`, `kind: interleave` or `tables: orders, fills`. The existing files show each kind. Afterwards run `npm run check` and `npm run index`, which updates `content/index.json`.
+Below the line with level, minutes and topics there can be more settings, for example `order: qty` (only this column decides the order, so ties may come in any order), `kind: bug`, `kind: trace`, `kind: number`, `kind: order`, `kind: interleave` or `tables: orders, fills`. A block `sql hidden` or `tsql hidden` adds a case to the hidden rows. The existing files show each kind. Afterwards run `npm run check` and `npm run index`, which updates `content/index.json`.
 
 ## Licences
 

@@ -165,6 +165,7 @@ Must declare the scalar variable "@symbol".
 
 ## Top three sells, ties included
 easy | 5 | TOP, ties
+order: qty
 
 Return `order_id`, `symbol` and `qty` of the three largest `SELL` orders. If other orders are as large as the third one, return them as well. Largest first.
 

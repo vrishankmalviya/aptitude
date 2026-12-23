@@ -206,6 +206,9 @@ UPDATE orders SET status = 'NEW' WHERE status IN ('FILLED', 'PARTIAL');
 ```sql verify
 SELECT order_id, status FROM orders ORDER BY order_id;
 ```
+```sql hidden
+INSERT INTO fills VALUES (990, 203, 2, 189.00, 0.02, '2026-03-02 12:00:00');
+```
 
 ### Question
 Somebody reset the statuses, and only the fills know the truth. Order 103 wanted 300 and got 120, so it is `PARTIAL`.
@@ -239,6 +242,9 @@ INSERT INTO raw_ticks VALUES (1, 'AAPL', '2026-01-05 09:30:00', 190.10, 100), (2
 ```
 ```sql verify
 SELECT id, symbol, traded_at, price, qty FROM raw_ticks ORDER BY id;
+```
+```sql hidden
+INSERT INTO raw_ticks VALUES (8, 'XOM', '2026-01-05 09:30:00', 190.10, 100), (9, 'AAPL', '2026-01-05 09:30:00', 190.11, 100), (10, 'AAPL', '2026-01-05 09:30:03', 190.10, 100), (0, 'MSFT', '2026-01-05 09:30:01', 412.00, 10);
 ```
 
 ### Question
@@ -314,6 +320,23 @@ SELECT column_name, is_nullable FROM information_schema.columns WHERE table_name
 ```sql verify
 SELECT constraint_type, COUNT(*) AS n FROM information_schema.table_constraints
 WHERE table_name = 'trades' AND constraint_type IN ('PRIMARY KEY', 'FOREIGN KEY') GROUP BY constraint_type ORDER BY constraint_type;
+CREATE TABLE tries (what text, answer text);
+DO $$
+DECLARE v text;
+BEGIN
+    FOREACH v IN ARRAY ARRAY['0, 190', '-3, 190', '5, 0', '5, -1', '5, 0.5'] LOOP
+        BEGIN
+            EXECUTE 'INSERT INTO trades (trade_id, account_id, symbol, qty, price) VALUES (9, 1, ''XOM'', ' || v || ')';
+            DELETE FROM trades WHERE trade_id = 9;
+            INSERT INTO tries VALUES (v, 'stored');
+        EXCEPTION WHEN check_violation THEN INSERT INTO tries VALUES (v, 'refused');
+        END;
+    END LOOP;
+END $$;
+SELECT what AS qty_and_price, answer FROM tries ORDER BY what;
+```
+```sql hidden
+UPDATE accounts SET cash = 5000 WHERE account_id IN (1, 2);
 ```
 
 ### Question

@@ -189,6 +189,20 @@ Write a script that checks one new order: `@trader` wants to buy `@qty` shares o
 DECLARE @trader INT = 2, @symbol VARCHAR(10) = 'NVDA', @qty INT = 400;
 
 ```
+```tsql hidden
+DELETE FROM dbo.fills WHERE order_id IN (SELECT order_id FROM dbo.orders WHERE trader_id = 2);
+DELETE FROM dbo.orders WHERE trader_id = 2;
+DELETE FROM dbo.traders WHERE trader_id = 2;
+```
+```tsql hidden
+DELETE FROM dbo.prices WHERE symbol = 'NVDA';
+```
+```tsql hidden
+UPDATE dbo.prices SET close_px = CASE WHEN trade_date = (SELECT MAX(trade_date) FROM dbo.prices WHERE symbol = 'NVDA') THEN 125 ELSE 200 END WHERE symbol = 'NVDA';
+```
+```tsql hidden
+UPDATE dbo.prices SET close_px = CASE WHEN trade_date = (SELECT MAX(trade_date) FROM dbo.prices WHERE symbol = 'NVDA') THEN 125.01 ELSE 100 END WHERE symbol = 'NVDA';
+```
 
 ### Question
 The checks have an order, and the first one that fails decides. NVDA costs about 130 on the visible days, so 400 shares are worth more than 50,000.
@@ -232,6 +246,12 @@ IF @cash < 200
 ```tsql verify
 SELECT owner, cash FROM dbo.accounts ORDER BY owner;
 SELECT entry FROM dbo.audit_log ORDER BY entry;
+```
+```tsql hidden
+UPDATE dbo.accounts SET cash = 200 WHERE owner = 'Ben';
+```
+```tsql hidden
+UPDATE dbo.accounts SET cash = 199.99 WHERE owner = 'Ben';
 ```
 
 ### Question

@@ -315,6 +315,9 @@ This is the same bug as a missing `shift(1)` in pandas. The language changes, th
 hard | 18 | equity, drawdown, interview
 
 Start with 100,000 in cash. For every date in `prices`, compute the account value at the close: starting cash, plus all cash flows of fills up to and including that date (sells minus buys minus fees), plus every position valued at the last known close up to that date. Use only symbols that occur in `prices`, and ignore fills in others. Return `trade_date`, `equity` and `drawdown_pct` (percent below the highest equity so far, 2 decimals, zero or negative). Sort by `trade_date`.
+```sql hidden
+INSERT INTO prices VALUES ('AAPL', '2026-02-27', 188, 189, 187, 188.50, 100);
+```
 
 ### Question
 One row per trading date. Before the first trade the account holds 100,000. On a day without a price for a symbol, use its last close.

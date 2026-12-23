@@ -264,6 +264,9 @@ FROM dbo.ticks
 WHERE symbol = 'AAPL'
 ORDER BY traded_at, tick_id;
 ```
+```tsql hidden
+INSERT INTO dbo.ticks VALUES (6003, 'AAPL', '2026-03-02 09:30:05', 190.10, 30), (6001, 'AAPL', '2026-03-02 09:30:05', 190.12, 20), (6002, 'AAPL', '2026-03-02 09:30:01', 190.00, 10), (6004, 'AAPL', '2026-03-02 09:30:05', 190.20, 40), (6005, 'AAPL', '2026-03-02 09:30:09', 190.30, 50);
+```
 
 ### Question
 What does the window contain for a row, if you name only the sort and not the frame?
@@ -312,6 +315,9 @@ You cannot mix `PERCENTILE_CONT` with `GROUP BY` in one level. That surprises ev
 hard | 16 | windows, as-of, interview
 
 For every fill return `fill_id`, `symbol`, `position` (shares of this symbol held after the fill, buys minus sells, ordered by `filled_at`, then `fill_id`), and `max_position`: the largest position this symbol has had so far. A position that was never above zero has a maximum of 0. Sort by `symbol`, `filled_at`, `fill_id`.
+```tsql hidden
+INSERT INTO dbo.fills VALUES (990, 207, 10, 188.30, 0.10, '2026-03-02 10:00:00'), (992, 210, 5, 191.00, 0.05, '2026-03-20 10:00:00'), (991, 207, 5, 191.00, 0.05, '2026-03-20 10:00:00');
+```
 
 ### Question
 Buy 60, buy 40, sell 60 gives positions 60, 100, 40 and maxima 60, 100, 100.

@@ -239,6 +239,9 @@ INSERT INTO dbo.raw_prices VALUES
  (4, 'MSFT', '20260107', '0'), (5, 'XOM', NULL, NULL), (6, 'XOM', '20260108', NULL),
  (7, 'GLD', '2026-01-08', '185.1'), (8, 'GLD', '20260109', '-184.20'), (9, 'NVDA', 'soon', '-');
 ```
+```tsql hidden
+INSERT INTO dbo.raw_prices VALUES (10, 'PNNY', '20260109', '0.35');
+```
 
 ### Question
 Line 3 has a date that does not exist, 31 February. Line 9 has two problems, and only the first counts. Line 7 has another date style, which can still be read.
@@ -300,6 +303,9 @@ A trade settles one business day after the trade date. Weekends and the days in 
 ```tsql setup
 CREATE TABLE dbo.holidays (day_off DATE PRIMARY KEY, name VARCHAR(30));
 INSERT INTO dbo.holidays VALUES ('20260108', 'Test holiday'), ('20260112', 'Another one'), ('20260119', 'Martin Luther King Day'), ('20260304', 'Spring test');
+```
+```tsql hidden
+INSERT INTO dbo.holidays VALUES ('20260309', 'Spring test'), ('20260310', 'Spring test');
 ```
 
 ### Question

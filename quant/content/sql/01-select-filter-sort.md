@@ -222,6 +222,9 @@ ORDER BY order_id;
 medium | 7 | dates, ranges
 
 Return `order_id` and `placed_at` for every order placed from 1 to 7 January 2026 or from 1 to 7 March 2026, oldest first. The whole 7th counts in both months.
+```sql hidden
+INSERT INTO orders VALUES (302, 2, 'AAPL', 'BUY', 10, 180, 'NEW', '2026-01-01 00:00:00'), (301, 2, 'AAPL', 'BUY', 10, 180, 'NEW', '2026-01-01 00:00:00'), (303, 2, 'AAPL', 'BUY', 10, 180, 'NEW', '2026-01-08 00:00:00');
+```
 
 ### Question
 `placed_at` holds a date and a time. An order at 15:00 on the 7th belongs in the answer, and one at 00:00 on the 8th does not.

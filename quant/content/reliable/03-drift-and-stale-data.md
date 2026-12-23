@@ -408,6 +408,9 @@ INSERT INTO signals SELECT 800, symbol, MAX(quoted_at) FROM quotes GROUP BY symb
 INSERT INTO signals SELECT 801, symbol, DATEADD(second, 60, MAX(quoted_at)) FROM quotes GROUP BY symbol HAVING symbol = 'AAPL';
 INSERT INTO signals VALUES (900, 'AAPL', '2020-01-01 10:00:00'), (901, 'NOPE', '2030-01-01 10:00:00');
 ```
+```tsql hidden
+INSERT INTO signals SELECT 802, symbol, DATEADD(second, 61, MAX(quoted_at)) FROM quotes GROUP BY symbol HAVING symbol = 'AAPL';
+```
 
 ### Question
 A signal for a symbol that has no quote at all, or only later ones, must still appear in the result, with the verdict `missing`. A quote that is an hour old is a quote, but you must not trade on it.

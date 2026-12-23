@@ -1,4 +1,6 @@
 /* The page's side of the engines: start on first use, stop what runs too long, start again. */
+import { forEngine } from '../parse.js';
+
 const KIND = { py: 'py', sql: 'sql', tsql: 'sql', cpp: 'cpp' }, LIMIT = { py: 20000, sql: 20000, cpp: 40000 }, engines = {}, watchers = new Set(); let n = 0;
 export const watch = (f) => { watchers.add(f); return () => watchers.delete(f); };
 export const state = (lang) => engines[KIND[lang]]?.state || { name: 'off' };
@@ -20,6 +22,5 @@ export function call(lang, method, args, emit = () => {}) {
 }
 export const stop = (lang) => { const e = engines[KIND[lang]]; if (e) drop(e, 'Stopped.', true); };
 /* Only what the engine needs, so nothing odd is sent to the worker. */
-const slim = (q) => (q ? { tables: q.tables, given: q.given, setup: q.setup, verify: q.verify, tests: q.tests, code: q.code, uses: q.uses, avoid: q.avoid, order: q.order, output: q.output, stops: q.stops } : {});
-export const run = (lang, code, q, emit) => call(lang, 'run', { code, q: slim(q) }, emit);
-export const check = (lang, code, q, emit) => call(lang, 'check', { code, q: slim(q) }, emit);
+export const run = (lang, code, q, emit) => call(lang, 'run', { code, q: forEngine(q) }, emit);
+export const check = (lang, code, q, emit) => call(lang, 'check', { code, q: forEngine(q) }, emit);

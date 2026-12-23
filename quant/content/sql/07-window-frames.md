@@ -308,6 +308,9 @@ SQL Server does not support `RANGE` with an interval. There you join the table t
 hard | 15 | frames, z-score, signals
 
 For every symbol and day return `symbol`, `trade_date` and `z`: the close minus the average of the **five closes before it**, divided by their sample standard deviation (`STDDEV_SAMP`), rounded to 3 decimals. The current close must not be part of the average. Return only rows with five earlier closes. Sort by symbol and date.
+```sql hidden
+INSERT INTO prices SELECT 'JPM', DATE '2026-03-02' + n, 200, 202, 199, 200 + n / 6, 100 FROM generate_series(0, 7) AS n;
+```
 
 ### Question
 A normal moving window contains the current price, which pulls the average towards it and makes every signal look weaker. Here the frame has to end one row earlier.

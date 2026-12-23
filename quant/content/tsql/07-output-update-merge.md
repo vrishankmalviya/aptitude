@@ -255,6 +255,9 @@ SELECT symbol, trade_date, old_px, new_px FROM dbo.px_audit ORDER BY symbol, tra
 SELECT symbol, trade_date, open_px, close_px, volume FROM dbo.prices WHERE trade_date >= '20270101' ORDER BY symbol;
 SELECT SUM(close_px) AS check_sum, COUNT(*) AS rows_ FROM dbo.prices;
 ```
+```tsql hidden
+INSERT INTO dbo.px_new VALUES ('MSFT', '20260303', 410.00);
+```
 
 ### Question
 The file has a changed price, unchanged ones and two new days. The audit must contain three lines, and it must not be possible to change a price without its line.

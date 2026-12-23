@@ -280,6 +280,9 @@ WHERE EXTRACT(DOW FROM trade_date) BETWEEN 2 AND 6  --!bug
 GROUP BY 1
 ORDER BY 1;
 ```
+```sql hidden
+INSERT INTO prices VALUES ('SAP', '2026-03-07', 150, 151, 149, 150, 10), ('SAP', '2026-03-08', 150, 151, 149, 150, 10);
+```
 
 ### Question
 Which number does Postgres give to a Monday when you ask for `DOW`?

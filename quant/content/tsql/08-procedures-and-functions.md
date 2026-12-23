@@ -272,6 +272,7 @@ SET @id = 7; EXEC @rc = dbo.place_order @trader_id = 1, @symbol = 'ZZZZ', @qty =
 SET @id = 7; EXEC @rc = dbo.place_order @trader_id = 2, @symbol = 'NVDA', @qty = 0, @new_id = @id OUTPUT; INSERT INTO @r VALUES (4, @rc, @id);
 SET @id = 7; EXEC @rc = dbo.place_order @trader_id = 2, @symbol = 'NVDA', @qty = NULL, @new_id = @id OUTPUT; INSERT INTO @r VALUES (5, @rc, @id);
 SET @id = 7; EXEC @rc = dbo.place_order @trader_id = 2, @symbol = 'NVDA', @qty = 5, @new_id = @id OUTPUT; INSERT INTO @r VALUES (6, @rc, @id);
+SET @id = 7; EXEC @rc = dbo.place_order @trader_id = 2, @symbol = 'NVDA', @qty = 1, @new_id = @id OUTPUT; INSERT INTO @r VALUES (7, @rc, @id);
 SELECT step, rc, id FROM @r ORDER BY step;
 SELECT order_id, trader_id, symbol, qty FROM dbo.new_orders ORDER BY order_id;
 ```

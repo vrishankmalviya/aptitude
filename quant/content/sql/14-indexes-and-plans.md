@@ -155,6 +155,9 @@ WHERE placed_at::date = '2026-01-07' AND limit_price * 1.01 > 180
    OR placed_at::date = '2026-03-06' AND limit_price * 1.01 > 180
 ORDER BY order_id;
 ```
+```sql hidden
+INSERT INTO orders VALUES (302, 2, 'AAPL', 'BUY', 10, 190, 'NEW', '2026-01-07 00:00:00'), (301, 2, 'AAPL', 'BUY', 10, 190, 'NEW', '2026-01-08 00:00:00');
+```
 
 ### Question
 "The date part equals 7 January" and "between two midnights" describe the same rows. The second form leaves the column untouched. The same goes for moving the factor to the other side.
@@ -204,7 +207,13 @@ CREATE INDEX ticks_by_symbol_time ON ticks (symbol, traded_at DESC);
 medium | 9 | paging, keys
 avoid: offset
 
-A screen shows orders newest first, five per page. The last order on the current page was placed at `2026-01-12 14:30:00` and has the id 114. Return the **next** page: `order_id`, `placed_at`, sorted by `placed_at` descending, then `order_id` descending. Do not use `OFFSET`. In the hidden data everything is newer, so its page is empty.
+A screen shows orders newest first, five per page. The last order on the current page was placed at `2026-01-12 14:30:00` and has the id 114. Return the **next** page: `order_id`, `placed_at`, sorted by `placed_at` descending, then `order_id` descending. Do not use `OFFSET`.
+```sql hidden
+INSERT INTO orders (order_id, trader_id, symbol, side, qty, status, placed_at)
+SELECT id, 2, 'AAPL', 'BUY', 10, 'NEW', t::timestamp
+FROM (VALUES (115, '2026-01-12 14:30:00'), (110, '2026-01-12 14:30:00'), (114, '2026-01-12 14:30:00'), (120, '2026-01-09 10:00:00'), (101, '2026-01-09 11:00:00'),
+             (108, '2026-01-09 10:00:00'), (130, '2026-01-05 09:30:00'), (99, '2026-01-08 10:00:00'), (98, '2026-01-02 10:00:00')) AS v (id, t);
+```
 
 ### Question
 The next page starts right after the row (2026-01-12 14:30:00, 114). An order with the same time and a **lower** id comes after it as well.

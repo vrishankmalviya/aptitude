@@ -346,6 +346,8 @@ BEGIN TRY EXEC dbo.transfer 1, 3, NULL; INSERT INTO @r VALUES (3, 0); END TRY BE
 BEGIN TRY EXEC dbo.transfer 1, 77, 1; INSERT INTO @r VALUES (4, 0); END TRY BEGIN CATCH INSERT INTO @r VALUES (4, ERROR_NUMBER()); END CATCH;
 BEGIN TRY EXEC dbo.transfer 77, 1, 1; INSERT INTO @r VALUES (5, 0); END TRY BEGIN CATCH INSERT INTO @r VALUES (5, ERROR_NUMBER()); END CATCH;
 BEGIN TRY EXEC dbo.transfer 3, 1, 5000; INSERT INTO @r VALUES (6, 0); END TRY BEGIN CATCH INSERT INTO @r VALUES (6, ERROR_NUMBER()); END CATCH;
+DECLARE @all DECIMAL(12,2) = (SELECT cash FROM dbo.accounts WHERE account_id = 3);
+BEGIN TRY EXEC dbo.transfer 3, 1, @all; INSERT INTO @r VALUES (7, 0); END TRY BEGIN CATCH INSERT INTO @r VALUES (7, ERROR_NUMBER()); END CATCH;
 SELECT step, result FROM @r ORDER BY step;
 SELECT @@TRANCOUNT AS open_transactions;
 SELECT account_id, cash FROM dbo.accounts ORDER BY account_id;
@@ -405,6 +407,10 @@ CREATE TABLE dbo.failed_requests (req_id INT PRIMARY KEY, error_number INT NOT N
 SELECT account_id, cash FROM dbo.accounts ORDER BY account_id;
 SELECT req_id, error_number FROM dbo.failed_requests ORDER BY req_id;
 SELECT @@TRANCOUNT AS open_transactions;
+```
+```tsql hidden
+DELETE FROM dbo.requests WHERE req_id = 2;
+INSERT INTO dbo.requests VALUES (2, 3, -100000);
 ```
 
 ### Question

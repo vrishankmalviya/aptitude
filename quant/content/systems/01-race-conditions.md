@@ -424,6 +424,12 @@ INSERT INTO desk_positions VALUES ('AAPL', 100, 7), ('MSFT', 45, 4), ('XOM', 10,
 ```sql verify
 SELECT symbol, qty, version FROM desk_positions ORDER BY symbol;
 ```
+```sql hidden
+UPDATE desk_positions SET version = 3 WHERE symbol = 'MSFT';
+```
+```sql hidden
+UPDATE desk_positions SET version = 8 WHERE symbol = 'AAPL';
+```
 
 ### Question
 MSFT is at version 4 now, so somebody was faster. That row must stay as it is. AAPL is still at version 7, so it becomes 150 with version 8.

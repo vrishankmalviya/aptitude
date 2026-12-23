@@ -1,8 +1,13 @@
 /* Progress. Everything stays in this browser. */
-const KEY = 'quantdesk.v1', empty = () => ({ v: 1, q: {}, lessons: {}, daily: {}, days: {}, mocks: [] });
+const KEY = 'quantdesk.v1', QUERIES = ['sql', 'tsql'], empty = () => ({ v: 1, q: {}, lessons: {}, daily: {}, days: {}, mocks: [] });
 let data = empty(), blocked = false; const listeners = new Set();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1) data = { ...empty(), ...s }; } catch { blocked = true; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); blocked = false; } catch { blocked = true; } listeners.forEach((f) => f()); };
+/* What is written down. SQL and T-SQL queries are only checked, never saved: they last as long as the page is open. */
+export const toText = (x) => JSON.stringify(x, function (key, v) {
+  if (key === 'code' && typeof v === 'string' && QUERIES.includes(this.lang)) return undefined;
+  return (key === 'code' || key === 'codes') && v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([lang]) => !QUERIES.includes(lang))) : v;
+});
+const save = () => { try { localStorage.setItem(KEY, toText(data)); blocked = false; } catch { blocked = true; } listeners.forEach((f) => f()); };
 export const onChange = (f) => { listeners.add(f); return () => listeners.delete(f); };
 export const storageBlocked = () => blocked;
 
@@ -38,7 +43,7 @@ export const days = () => data.days;
 export const mocks = () => data.mocks;
 export function saveMock(m) { const i = data.mocks.findIndex((x) => x.id === m.id); if (i < 0) data.mocks.unshift(m); else data.mocks[i] = m; data.mocks.length = Math.min(data.mocks.length, 60); save(); }
 export const all = () => data.q;
-export const exportText = () => JSON.stringify(data);
+export const exportText = () => toText(data);
 export function importText(t) { const s = JSON.parse(t); if (s?.v !== 1 || typeof s.q !== 'object') throw new Error('This file is not a Quant desk backup.'); data = { ...empty(), ...s }; save(); }
 export function clear() { data = empty(); save(); }
-addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { try { data = { ...empty(), ...JSON.parse(e.newValue) }; listeners.forEach((f) => f()); } catch { /* other tab wrote something odd */ } } });
+addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { try { const before = data.q; data = { ...empty(), ...JSON.parse(e.newValue) }; for (const [id, q] of Object.entries(data.q)) for (const l of QUERIES) if (before[id]?.code?.[l] !== undefined) q.code = { ...q.code, [l]: before[id].code[l] }; listeners.forEach((f) => f()); } catch { /* other tab wrote something odd */ } } });

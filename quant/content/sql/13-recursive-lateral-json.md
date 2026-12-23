@@ -251,6 +251,9 @@ INSERT INTO raw_msgs VALUES
  (5, '{"type":"trade","symbol":"XOM","price":105,"qty":10,"venue":null}'),
  (6, '{"type":"heartbeat"}');
 ```
+```sql hidden
+INSERT INTO raw_msgs VALUES (7, '{"type":"correction","symbol":"AAPL","price":190.3,"qty":5}'), (8, '{"type":"trade","symbol":"GLD","price":185.005,"qty":3}');
+```
 
 ### Question
 Message 3 sends its numbers as text. Message 4 has no price. Message 5 has a venue, but it is `null` inside the JSON.

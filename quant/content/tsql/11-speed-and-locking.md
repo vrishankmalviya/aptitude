@@ -112,6 +112,9 @@ WHERE CONVERT(CHAR(6), placed_at, 112) = @month
   AND ISNULL(limit_price, 0) > 100
 ORDER BY order_id;
 ```
+```tsql hidden
+INSERT INTO dbo.orders VALUES (301, 2, 'AAPL', 'BUY', 1, 150, 'NEW', '2026-03-01 00:00:00');
+```
 
 ### Question
 The three conditions mean: placed in the month of the oldest order, symbol starts with A, and limit price above 100. Orders without a limit price do not count.
@@ -238,6 +241,10 @@ INSERT INTO @got (job_id, payload) EXEC dbo.next_job @worker = 'w1';
 INSERT INTO @got (job_id, payload) EXEC dbo.next_job @worker = 'w3';
 SELECT n, job_id, payload FROM @got ORDER BY n;
 SELECT job_id, status, worker FROM dbo.jobs ORDER BY job_id;
+```
+```tsql hidden
+DELETE FROM dbo.jobs WHERE job_id = 2;
+INSERT INTO dbo.jobs VALUES (2, 5, 'open', NULL, 'price options');
 ```
 
 ### Question

@@ -354,6 +354,9 @@ INSERT INTO runs (run_id, idea, sharpe, years)
 SELECT n, 'moving average', ROUND((0.2 + 0.9 * SIN(n))::numeric, 2), 4 FROM generate_series(1, 60) AS n;
 INSERT INTO runs VALUES (61, 'earnings drift', 0.95, 9), (62, 'earnings drift', 0.70, 9), (63, 'earnings drift', 0.81, 9), (64, 'full moon', 0.40, 4), (65, 'full moon', -0.10, 4), (66, 'full moon', 0.20, 4), (67, 'full moon', 0.35, 4), (68, 'spread trade', 0.30, 4);
 ```
+```sql hidden
+INSERT INTO runs VALUES (80, 'coin flip', 0.00, 4);
+```
 
 ### Question
 The moving average was tested 60 times on 4 years. The best run has 1.10, but the best of 60 useless runs would reach about 1.43. For an idea that was tested only once, `ln(1)` is 0, so the limit is 0.

@@ -14,6 +14,10 @@ export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++' };
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/* The parts of a question that an engine needs to run and judge code. */
+const NEEDED = ['tables', 'given', 'setup', 'hidden', 'verify', 'tests', 'code', 'uses', 'avoid', 'order', 'output', 'stops'];
+export const forEngine = (q) => (q ? Object.fromEntries(NEEDED.map((k) => [k, q[k]])) : {});
+
 /* Splits text into prose and fenced blocks. */
 export function blocks(src) {
   const out = []; let prose = [], fence = null;
@@ -28,7 +32,7 @@ export function blocks(src) {
   return out;
 }
 
-const ROLES = new Set(['starter', 'tests', 'given', 'setup', 'verify', 'alt', 'buggy', 'trace', 'extra', 'threads', 'out']);
+const ROLES = new Set(['starter', 'tests', 'given', 'setup', 'hidden', 'verify', 'alt', 'buggy', 'trace', 'extra', 'threads', 'out']);
 function question(src, mod) {
   const nl = src.indexOf('\n'), title = src.slice(0, nl).trim(); let rest = src.slice(nl + 1);
   const q = { id: `${mod.id}/${slug(title)}`, title, track: mod.track, module: mod.slug, kind: 'code', lang: mod.lang, tables: mod.tables, code: {}, starter: {}, tests: {}, given: {}, alt: {}, notes: [] };
@@ -40,6 +44,7 @@ function question(src, mod) {
     if (role === 'starter' || role === 'tests' || role === 'given' || role === 'alt') { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }
     if (role === 'buggy') { const lines = b.code.split('\n'); q.bugLines = lines.flatMap((x, i) => (/\s*(#|--|\/\/)!bug\s*$/.test(x) ? [i + 1] : [])); q.buggy = lines.map((x) => x.replace(/\s*(#|--|\/\/)!bug\s*$/, '')).join('\n'); q.lang = l; return true; }
     if (role === 'trace') { q.trace = b.code; q.lang = l; return true; }
+    if (role === 'hidden') { (q.hidden ||= []).push(b.code); return true; }
     if (role === 'setup' || role === 'verify' || role === 'extra' || role === 'threads' || role === 'out') { q[role] = role === 'verify' && q.verify ? `${q.verify}\n${b.code}` : b.code; return true; }
     if (where === 'code' && LANGS[b.lang] && !b.role) { q.code[l] = b.code; return true; }
     if (b.role && !ROLES.has(b.role) && b.role !== 'run') throw new Error(`${q.id}: unknown block "${b.lang} ${b.role}"`);
