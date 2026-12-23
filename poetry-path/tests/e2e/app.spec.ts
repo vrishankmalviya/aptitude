@@ -179,6 +179,56 @@ test('AC-20, AC-21: backup, restore in a fresh browser, and the calendar file', 
   await expect(fresh.getByText('1 of 5 said aloud')).toBeVisible();
 });
 
+test('sync: two devices show the same progress and the same poem', async ({ page, browser }) => {
+  test.slow();
+  // A fake GitHub that both devices share.
+  let content = '', rev = 0;
+  const github = async (p: Page) => {
+    await p.route('https://api.github.com/**', async (route) => {
+      const req = route.request(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'etag' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (req.headers().authorization !== 'Bearer ghp_test') return route.fulfill({ status: 401, json: {}, headers });
+      const body = req.postDataJSON();
+      if (body) { content = body.files['poetry-path-sync.json'].content; rev++; }
+      const gist = { id: 'g1', created_at: '2027-01-01T00:00:00Z', files: { 'poetry-path-sync.json': { content } } };
+      if (new URL(req.url()).pathname === '/gists' && req.method() === 'GET') return route.fulfill({ json: content ? [gist] : [], headers });
+      if (req.headers()['if-none-match'] === `"${rev}"`) return route.fulfill({ status: 304, headers });
+      return route.fulfill({ json: gist, headers: { ...headers, etag: `"${rev}"` } });
+    });
+  };
+  await github(page);
+  await setup(page);
+  await page.goto('#/learn');
+  await page.getByRole('button', { name: 'I said it 3 times' }).click();
+  await page.goto('#/settings');
+  await page.getByLabel('Unlock poems now').check();
+  await page.getByLabel('GitHub key').fill('wrong');
+  await page.getByRole('button', { name: 'Connect this device' }).click();
+  await expect(page.getByText('GitHub did not accept this key.')).toBeVisible();
+  await page.getByLabel('GitHub key').fill('ghp_test');
+  await page.getByRole('button', { name: 'Connect this device' }).click();
+  await expect(page.getByText('Sync is on.')).toBeVisible();
+
+  const other = await (await browser.newContext({ baseURL: 'http://localhost:4173/poetry-path/', serviceWorkers: 'block' })).newPage();
+  await other.clock.setFixedTime(new Date(MONDAY));
+  await github(other);
+  await other.goto('#/today');
+  await other.getByText('I already use Poetry Path on another device').click();
+  await other.getByLabel('GitHub key').fill('ghp_test');
+  await other.getByRole('button', { name: 'Connect this device' }).click();
+  await expect(other.getByText('Hello, Asha')).toBeVisible();
+  await expect(other.getByText('1 of 5 said aloud')).toBeVisible();
+
+  // A poem started on one device opens on the other, and new words appear while it is open.
+  await page.goto('#/poems');
+  await page.getByRole('button', { name: 'Empty page' }).click();
+  await page.getByLabel('Your poem').fill('The rain is late');
+  await other.goto('#/poems');
+  await other.getByRole('link', { name: /The rain is late/ }).click({ timeout: 25_000 });
+  await other.getByLabel('Your poem').fill('The rain is late\nand so am I');
+  await expect(page.getByLabel('Your poem')).toHaveValue('The rain is late\nand so am I', { timeout: 25_000 });
+});
+
 test('add a correction with a new rule', async ({ page }) => {
   await setup(page);
   await page.goto('#/mistakes/add');
@@ -207,6 +257,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('#/today');
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     await audit('setup');
+    await page.getByText('I already use Poetry Path').click();
+    await audit('setup with sync');
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(page.getByRole('list', { name: 'Today’s words' })).toBeVisible();
     for (const path of ['today', 'learn', 'write', 'review', 'quiz', 'words', 'words/serene', 'mistakes', 'mistakes/add', 'mistakes/a-an', 'progress', 'settings', 'poems']) {

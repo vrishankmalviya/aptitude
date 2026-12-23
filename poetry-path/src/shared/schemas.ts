@@ -4,6 +4,8 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const stamp = z.iso.datetime();
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const base = { id: z.string().min(1), created_at: stamp };
+/** Set by the database on every change, so sync can tell which copy is newer. */
+const changes = { updated_at: stamp.optional() };
 const isTimezone = (tz: string) => {
   try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; }
 };
@@ -107,6 +109,7 @@ export const QuestionSchema = z.object({
 /* ---------- User data ---------- */
 export const SettingsSchema = z.object({
   ...base,
+  ...changes,
   name: z.string().max(60),
   timezone: z.string().refine(isTimezone, 'unknown time zone'),
   reminder_time: time,
@@ -124,6 +127,7 @@ export const SettingsSchema = z.object({
 
 export const DailySetSchema = z.object({
   ...base,
+  ...changes,
   date: day,
   kind: z.enum(['words', 'quiz']),
   word_ids: z.array(z.string()),
@@ -136,6 +140,7 @@ export const DailySetSchema = z.object({
 
 export const UserWordSchema = z.object({
   ...base,
+  ...changes,
   word_id: z.string(),
   status: z.enum(['learning', 'learned', 'known', 'hard']),
   review_step: z.number().int().min(0).max(5),
@@ -148,6 +153,7 @@ export const UserWordSchema = z.object({
 
 export const SentenceSchema = z.object({
   ...base,
+  ...changes,
   word_id: z.string().optional(),
   source: z.enum(['practice', 'poem']),
   text: z.string(),
@@ -215,11 +221,8 @@ export const StreakSchema = z.object({
   last_active_date: day.or(z.literal('')),
 });
 
-export const BackupSchema = z.object({
-  app: z.literal('poetry-path'),
-  format_version: z.literal(1),
-  exported_at: stamp,
-  data: z.object({
+/** All user data: what a backup file and sync both hold. */
+export const UserDataSchema = z.object({
     settings: z.array(SettingsSchema).max(1),
     daily_sets: z.array(DailySetSchema),
     user_words: z.array(UserWordSchema),
@@ -232,7 +235,33 @@ export const BackupSchema = z.object({
     poems: z.array(PoemSchema),
     poem_versions: z.array(PoemVersionSchema),
     streaks: z.array(StreakSchema).max(1),
-  }),
+});
+
+export const BackupSchema = z.object({
+  app: z.literal('poetry-path'),
+  format_version: z.literal(1),
+  exported_at: stamp,
+  data: UserDataSchema,
+});
+
+/* ---------- Sync ---------- */
+/** Remembers a deleted record, so another device does not bring it back. */
+export const TombstoneSchema = z.object({ id: z.string(), deleted_at: stamp });
+
+export const SnapshotSchema = z.object({
+  /** When a backup last replaced everything. The newer one wins as a whole. */
+  reset_at: z.string(),
+  tombstones: z.array(TombstoneSchema),
+  data: UserDataSchema,
+});
+
+/** This device's link to the learner's Gist. Never exported and never synced. */
+export const SyncStateSchema = z.object({
+  id: z.string(),
+  token: z.string().min(1),
+  gist_id: z.string(),
+  reset_at: z.string(),
+  last_synced_at: stamp.nullable(),
 });
 
 /* ---------- LanguageTool ---------- */
@@ -269,5 +298,9 @@ export type LessonProgress = z.infer<typeof LessonProgressSchema>;
 export type Poem = z.infer<typeof PoemSchema>;
 export type PoemVersion = z.infer<typeof PoemVersionSchema>;
 export type Streak = z.infer<typeof StreakSchema>;
+export type UserData = z.infer<typeof UserDataSchema>;
+export type Tombstone = z.infer<typeof TombstoneSchema>;
+export type Snapshot = z.infer<typeof SnapshotSchema>;
+export type SyncState = z.infer<typeof SyncStateSchema>;
 export type Backup = z.infer<typeof BackupSchema>;
 export type LtMatch = z.infer<typeof LtResponseSchema>['matches'][number];

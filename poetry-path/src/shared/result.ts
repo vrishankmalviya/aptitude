@@ -1,6 +1,6 @@
 export type ErrorCode =
   | 'checker_unavailable' | 'offline' | 'invalid_backup' | 'storage_full' | 'storage_error'
-  | 'not_found' | 'not_supported' | 'not_allowed' | 'nothing_heard' | 'too_long' | 'empty';
+  | 'bad_key' | 'busy' | 'app_too_old' | 'not_found' | 'not_supported' | 'not_allowed' | 'nothing_heard' | 'too_long' | 'empty';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: { code: ErrorCode; message: string } };
 

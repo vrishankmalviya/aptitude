@@ -1,3 +1,4 @@
+import { bury } from './merge';
 import { db, fresh } from '../db/db';
 import { dayOf } from '../shared/dates';
 import { attempt, fail, type Result } from '../shared/result';
@@ -52,7 +53,11 @@ export async function ignore(item: MistakeItem): Promise<Result<unknown>> {
   const { ignored_rules } = await settings.get();
   const saved = await settings.update({ ignored_rules: [...new Set([...ignored_rules, code])] });
   if (!saved.ok) return saved;
-  return attempt(() => db.mistakes.where('rule_id').equals(item.rule_id).filter((m) => m.source === 'auto' && m.wrong_text === item.wrong).delete());
+  return attempt(() => db.transaction('rw', [db.mistakes, db.tombstones], async () => {
+    const ids = await db.mistakes.where('rule_id').equals(item.rule_id).filter((m) => m.source === 'auto' && m.wrong_text === item.wrong).primaryKeys();
+    await db.mistakes.bulkDelete(ids);
+    await bury(ids);
+  }));
 }
 
 export interface RuleCount { rule_id: string; count: number; last: Mistake }

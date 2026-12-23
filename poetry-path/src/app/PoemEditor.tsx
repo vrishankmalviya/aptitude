@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -42,13 +43,32 @@ function Editor({ poem, mine, settings }: { poem: Poem; mine: Word[]; settings: 
 
   // Autosave half a second after typing stops, and when leaving.
   const pending = useRef<(() => Promise<void>) | null>(null);
-  const flush = async () => { const run = pending.current; pending.current = null; await run?.(); };
+  // What the database holds. A different draft there comes from another device.
+  const saved = useRef({ draft: poem.draft, title: poem.title });
+  const writing = useRef(0);
+  const flush = async () => {
+    const run = pending.current;
+    pending.current = null;
+    writing.current++;
+    try { await run?.(); } finally { writing.current--; }
+  };
   useEffect(() => {
-    if (text === poem.draft && title === poem.title && !pending.current) return;
-    pending.current = async () => { const r = await poems.save(poem.id, text, title.trim()); if (!r.ok) setError(r.error.message); };
+    if (text === saved.current.draft && title.trim() === saved.current.title) { pending.current = null; return; }
+    pending.current = async () => { saved.current = { draft: text, title: title.trim() }; const r = await poems.save(poem.id, text, title.trim()); if (!r.ok) setError(r.error.message); };
     const timer = setTimeout(() => void flush(), 500);
     return () => clearTimeout(timer);
   }, [text, title, poem]);
+  useEffect(() => {
+    const sub = liveQuery(() => db.poems.get(poem.id)).subscribe((now) => {
+      if (!now) return setError('This poem was deleted on another device.');
+      // Never replace words the learner is typing now.
+      if (pending.current || writing.current || (now.draft === saved.current.draft && now.title === saved.current.title)) return;
+      saved.current = { draft: now.draft, title: now.title };
+      setText(now.draft);
+      setTitle(now.title);
+    });
+    return () => sub.unsubscribe();
+  }, [poem.id]);
   useEffect(() => {
     const hide = () => { if (document.hidden) void flush(); };
     document.addEventListener('visibilitychange', hide);

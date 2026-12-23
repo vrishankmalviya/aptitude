@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ReminderButton, VoicePicker } from '../components/SettingsFields';
 import { useProgress, useSettings } from '../components/hooks';
+import { SyncSettings, useSync } from '../components/SyncPanel';
 import { Loading, Note, Page } from '../components/ui';
 import * as engine from '../engine/settings';
 import { config } from '../shared/config';
@@ -9,6 +10,7 @@ import { dayOf, showDay } from '../shared/dates';
 import type { Settings } from '../shared/schemas';
 import * as backup from '../services/backup';
 import { download } from '../services/files';
+import { syncNow } from '../services/sync';
 import * as installer from '../services/install';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -28,7 +30,7 @@ function Toggle({ label, note, checked, onChange }: { label: ReactNode; note?: s
 }
 
 export function SettingsScreen() {
-  const s = useSettings(), progress = useProgress();
+  const s = useSettings(), progress = useProgress(), synced = useSync();
   const canInstall = useSyncExternalStore(installer.subscribe, installer.canInstall);
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; text: string }>();
   const [url, setUrl] = useState<string>();
@@ -51,8 +53,9 @@ export function SettingsScreen() {
         <ReminderButton time={s.reminder_time} />
         <p className="text-soft">This makes a calendar file. Open it to add a daily event. If you change the time, delete the old event first.</p>
       </Section>
-      <Section title="Backup">
-        <p className="text-soft">Your data is only in this browser. Save a file every week, and keep it somewhere safe. {s.last_export_at ? `Last backup: ${showDay(dayOf(new Date(s.last_export_at), s.timezone))}.` : 'You have not made a backup yet.'}</p>
+      <Section title="Use on all my devices"><SyncSettings /></Section>
+      <Section title="Backup file">
+        <p className="text-soft">{synced ? 'Your progress is also on GitHub. A file is an extra copy. ' : 'Your data is only in this browser. Save a file every week, and keep it somewhere safe. '}{s.last_export_at ? `Last backup: ${showDay(dayOf(new Date(s.last_export_at), s.timezone))}.` : 'You have not made a backup yet.'}</p>
         <button className="btn justify-self-start" onClick={async () => {
           const r = await backup.exportAll();
           if (!r.ok) return setMessage({ tone: 'bad', text: r.error.message });
@@ -62,11 +65,12 @@ export function SettingsScreen() {
         <label className="grid gap-1.5 font-semibold">Restore from a file<input type="file" accept=".json,application/json" className="field font-normal" onChange={(e) => { setFile(e.target.files?.[0]); setMessage(undefined); }} /></label>
         {file && (
           <div className="grid gap-3 rounded-xl bg-penbg px-4 py-3">
-            <p className="text-pen">This replaces everything in this browser with “{file.name}”.</p>
+            <p className="text-pen">This replaces everything {synced ? 'on all your synced devices' : 'in this browser'} with “{file.name}”.</p>
             <div className="flex flex-wrap gap-3">
               <button className="btn" onClick={async () => {
                 const r = await backup.importAll(file);
                 setFile(undefined);
+                if (r.ok) void syncNow();
                 setMessage(r.ok ? { tone: 'good', text: `Restored ${r.value.words} words and ${r.value.poems} poems.` } : { tone: 'bad', text: r.error.message });
               }}>Replace my data</button>
               <button className="btn-line" onClick={() => setFile(undefined)}>Cancel</button>
@@ -79,7 +83,7 @@ export function SettingsScreen() {
         <Section title="Put it on your home screen">
           {canInstall
             ? <button className="btn-line justify-self-start" onClick={() => void installer.install()}>Install the app</button>
-            : <p className="text-soft">In Safari, tap Share, then “Add to Home Screen”. iPhone keeps the Home Screen app and Safari apart, so choose one, or move your data with a backup file.</p>}
+            : <p className="text-soft">In Safari, tap Share, then “Add to Home Screen”. iPhone keeps the Home Screen app and Safari apart. Turn on sync in both to see the same progress.</p>}
         </Section>
       )}
       <Section title="Poems">

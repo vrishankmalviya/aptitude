@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom';
 import { useOnline, useSettings } from '../components/hooks';
 import { Loading, MistakesIcon, PoemsIcon, ProgressIcon, TodayIcon, WordsIcon } from '../components/ui';
 import { loadSeed } from '../db/seed';
+import { startSync } from '../services/sync';
 import { setVoice } from '../services/speech';
 import { LessonScreen, LessonsScreen } from './Lessons';
 import { AddCorrectionScreen, MistakesScreen, RuleScreen } from './MistakesScreens';
@@ -103,6 +104,7 @@ export function App() {
     }, (e) => { console.error(e); setState('failed'); });
   }, []);
   useEffect(load, [load]);
+  useEffect(() => (state === 'ready' ? startSync() : undefined), [state]);
   if (state === 'loading') return <Loading />;
   if (state === 'failed') {
     return (

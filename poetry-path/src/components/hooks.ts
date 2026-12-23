@@ -4,6 +4,7 @@ import { dictionary, type Dictionary } from '../engine/dictionary';
 import * as progress from '../engine/progress';
 import * as settings from '../engine/settings';
 import { getToday, readToday } from '../engine/today';
+import * as sync from '../services/sync';
 
 export const useSettings = () => useLiveQuery(() => settings.get(), []);
 export const useProgress = () => useLiveQuery(() => progress.get(), []);
@@ -12,11 +13,20 @@ export const useProgress = () => useLiveQuery(() => progress.get(), []);
 export function useToday() {
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    const refresh = () => { if (!document.hidden) void getToday().then(() => setTick((n) => n + 1)); };
-    refresh();
-    const timer = setInterval(refresh, 60_000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+    let live = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      // Another device may have started this day already.
+      if (!(await readToday()).set) await sync.ready();
+      if (!live) return;
+      await getToday();
+      setTick((n) => n + 1);
+    };
+    const run = () => void refresh();
+    run();
+    const timer = setInterval(run, 60_000);
+    document.addEventListener('visibilitychange', run);
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', run); };
   }, []);
   const today = useLiveQuery(() => readToday(), [tick]);
   return tick ? today : undefined;

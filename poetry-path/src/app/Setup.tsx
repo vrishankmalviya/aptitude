@@ -3,6 +3,7 @@ import { ReminderButton, VoicePicker } from '../components/SettingsFields';
 import * as settings from '../engine/settings';
 import { config } from '../shared/config';
 import { Note } from '../components/ui';
+import { SyncConnect, useSync } from '../components/SyncPanel';
 
 export function SetupScreen() {
   const [name, setName] = useState('');
@@ -10,9 +11,10 @@ export function SetupScreen() {
   const [voice, setVoice] = useState('');
   const [hindi, setHindi] = useState(true);
   const [error, setError] = useState('');
+  const synced = useSync();
   return (
     <main className="min-h-dvh bg-deep text-white">
-      <form className="mx-auto max-w-md px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-12" onSubmit={async (e) => {
+      <form className="mx-auto max-w-md px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-6" onSubmit={async (e) => {
         e.preventDefault();
         const r = await settings.update({ name: name.trim(), reminder_time: time || config.reminderTime, voice, hindi_support: hindi, setup_done: true });
         if (!r.ok) setError(r.error.message);
@@ -37,6 +39,15 @@ export function SetupScreen() {
           <p className="text-sm text-deepsoft">No account needed. Your words and poems stay in this browser.</p>
         </div>
       </form>
+      <section className="mx-auto max-w-md px-6 pb-12">
+        {synced ? <p role="status">Sync is on. No earlier progress was found, so you can start here.</p> : (
+          <details className="border-t border-deepsoft/40 pt-4">
+            <summary className="min-h-11 py-2 font-semibold underline underline-offset-4">I already use Poetry Path on another device</summary>
+            <p className="mt-2 mb-4 text-deepsoft">First turn on sync in Settings on that device. Then connect this one, and your progress will come here.</p>
+            <SyncConnect />
+          </details>
+        )}
+      </section>
     </main>
   );
 }

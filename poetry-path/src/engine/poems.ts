@@ -4,6 +4,7 @@ import { MAX_POEM } from '../shared/constants';
 import { attempt, fail, type Result } from '../shared/result';
 import type { Poem, PoemVersion, Word } from '../shared/schemas';
 import { dictionary } from './dictionary';
+import { bury } from './merge';
 import { addAuto } from './mistakes';
 import { checkPoemText, POEM_DISABLED_RULES } from './poemCheck';
 import { ruleData } from './practice';
@@ -47,7 +48,7 @@ export async function check(id: string, checklist: Record<string, boolean>, now 
         ...fresh(now), poem_id: id, version_no: last + 1, text, checks_json, checklist_json: checklist, words_used: checks_json.learned_words_used,
       };
       await db.poem_versions.add(v);
-      await db.poems.update(id, { current_version_id: v.id, updated_at: now.toISOString() });
+      await db.poems.update(id, { current_version_id: v.id });
       return v;
     });
     await addAuto(checks_json.grammar, text, undefined, now);
@@ -69,8 +70,9 @@ export async function list(): Promise<{ poem: Poem; versions: number; words: str
 }
 
 export function remove(id: string): Promise<Result<void>> {
-  return attempt(() => db.transaction('rw', [db.poems, db.poem_versions], async () => {
+  return attempt(() => db.transaction('rw', [db.poems, db.poem_versions, db.tombstones], async () => {
     await db.poem_versions.where('poem_id').equals(id).delete();
     await db.poems.delete(id);
+    await bury([id]);
   }));
 }

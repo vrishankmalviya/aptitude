@@ -60,7 +60,11 @@ export function getWeekly(start: string, { canListen = false, now = new Date() }
 /** Saves the score. Missed words are due the next day, at the front of the queue. */
 export async function submit(quizId: string, answers: Record<string, string>, now = new Date()): Promise<Result<Quiz>> {
   const quiz = await db.quizzes.get(quizId);
-  if (!quiz) return fail('not_found', 'This quiz was not found.');
+  if (!quiz) {
+    // Sync replaced it: the same quiz was finished on another device first.
+    const other = await db.quizzes.orderBy('week_start').last();
+    return other?.completed_at ? { ok: true, value: other } : fail('not_found', 'This quiz was not found.');
+  }
   if (quiz.completed_at) return { ok: true, value: quiz };
   return attempt(() =>
     db.transaction('rw', [db.quizzes, db.user_words, db.daily_sets, db.streaks, db.settings], async () => {

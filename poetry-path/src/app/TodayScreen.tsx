@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CheckIcon, GearIcon, Loading } from '../components/ui';
 import { useProgress, useSettings, useToday } from '../components/hooks';
+import { useSync, useSyncStatus } from '../components/SyncPanel';
 import { EXPORT_REMINDER_DAYS } from '../shared/constants';
 import { addDays, dayOf, showDay, showTime } from '../shared/dates';
 import { useEffect } from 'react';
@@ -20,7 +21,7 @@ function Row({ to, done, next, title, note }: { to?: string; done?: boolean; nex
 }
 
 export function TodayScreen() {
-  const today = useToday(), settings = useSettings(), progress = useProgress();
+  const today = useToday(), settings = useSettings(), progress = useProgress(), synced = useSync(), syncStatus = useSyncStatus();
   useEffect(() => { document.title = 'Today · Poetry Path'; }, []);
   if (!today || !settings || !progress) return <Loading />;
   const { set, words } = today;
@@ -29,7 +30,7 @@ export function TodayScreen() {
   const quizDone = !!today.quiz?.completed_at;
   // The first unfinished step gets the button.
   const next = today.reviewsLeft.length ? 'review' : set?.kind === 'quiz' ? (quizDone ? '' : 'quiz') : said < n ? 'learn' : written < n ? 'write' : '';
-  const oldBackup = progress.completed.length > 0 &&
+  const oldBackup = synced === null && progress.completed.length > 0 &&
     dayOf(new Date(settings.last_export_at ?? settings.created_at), settings.timezone) < addDays(today.day, -EXPORT_REMINDER_DAYS);
 
   return (
@@ -85,8 +86,12 @@ export function TodayScreen() {
         {oldBackup && (
           <p className="card mt-4 px-4 py-3">
             {settings.last_export_at ? 'Your last backup is more than a week old.' : `You have ${plural(progress.completed.length, 'day')} of work here and no backup.`} A browser can clear its data.{' '}
-            <Link to="/settings" className="font-semibold underline underline-offset-4">Save a backup file</Link>
+            <Link to="/settings" className="font-semibold underline underline-offset-4">Turn on sync or save a file</Link>
           </p>
+        )}
+        {synced && syncStatus.error && !['offline', 'busy'].includes(syncStatus.error.code) && (
+          <p className="card mt-4 px-4 py-3"><span className="text-pen">Sync has stopped. {syncStatus.error.message}</span>{' '}
+            <Link to="/settings" className="font-semibold underline underline-offset-4">Open Settings</Link></p>
         )}
       </div>
     </main>

@@ -5,7 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : '100%',
   forbidOnly: !!process.env.CI,
-  use: { baseURL: 'http://localhost:4173/poetry-path/', timezoneId: 'Asia/Kolkata', actionTimeout: 8000 },
+  use: { serviceWorkers: 'allow', baseURL: 'http://localhost:4173/poetry-path/', timezoneId: 'Asia/Kolkata', actionTimeout: 8000 },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
