@@ -35,6 +35,7 @@ button, input, select, textarea { font: inherit; color: inherit; } button { curs
 
 /* ---- frame ---- */
 .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: clamp(12px, 3vw, 34px); padding: 0 max(var(--gap), env(safe-area-inset-right)) 0 max(var(--gap), env(safe-area-inset-left)); height: 58px; background: var(--sheet); border-bottom: 1px solid var(--line); }
+.home { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -14px 0 -10px; color: var(--soft); } .home:hover { color: var(--ink); }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 850; font-size: 1.15rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .tabs { display: flex; gap: 4px; height: 100%; } .tabs a, .bar .end { display: grid; place-items: center; padding: 0 12px; height: 100%; color: var(--soft); font-weight: 650; text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent; } .tabs a:hover, .bar .end:hover { color: var(--ink); } .bar [aria-current] { color: var(--ink); border-bottom-color: var(--pen); } .bar .end { margin-left: auto; padding-right: 0; }
 .page, .crumb.wide { max-width: 1120px; margin: 0 auto; padding-inline: max(var(--gap), env(safe-area-inset-left)); } .page { padding-block: clamp(22px, 4vw, 44px) 80px; display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr); }

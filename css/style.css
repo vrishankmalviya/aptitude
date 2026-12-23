@@ -95,7 +95,7 @@ footer{padding-block:28px 48px}
 .door:focus-visible{outline-color:currentColor;outline-offset:-8px}
 .math{background:#ffc629;color:#2b150c}
 .english{background:#0b4a50;color:#fff}
-.quant{background:var(--well);color:var(--soft);padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.quant{background:#2733c4;color:#fff;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 
 /* Learn */
 .topics small{display:block;font-weight:500;font-size:15px;color:var(--soft)}

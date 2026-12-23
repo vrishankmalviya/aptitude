@@ -37,7 +37,7 @@
   const stop = () => { clearInterval(ticker); clearTimeout(jump); game = null; redraw = showSync = null; closeTrick(); };
 
   /* ---------- Pages ---------- */
-  const tabs = [['calc', 'Calculate', '#/calc'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance'], ['code', 'Code', 'quant/']];
+  const tabs = [['calc', 'Calculate', '#/calc'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance']];
   // Where the current round goes when you leave it.
   let from = '#/calc';
   function page(tab, html) {
@@ -50,14 +50,14 @@
     finance: ['Read a company in numbers', 'Margins, EBITDA, ROE and valuation, worked out in your head.'],
   };
 
-  /* The first screen: one door for each subject. Quant opens here when it is ready. */
+  /* The first screen: one door for each subject. */
   function homePage() {
     const own = topics.filter((t) => tracks.some((x) => inTrack(x.id).includes(t))), done = own.filter(passed).length;
     app.innerHTML = `<div class="doors"><header class="band"><div class="wrap"><h1>What do you want to learn?</h1></div></header>
       <nav aria-label="Subjects">
         <a class="door band math" href="#/calc"><span class="wrap"><b>Math</b><span>${done ? `${done} of ${own.length} topics passed` : 'Mental maths, aptitude and finance'}</span></span></a>
         <a class="door band english" href="english/"><span class="wrap"><b>English</b><span>5 new words a day, sentences and poems</span></span></a>
-        <div class="door band quant"><span class="wrap"><b>Quant</b><span>Coming soon</span></span></div>
+        <a class="door band quant" href="quant/"><span class="wrap"><b>Quant</b><span>Python, SQL, C++ and backend</span></span></a>
       </nav></div>`;
     redraw = homePage;
   }
