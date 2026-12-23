@@ -167,3 +167,41 @@ git diff --quiet
 git diff nothing
 git diff -U0 HEAD~2 fees.py
 git diff HEAD~2 HEAD fees.py src/run.py
+=== by date
+at 2026-02-02 09:00
+git init -q desk
+cd desk
+git commit -q --allow-empty -m "A"
+at 2026-02-16 09:00
+git commit -q --allow-empty -m "B"
+at 2026-02-23 09:00
+git commit -q --allow-empty -m "C"
+at 2026-03-05 09:00
+git commit -q --allow-empty -m "D"
+git log --oneline --since=2026-02-10 --until=2026-02-20
+git log --oneline --until=2026-02-20
+git log --oneline --before=2026-02-20
+git log --oneline --after=2026-02-20
+git log --oneline --until="2026-02-23 09:01"
+git log --oneline --until="2 weeks ago"
+git shortlog -s --until=2026-02-20 HEAD
+git shortlog -s --since=2026-02-20 HEAD
+=== the marks of a bisect
+git init -q desk
+cd desk
+for i in 1 2 3 4 5 6 7 8; do git commit -q --allow-empty -m "Step $i"; done
+git branch test
+ls .git/refs/heads
+git bisect start HEAD HEAD~7
+git log --oneline --all
+git for-each-ref
+git bisect skip
+git for-each-ref --format="%(refname:short)"
+git bisect good
+git bisect bad
+git log --oneline --all --decorate
+git show --no-patch --format=%s refs/bisect/bad
+git tag guilty refs/bisect/bad
+git bisect reset
+git log --oneline --all
+git for-each-ref

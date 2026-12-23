@@ -23,7 +23,7 @@ export class Files {
   mkdir(p) { for (let d = p; !this.dirs.has(d); d = parent(d)) this.dirs.add(d); }
   list(p) {
     const at = p === '/' ? '/' : `${p}/`, names = new Set(), add = (x) => { if (x.startsWith(at) && x !== p && x.length > at.length) names.add(x.slice(at.length).split('/')[0]); }; for (const f of this.files.keys()) add(f); for (const d of this.dirs) add(d); for (const d of this.repos.keys()) add(d); if (this.links.has(p)) names.add('.git');
-    const r = this.repoAt(p); if (r) for (const n of r[0].insideNames()) if (!r[1] || n.startsWith(`${r[1]}/`)) names.add((r[1] ? n.slice(r[1].length + 1) : n).split('/')[0]); return [...names].sort();
+    const r = this.repoAt(p); if (r) for (const n of r[0].insideNames()) if (!r[1] || n.startsWith(`${r[1]}/`)) names.add((r[1] ? n.slice(r[1].length + 1) : n).split('/')[0]); names.delete(''); return [...names].sort();
   }
   remove(p) {
     this.files.delete(p); this.dirs.delete(p); const at = `${p}/`; for (const f of [...this.files.keys()]) if (f.startsWith(at)) this.files.delete(f); for (const d of [...this.dirs]) if (d.startsWith(at)) this.dirs.delete(d);
@@ -133,7 +133,7 @@ export class Repo {
   insideWrite(p, text) {
     const far = this.linked(p); if (far) { if (far[1] === 'COMMIT_EDITMSG') far[0].lastMessage = text; else if (far[1] === 'MERGE_MSG') far[0].message = text; return true; }
     if (p === 'config') { this.config.parse(text); return true; } if (p === 'HEAD') { const m = /^ref: (\S+)/.exec(text), h = m ? { ref: m[1] } : { sha: text.trim() }; if (this.main) this.main.head = h; else this.head = h; return true; }
-    if (/^refs\//.test(p) && /^[0-9a-f]{40}$/.test(text.trim())) { this.refs.set(p, text.trim()); return true; } if (p === 'MERGE_MSG' && this.main) { this.main.message = text; return true; } if (p === 'COMMIT_EDITMSG' && this.main) { this.main.lastMessage = text; return true; } this.files.set(p, { text }); return false;
+    if (/^refs\//.test(p)) { const s = text.trim(); if (/^[0-9a-f]{40}$/.test(s)) this.refs.set(p, s); if (!s || this.refs.get(p) === s) return true; } if (p === 'MERGE_MSG' && this.main) { this.main.message = text; return true; } if (p === 'COMMIT_EDITMSG' && this.main) { this.main.lastMessage = text; return true; } this.files.set(p, { text }); return false;
   }
   insideRemove(p) { this.files.delete(p); this.refs.delete(p); if (this.main) this.main.marks.delete(p); }
   hook(name) { const p = `${this.dir}/hooks/${name}`, f = this.fs.files.get(p); return f && { path: p, x: f.x, text: f.text }; }

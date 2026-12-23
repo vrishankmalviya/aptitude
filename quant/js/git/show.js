@@ -100,7 +100,7 @@ export const bodyOf = (msg) => { const l = msg.replace(/^\n+/, '').split('\n'), 
 /* The names that point at each commit, in the order git prints them. */
 export function labels(ctx) {
   const { repo, tree } = ctx, m = new Map(), add = (s, l) => { if (!m.has(s)) m.set(s, []); m.get(s).push(l); }; for (const x of repo.shallow || []) add(x, { name: 'grafted' }); const head = tree ? tree.head : repo.head, tip = tree ? tree.tip : repo.ref(repo.head.ref); if (tip) add(tip, head.ref ? { head: true, name: head.ref.replace(/^refs\/heads\//, '') } : { head: true });
-  for (const n of repo.names().reverse()) { if (n === head.ref) continue; const s = repo.ref(n); if (!s || !repo.has(s)) continue; const tag = n.startsWith('refs/tags/'); add(repo.peel(s), { tag, name: n.replace(/^refs\/(heads|tags|remotes)\//, '') }); } return m;
+  for (const n of repo.names().reverse()) { if (n === head.ref || n.startsWith('refs/bisect/')) continue; const s = repo.ref(n); if (!s || !repo.has(s)) continue; const tag = n.startsWith('refs/tags/'); add(repo.peel(s), { tag, name: n.replace(/^refs\/(heads|tags|remotes)\//, '') }); } return m;
 }
 export const decoration = (l) => (l?.length ? l.map((x) => (x.head ? (x.name ? `HEAD -> ${x.name}` : 'HEAD') : x.tag ? `tag: ${x.name}` : x.name)).join(', ') : '');
 /* Fills in a --format string. */
