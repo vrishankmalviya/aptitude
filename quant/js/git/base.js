@@ -57,7 +57,7 @@ export class Call {
 
   /* ---- people and programs ---- */
   /* Opens the editor on a file. Returns the text it leaves behind. */
-  async edit(name, text) { const t = await this.sh.host.edit?.(name, text); return typeof t === 'string' ? t : text; }
+  async edit(name, text) { const { env } = this.sh, by = (name.endsWith('git-rebase-todo') && env.get('GIT_SEQUENCE_EDITOR')) || env.get('GIT_EDITOR'); if (by === 'true' || by === ':') return text; const t = await this.sh.host.edit?.(name, text); return typeof t === 'string' ? t : text; }
   /* Runs a hook when there is one. False when it said no. */
   async hook(name, args = [], input = null) {
     const h = this.repo.hook(name); if (!h) return true; if (!h.x) { if (this.flag('advice.ignoredHook', true)) this.hint(`The '${this.rel_(h.path)}' hook was ignored because it's not set as executable.`, 'You can disable this warning with `git config advice.ignoredHook false`.'); return true; }
