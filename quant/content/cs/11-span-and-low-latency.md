@@ -273,6 +273,7 @@ Find(m, "5=").ToString() == ""  // the end of 35= and of 55=
 Find(m, "4=").ToString() == ""
 Find(m, "11=").ToString() == "A17"  // field 58 has a text with 11= in it
 Find("8=X", "8=").ToString() == "X"
+Find("8=X|9=Y", "7=").ToString() == ""  // the last field has no separator
 Find("", "8=").ToString() == ""
 AllocatedBy(() => Find(m, "11=")) == 0
 ```

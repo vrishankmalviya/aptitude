@@ -101,6 +101,32 @@ True
 - `NaN` is not equal to anything, not even to itself, and every comparison with it is false. A limit check such as `if (risk > limit) Stop();` lets a NaN through. Write the check so that it asks for the good case: `if (!(risk <= limit)) Stop();`.
 - A very fast system stores prices as a `long` with the number of ticks. That is exact and fast.
 
+## Numbers as text
+
+The same text can be two different numbers. In Germany the point separates thousands and the comma starts the cents:
+
+```cs run
+using System.Globalization;
+
+var german = new NumberFormatInfo { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+Console.WriteLine(decimal.Parse("190.50", CultureInfo.InvariantCulture));
+Console.WriteLine(decimal.Parse("190.50", german));
+Console.WriteLine(1234.5m.ToString("N2", german));
+Console.WriteLine(1234.5m.ToString("N2", CultureInfo.InvariantCulture));
+```
+```out
+190.50
+19050
+1.234,50
+1,234.50
+```
+
+If you say nothing, .NET takes the settings of the computer it runs on. `decimal.Parse(text)` works on your computer and reads a price a hundred times too high on a server with other settings, without an error.
+
+- For everything that another program reads or writes, pass `CultureInfo.InvariantCulture`. It never changes: point for cents, comma for thousands.
+- Settings of a user are only for the screen of this user.
+- For a service, switch the settings off for the whole program with `<InvariantGlobalization>true</InvariantGlobalization>` in the project file.
+
 ## Moments in time
 
 A date and a clock time are not enough to name a moment. "9:30" happens in New York and in London, five hours apart, and four in some weeks of March.
@@ -383,7 +409,7 @@ medium | 6 | nan, risk
 kind: bug
 part: Decimal or double
 
-`Allowed` should refuse every order whose risk is above the limit. When a price was missing, the risk was `NaN`, and the order was sent. The method must refuse whenever the risk is not a normal number. Click the wrong line, then fix it.
+`Allowed` should refuse every order whose risk is above the limit. When a price was missing, the risk was `NaN`, and the order was sent. The method must refuse whenever the risk is not a normal number, and everything when the limit is negative. Click the wrong line, then fix it.
 
 ```cs buggy
 bool Allowed(double risk, double limit)
@@ -396,6 +422,8 @@ bool Allowed(double risk, double limit)
 ```cs tests
 Allowed(5, 10) == true
 Allowed(10, 10) == true
+Allowed(0, 0) == true
+Allowed(-5, -1) == false
 Allowed(10.5, 10) == false
 Allowed(double.NaN, 10) == false
 Allowed(double.PositiveInfinity, 10) == false
@@ -420,6 +448,79 @@ bool Allowed(double risk, double limit)
 }
 ```
 `if (!(risk <= limit))` alone would catch the NaN, but not minus infinity. In a risk check, ask for what is good and refuse the rest.
+
+## A price a hundred times too high
+easy | 3 | culture, parsing
+kind: choice
+part: Numbers as text
+
+A service reads `190.50` from a file with `decimal.Parse(text)`. On the laptop of the developer all is well. On a server in Frankfurt the price is 19050. What is the right fix?
+
+```choices
+- Replace the point by a comma before parsing | Then it works in Frankfurt and breaks everywhere else.
+- Divide by 100 when the price looks too high | You cannot know what looks too high for a symbol you do not know.
++ Parse with `CultureInfo.InvariantCulture` | The file has one fixed format, so the code should name it.
+- Set the server to English | It helps until somebody installs the next server.
+```
+
+### Question
+Who decides how the number in the file is written: the file, or the computer that reads it?
+
+### Logic
+1. The format belongs to the file. It is the same on every computer.
+2. Without a culture, `Parse` uses the settings of the computer.
+3. So name the format in the code.
+
+### Code
+The other direction has the same bug: `$"{price}"` in a file or in SQL text writes `190,50` in Frankfurt. Use `price.ToString(CultureInfo.InvariantCulture)`, or `string.Create(CultureInfo.InvariantCulture, $"...")`.
+
+## Only what the format allows
+medium | 7 | culture, parsing
+part: Numbers as text
+
+A price in a file has digits and at most one point, nothing else. Write `ReadPrice(text)`, which returns the price or `null`. By default, `decimal.TryParse` also accepts spaces, signs and commas between thousands. Here they mean that something is wrong with the file. A price of 0 is `null` as well.
+
+```cs starter
+using System.Globalization;
+
+decimal? ReadPrice(string? text)
+{
+    return decimal.TryParse(text, out decimal price) ? price : null;
+}
+```
+```cs tests
+ReadPrice("190.50") == 190.50m
+ReadPrice("7") == 7m
+ReadPrice("0.01") == 0.01m
+ReadPrice("190,50") == null  // read as 19050 by the default
+ReadPrice("1,190.50") == null
+ReadPrice(" 190.50") == null
+ReadPrice("-190.50") == null
+ReadPrice("1.2.3") == null
+ReadPrice("0.00") == null
+ReadPrice("") == null
+ReadPrice(null) == null
+```
+
+### Question
+What does the starter make of `190,50`? How can you tell `TryParse` what is allowed?
+
+### Logic
+1. `TryParse` has a second form with `NumberStyles` and a culture.
+2. `NumberStyles.AllowDecimalPoint` allows digits and one point, and nothing else.
+3. Then check that the price is above 0.
+
+### Code
+```cs
+using System.Globalization;
+
+decimal? ReadPrice(string? text)
+{
+    bool ok = decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal price);
+    return ok && price > 0 ? price : null;
+}
+```
+The comma is the dangerous case. With the default, `190,50` is a valid number, 19050, because .NET does not check that a comma is followed by three digits.
 
 ## Is New York open
 medium | 9 | time zones

@@ -258,6 +258,8 @@ ReadOrder("""{"symbol":null,"quantity":5,"price":190.5,"side":"Buy"}""") == null
 ReadOrder("""{"symbol":" ","quantity":5,"price":190.5,"side":"Buy"}""") == null
 ReadOrder("""{"symbol":"AAPL","quantity":0,"price":190.5,"side":"Buy"}""") == null
 ReadOrder("""{"symbol":"AAPL","quantity":5,"price":-1,"side":"Buy"}""") == null
+ReadOrder("""{"symbol":"AAPL","quantity":5,"price":0,"side":"Buy"}""") == null
+ReadOrder("""{"symbol":"F","quantity":1,"price":0.5,"side":"Buy"}""") == new Order("F", 1, 0.5m, Side.Buy)
 ReadOrder("""{"symbol":"AAPL","quan""") == null
 ReadOrder("null") == null
 ReadOrder("") == null

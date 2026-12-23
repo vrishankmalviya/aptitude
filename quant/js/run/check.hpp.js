@@ -59,21 +59,34 @@ using desk::throws; using desk::near; using desk::within; using desk::allocs_in;
 `;
 export const STD = `#pragma once\n${HEADERS.map((h) => `#include <${h}>`).join('\n')}\n${CHECK}`;
 
-/* Splits the checks of a question into C++ statements and "call == value" lines. */
-export function cppTests(src) {
-  const parts = []; let cur = '', depth = 0;
-  for (const line of src.split('\n')) {
-    if (!cur && !line.trim()) continue; cur += (cur ? '\n' : '') + line; let q = null; const code = line.replace(/\/\/.*$/, (m, i) => ((line.slice(0, i).match(/"/g) || []).length % 2 ? m : ''));
-    for (let i = 0; i < code.length; i++) { const c = code[i]; if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; } if (c === '"' || (c === "'" && !/\d/.test(code[i - 1] || ''))) q = c; else if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--; }
-    if (depth > 0) continue;
-    const body = cur.replace(/[ \t]*\/\/(?!.*").*$/gm, '').trim(), note = /\/\/\s*(.*)$/.exec(line)?.[1] || '';
-    if (!body) { cur = ''; continue; }
-    const c = split(body); parts.push(/;$|^#/.test(body) || (/}$/.test(body) && c.right === undefined) ? { stmt: body } : { ...c, note }); cur = '';
+/* The same text with every character inside a string turned into _ and every comment into ~, so that brackets, == and // in there do not count. */
+export function mask(src) {
+  let out = '', i = 0; const cover = (end, c) => { out += src.slice(i, end).replace(/[^\n]/g, c); i = end; }, after = (s, from) => { const n = src.indexOf(s, from); return n < 0 ? src.length : n + s.length; };
+  while (i < src.length) {
+    const c = src[i], raw = c === '"' && /^"{3,}/.exec(src.slice(i, i + 9))?.[0], cpp = c === 'R' && /^R"([^\s()\\]{0,16})\(/.exec(src.slice(i, i + 20));
+    if (c === '/' && src[i + 1] === '/') { const n = src.indexOf('\n', i); cover(n < 0 ? src.length : n, '~'); }
+    else if (raw) cover(after(raw, i + raw.length), '_'); else if (cpp) cover(after(`)${cpp[1]}"`, i), '_');
+    else if (c === '"' || (c === "'" && !/\d/.test(src[i - 1] || ''))) { let j = i + 1; while (j < src.length && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1; cover(Math.min(j + 1, src.length), '_'); }
+    else { out += c; i++; }
   }
+  return out;
+}
+/* Splits the checks of a question into statements and "call == value" lines, for C++ and C#. */
+export function cppTests(src) {
+  const parts = [], lines = src.split('\n'), masked = mask(src).split('\n'); let cur = '', seen = '', depth = 0;
+  masked.forEach((m, n) => {
+    const code = m.replace(/[ \t]*~+$/, ''); if (!cur && !code.trim()) return;
+    if (code.trim() || cur) { cur += (cur ? '\n' : '') + lines[n].slice(0, code.length); seen += (seen ? '\n' : '') + code; }
+    for (const c of code) if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--;
+    if (depth > 0) return;
+    const from = seen.length - seen.trimStart().length, body = cur.trim(), shape = seen.slice(from, from + body.length), note = lines[n].slice(code.length).replace(/^\s*\/\/\s*/, ''); cur = ''; seen = '';
+    const c = split(body, shape); parts.push(/;$|^#/.test(shape) || (/}$/.test(shape) && c.right === undefined) ? { stmt: body } : { ...c, note });
+  });
+  if (cur.trim()) parts.push({ left: cur.trim(), note: '' }); // a bracket that never closes must be an error, not a check that is missing
   return parts;
 }
-function split(e) { // finds the top-level ==
-  let d = 0, q = null; for (let i = e.length - 1; i > 0; i--) { const c = e[i]; if (q) { if (c === q && e[i - 1] !== '\\') q = null; continue; } if (c === '"' || (c === "'" && !/\d/.test(e[i - 1] || ''))) q = c; else if (')]}'.includes(c)) d++; else if ('([{'.includes(c)) d--; else if (!d && c === '=' && e[i - 1] === '=' && !'<>!='.includes(e[i - 2])) return { left: e.slice(0, i - 1).trim(), right: e.slice(i + 1).trim() }; }
+function split(e, shape) { // finds the top-level ==
+  let d = 0; for (let i = shape.length - 1; i > 0; i--) { const c = shape[i]; if (')]}'.includes(c)) d++; else if ('([{'.includes(c)) d--; else if (!d && c === '=' && shape[i - 1] === '=' && !'<>!='.includes(shape[i - 2])) return { left: e.slice(0, i - 1).trim(), right: e.slice(i + 1).trim() }; }
   return { left: e };
 }
 export function mainFor(parts) {

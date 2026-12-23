@@ -471,6 +471,7 @@ Summary(File(5, -1, 20, 0, 7)) == (3, 32, 20)
 reads == 1  // the file was read once
 Summary(File()) == (0, 0, 0)
 Summary(File(-5)) == (0, 0, 0)
+Summary(File(1)) == (1, 1, 1)
 Summary([2_000_000_000, 2_000_000_000]) == (2, 4_000_000_000L, 2_000_000_000)
 ```
 

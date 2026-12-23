@@ -280,6 +280,7 @@ public class Hedger
 var broker = new Recorder();
 var hedger = new Hedger(new FixedPrice(100m), broker);
 hedger.Check("AAPL", 100) == false  // exactly 10,000
+hedger.Check("AAPL", -100) == false
 hedger.Check("AAPL", 101) == true
 hedger.Check("MSFT", -101) == true
 hedger.Check("MSFT", 0) == false
@@ -452,7 +453,8 @@ Message(With("0", "1", "A")).Contains("MaxOrder") == true
 Message(With(null, "1", "A")).Contains("MaxOrder") == true  // the key is missing
 Message(With("5OO", null, " , ")).EndsWith("MaxOrder, MaxLoss, Symbols") == true  // the letter O and not a zero
 Message(With("5", "-1", "A")).EndsWith("MaxLoss") == true
-Message(With("5", "1", "A")) == "fine"
+Message(With("5", "0", "A")).EndsWith("MaxLoss") == true
+Message(With("1", "0.01", "A")) == "fine"
 ```
 
 ### Question

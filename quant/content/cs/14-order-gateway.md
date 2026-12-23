@@ -168,7 +168,7 @@ part: The life of an order
 Write the two methods of `Order`:
 
 - `Accept()`: only from `New` to `Accepted`. From another state throw an `InvalidOperationException`.
-- `Fill(execId, quantity, price)`: returns `false` if this execution id was seen before, and changes nothing. If the order is not `Accepted` or `PartlyFilled`, or if the quantity is more than what is open, throw an `InvalidOperationException` and change nothing. Otherwise update `Filled`, `AveragePrice` and `State`, and return `true`.
+- `Fill(execId, quantity, price)`: returns `false` if this execution id was seen before, and changes nothing. If the order is not `Accepted` or `PartlyFilled`, or if the quantity is not above 0 or more than what is open, throw an `InvalidOperationException` and change nothing. Otherwise update `Filled`, `AveragePrice` and `State`, and return `true`.
 
 ```cs given
 public enum State { New, Accepted, PartlyFilled, Filled, Cancelled, Rejected }
@@ -202,6 +202,7 @@ o.Fill("x1", 60, 10m) == true
 o.Fill("x1", 60, 10m) == false  // the same message again
 o.Filled == 60
 Throws<InvalidOperationException>(() => o.Fill("x2", 41, 10m))
+Throws<InvalidOperationException>(() => o.Fill("x2", 0, 10m))
 o.Filled == 60
 o.Fill("x2", 40, 11m) == true  // the refused message did not use up its number
 (o.State, o.Filled, o.AveragePrice) == (State.Filled, 100, 10.4m)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toText } from '../js/run/text.js';
 import { cs } from '../tools/engines.mjs';
+import { cppTests } from '../js/run/check.hpp.js';
 
 let engine = await cs();
 const run = async (code, given = '') => { const r = await engine.run({ code, q: { given: { cs: given } } }); if (r.broken) engine = await cs(); return toText(r.out, 'cs'); };
@@ -63,4 +64,9 @@ test('nothing that ends early counts as solved', async () => {
   const early = await check('int F(int n) => 3;\nthrow new Exception("early");', 'F(1) == 3'); assert.match(early.error.text, /early\n   at line 2/); assert.equal(early.error.line, 2);
   const open = await check('int F(int n)\n{\n    return 3;\n', 'F(1) == 3'); assert.equal(open.error.text, 'line 3: } expected. (CS1513)'); const name = await check('int G(int n) => 3;', 'F(1) == 3'); assert.match(name.error.text, /^The checks could not call your code/);
   const rule = await check('int F(int n) { foreach (var x in new[] { 1 }) return 3; return 0; } // while', 'F(1) == 3', '', { uses: 'while' }); assert.ok(!passed(rule)); assert.equal(rule.checks.at(-1).label, 'How it is written');
+});
+test('reads every check, whatever its texts contain', () => {
+  const read = (s) => cppTests(s).map((p) => (p.stmt ? `do ${p.stmt}` : `${p.left} | ${p.right} | ${p.note}`));
+  assert.deepEqual(read('F("""{"a":"b"}""") == 1\nF("""{"a":"b""") == 2  // cut "off" == here\nvar u = "https://x"; // why\nF(\'"\') == "}"\n\nF(1,\n  "// no") != 3\nG(1\'000, "\\"(") == (1, 2)\nR"x(")")x" == 4'), ['F("""{"a":"b"}""") | 1 | ', 'F("""{"a":"b""") | 2 | cut "off" == here', 'do var u = "https://x";', 'F(\'"\') | "}" | ', 'F(1,\n  "// no") != 3 | undefined | ', 'G(1\'000, "\\"(") | (1, 2) | ', 'R"x(")")x" | 4 | ']);
+  assert.equal(cppTests('F(1) == 1\nF((2) == 2\nF(3) == 3').length, 2); // the broken rest stays visible
 });

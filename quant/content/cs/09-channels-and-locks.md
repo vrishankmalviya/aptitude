@@ -572,11 +572,12 @@ async Task<long> Merge(IAsyncEnumerable<int>[] feeds)
 ```
 ```cs tests
 int open = 0, most = 0;
-async IAsyncEnumerable<int> Feed(int n, bool fails = false) { open++; most = Math.Max(most, open); for (int i = 1; i <= n; i++) { await Task.Delay(1); yield return i; } open--; if (fails) throw new InvalidOperationException("feed lost"); }
+async IAsyncEnumerable<int> Feed(int n, bool fails = false) { open++; most = Math.Max(most, open); for (int i = 1; i <= n; i++) { if (n < 30) await Task.Delay(1); yield return i; } open--; if (fails) throw new InvalidOperationException("feed lost"); }
 var limit = TimeSpan.FromMilliseconds(1500);
 await Merge([Feed(3), Feed(20), Feed(1)]).WaitAsync(limit) == 217L
 most == 3  // all feeds are read at the same time
 await Merge([]).WaitAsync(limit) == 0L
+await Merge([Feed(50)]).WaitAsync(limit) == 1275L  // faster than the channel can take it
 await ThrowsAsync<InvalidOperationException>(() => Merge([Feed(2), Feed(2, true)]).WaitAsync(limit))
 ```
 
