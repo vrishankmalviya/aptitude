@@ -41,7 +41,7 @@ export function verdict(r, lang, out, { jump, brief = false } = {}) {
     if (!bad.length) r.out.filter((x) => x.type !== 'count').slice(-3).forEach((x) => out.append(item(x, lang, jump))); return ok;
   }
   const list = el('<ul class="checks"></ul>'); for (const c of r.checks) {
-    const li = el(`<li class="${c.ok ? 'yes' : 'no'}"><code>${esc(c.label)}</code>${c.note ? `<span class="small">${esc(c.note)}</span>` : ''}</li>`);
+    const li = el(`<li class="${c.ok ? 'yes' : 'no'}">${lang === 'git' ? `<span>${esc(c.label)}</span>` : `<code>${esc(c.label)}</code>`}${c.note ? `<span class="small">${esc(c.note)}</span>` : ''}</li>`);
     if (!c.ok) { const d = el('<div class="more"></div>'); if (c.why) d.append(el(`<p>${esc(c.why)}</p>`)); else if (c.error) { d.append(Object.assign(document.createElement('pre'), { className: 'errtext', textContent: c.trace || c.error })); if (c.line && jump) { const b = el(`<button class="link">Go to line ${c.line}</button>`); b.onclick = () => jump(c.line); d.append(b); } } else d.append(el(`<dl><dt>Expected</dt><dd>${esc(c.want)}</dd><dt>Yours</dt><dd>${esc(c.got)}</dd></dl>`)); if (c.printed) d.append(el(`<details><summary>What it printed</summary><pre class="text">${esc(c.printed)}</pre></details>`)); li.append(d); } list.append(li);
   }
   out.append(list); if (bad.length) $('li.no', list)?.scrollIntoView({ block: 'nearest' }); return ok;

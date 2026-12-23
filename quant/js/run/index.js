@@ -1,6 +1,8 @@
-/* The page's side of the engines: start on first use, stop what runs too long, start again. */
+/* The page's side of the engines: start on first use, stop what runs too long, start again.
+   git is no engine of this kind. It runs in the page itself and is ready at once. */
 import { forEngine } from '../parse.js';
 
+const inPage = { git: () => import('./git.js') };
 const KIND = { py: 'py', sql: 'sql', tsql: 'sql', cpp: 'cpp' }, LIMIT = { py: 20000, sql: 20000, cpp: 40000 }, engines = {}, watchers = new Set(); let n = 0;
 export const watch = (f) => { watchers.add(f); return () => watchers.delete(f); };
 export const state = (lang) => engines[KIND[lang]]?.state || { name: 'off' };
@@ -16,11 +18,11 @@ function start(kind) {
   e.worker.onerror = (x) => drop(e, `It could not start. ${x.message || ''}`); return e;
 }
 function drop(e, text, slow) { e.worker.terminate(); if (engines[e.kind] === e) delete engines[e.kind]; set(e, { name: slow ? 'off' : 'failed', text }); for (const j of e.jobs.values()) { clearTimeout(j.timer); const error = { type: 'error', text, message: text }; j.done({ out: [...j.seen, error], checks: [], error, stopped: true }); } e.jobs.clear(); }
-export const warm = (lang) => { const k = KIND[lang]; if (!engines[k]) start(k); };
+export const warm = (lang) => { if (inPage[lang]) { inPage[lang](); return; } const k = KIND[lang]; if (!engines[k]) start(k); };
 export function call(lang, method, args, emit = () => {}) {
   const k = KIND[lang], e = engines[k] || start(k), id = ++n; return new Promise((done) => { const job = { done, seen: [], emit: (x) => { job.seen.push(x); emit(x); } }; e.jobs.set(id, job); e.worker.postMessage({ id, method, args: { lang, ...args } }); });
 }
 export const stop = (lang) => { const e = engines[KIND[lang]]; if (e) drop(e, 'Stopped.', true); };
 /* Only what the engine needs, so nothing odd is sent to the worker. */
-export const run = (lang, code, q, emit) => call(lang, 'run', { code, q: forEngine(q) }, emit);
-export const check = (lang, code, q, emit) => call(lang, 'check', { code, q: forEngine(q) }, emit);
+const ask = (what) => async (lang, code, q, emit) => (inPage[lang] ? (await inPage[lang]())[what](code, forEngine(q)) : call(lang, what, { code, q: forEngine(q) }, emit));
+export const run = ask('run'), check = ask('check');

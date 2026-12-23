@@ -12,8 +12,10 @@ export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 /* Writes HTML into a place, but only when it is different from last time. */
 const last = new WeakMap(); export const fill = (node, html) => { if (last.get(node) !== html) { last.set(node, html); node.innerHTML = html; } };
 let ed; export const editor = () => (ed ||= import('../vendor/editor.js'));
+/* HTML with colours for code in one of the languages */
+export const colours = (src, lang) => (lang === 'git' ? import('./git/paint.js').then((m) => m.script(src)) : editor().then((m) => m.highlight(src, lang)));
 /* Code with colours. It appears plain at once and is coloured when the highlighter has loaded. */
-export function code(src, lang) { const pre = document.createElement('pre'); pre.className = 'code'; pre.tabIndex = 0; const c = document.createElement('code'); c.textContent = src; pre.append(c); if (LANGS[lang]) editor().then((m) => { c.innerHTML = m.highlight(src, lang); }); return pre; }
+export function code(src, lang) { const pre = document.createElement('pre'); pre.className = `code${lang === 'git' ? ' shell' : ''}`; pre.tabIndex = 0; const c = document.createElement('code'); c.textContent = src; pre.append(c); if (LANGS[lang]) colours(src, lang).then((html) => { c.innerHTML = html; }); return pre; }
 
 const numeric = (v) => typeof v === 'number' || (typeof v === 'string' && /^-?[\d,]*\.?\d+$/.test(v));
 export function table({ columns, rows }, { bad = -1, limit = 60 } = {}) {
@@ -33,6 +35,7 @@ export function outlet(box, lang, onLine) {
 }
 /* The recorded output of a lesson example. Lines starting with | are tables, lines of JSON are charts. */
 export function recorded(text, lang) {
+  if (lang === 'git') { const p = Object.assign(document.createElement('pre'), { textContent: text }), b = el('<div class="out"></div>'); import('./git/paint.js').then((m) => { p.innerHTML = m.paint(text); }); b.append(p); return b; }
   const box = el('<div class="out"></div>'), L = text.split('\n'); let i = 0;
   while (i < L.length) {
     if (L[i].startsWith('| ')) { const rows = []; while (i < L.length && L[i].startsWith('| ')) rows.push(L[i++].slice(2, -2).split(' | ')); if (L[i] === '(no rows)') i++; box.append(table({ columns: rows[0], rows: rows.slice(1).map((r) => r.map((c) => (c === 'NULL' ? null : c))) })); continue; }

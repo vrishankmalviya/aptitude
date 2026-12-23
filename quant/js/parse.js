@@ -5,12 +5,17 @@ export const TRACKS = [
   { id: 'sql', name: 'SQL', lang: 'sql', about: 'Postgres on trades, quotes and prices' },
   { id: 'tsql', name: 'T-SQL', lang: 'tsql', about: 'SQL Server the way trading firms use it' },
   { id: 'cpp', name: 'C++', lang: 'cpp', about: 'Modern C++ up to an order book' },
+  { id: 'git', name: 'Git', lang: 'git', about: 'From the first commit to rescuing a broken branch' },
   { id: 'logic', name: 'Logic gym', lang: 'py', about: 'Turn a problem into steps, then into code' },
   { id: 'systems', name: 'Systems', lang: 'py', about: 'Concurrency, memory, profiling, recovery' },
   { id: 'verify', name: 'Backtest checks', lang: 'py', about: 'Find the look-ahead, the missing cost, the leak' },
   { id: 'reliable', name: 'Reliable AI', lang: 'py', about: 'Checks, monitoring and safe fallbacks around models' },
 ];
-export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++' };
+export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', git: 'Git' };
+/* What gets a question of the day and a filter: every language, and every course marked with "alone", whatever language its questions are in. */
+export const SUBJECTS = [
+  { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'git', name: 'Git', home: 'git' },
+];
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -38,7 +43,7 @@ function question(src, mod) {
   const q = { id: `${mod.id}/${slug(title)}`, title, track: mod.track, module: mod.slug, kind: 'code', lang: mod.lang, tables: mod.tables, code: {}, starter: {}, tests: {}, given: {}, alt: {}, notes: [] };
   const head = /^\s*(easy|medium|hard)\s*\|\s*(\d+)\s*(?:\|\s*(.*))?\n/.exec(rest); if (!head) throw new Error(`${q.id}: the first line must be "level | minutes | tags"`);
   Object.assign(q, { level: head[1], minutes: Number(head[2]), tags: (head[3] || '').split(',').map((t) => t.trim()).filter(Boolean) }); rest = rest.slice(head[0].length);
-  for (let m; (m = /^(kind|lang|tables|uses|avoid|answer|tolerance|unit|order|output|stops): *(.*)\n/.exec(rest));) { q[m[1]] = m[1] === 'tables' ? m[2].split(',').map((t) => t.trim()).filter(Boolean) : m[2].trim(); rest = rest.slice(m[0].length); }
+  for (let m; (m = /^(kind|lang|part|tables|uses|avoid|answer|tolerance|unit|order|output|stops): *(.*)\n/.exec(rest));) { q[m[1]] = m[1] === 'tables' ? m[2].split(',').map((t) => t.trim()).filter(Boolean) : m[2].trim(); rest = rest.slice(m[0].length); }
   const parts = rest.split(/^### /m); const take = (b, where) => {
     const l = LANGS[b.lang] ? b.lang : q.lang, role = LANGS[b.lang] ? b.role : b.role || b.lang;
     if (role === 'starter' || role === 'tests' || role === 'given' || role === 'alt') { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }

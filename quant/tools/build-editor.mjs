@@ -1,5 +1,5 @@
 /* Builds vendor/editor.js, the code editor. Run it only to update the editor:
-   npm i --no-save esbuild codemirror @codemirror/lang-python @codemirror/lang-sql @codemirror/lang-cpp && node tools/build-editor.mjs */
+   npm i --no-save esbuild codemirror @codemirror/lang-python @codemirror/lang-sql @codemirror/lang-cpp @replit/codemirror-lang-csharp && node tools/build-editor.mjs */
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -13,9 +13,10 @@ import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } 
 import { python } from '@codemirror/lang-python';
 import { sql, PostgreSQL, MSSQL } from '@codemirror/lang-sql';
 import { cpp } from '@codemirror/lang-cpp';
+import { csharp } from '@replit/codemirror-lang-csharp';
 import { highlightCode, tagHighlighter, tags as t } from '@lezer/highlight';
 
-const langs = { py: () => python(), sql: (schema) => sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }), tsql: (schema) => sql({ dialect: MSSQL, schema, upperCaseKeywords: true, defaultSchema: 'dbo' }), cpp: () => cpp() };
+const langs = { py: () => python(), sql: (schema) => sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }), tsql: (schema) => sql({ dialect: MSSQL, schema, upperCaseKeywords: true, defaultSchema: 'dbo' }), cpp: () => cpp(), cs: () => csharp() }; // anything else is plain text
 const map = [
   { tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.self], class: 'k' }, { tag: [t.string, t.special(t.string), t.character], class: 's' },
   { tag: [t.number, t.bool, t.null, t.atom], class: 'n' }, { tag: [t.comment, t.lineComment, t.blockComment, t.docString], class: 'c' }, { tag: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)), t.standard(t.name)], class: 'f' },
@@ -29,10 +30,10 @@ export function highlight(code, lang) {
 }
 const mark = StateEffect.define(), marked = StateField.define({ create: () => Decoration.none, update(v, tr) { v = tr.docChanged ? Decoration.none : v.map(tr.changes); for (const e of tr.effects) if (e.is(mark)) { const b = new RangeSetBuilder(); if (e.value && e.value <= tr.state.doc.lines) { const l = tr.state.doc.line(e.value); b.add(l.from, l.from, Decoration.line({ class: 'cm-bad-line' })); } v = b.finish(); } return v; }, provide: (f) => EditorView.decorations.from(f) });
 export function createEditor({ parent, doc = '', lang, schema, label, readOnly = false, onChange = () => {}, onRun = () => {}, onCheck = () => {}, hint = '' }) {
-  const language = new Compartment(), locked = new Compartment(), unit = lang === 'cpp' || lang === 'py' ? '    ' : '  ';
+  const language = new Compartment(), locked = new Compartment(), unit = lang === 'cpp' || lang === 'cs' || lang === 'py' ? '    ' : '  ', known = langs[lang];
   const view = new EditorView({ parent, state: EditorState.create({ doc, extensions: [
-    lineNumbers(), highlightActiveLineGutter(), history(), drawSelection(), indentOnInput(), bracketMatching(), closeBrackets(), autocompletion({ activateOnTyping: lang === 'sql' || lang === 'tsql', icons: false }), highlightActiveLine(), marked, indentUnit.of(unit), EditorState.tabSize.of(4),
-    syntaxHighlighting(HighlightStyle.define(map.map((m) => ({ ...m, class: 'tok-' + m.class })))), language.of(langs[lang](schema)), locked.of(EditorState.readOnly.of(readOnly)), placeholder(hint),
+    lineNumbers(), highlightActiveLineGutter(), history(), drawSelection(), ...(known ? [indentOnInput(), bracketMatching(), closeBrackets()] : [EditorView.lineWrapping]), autocompletion({ activateOnTyping: lang === 'sql' || lang === 'tsql', icons: false }), highlightActiveLine(), marked, indentUnit.of(unit), EditorState.tabSize.of(4),
+    syntaxHighlighting(HighlightStyle.define(map.map((m) => ({ ...m, class: 'tok-' + m.class })))), language.of(known ? known(schema) : []), locked.of(EditorState.readOnly.of(readOnly)), placeholder(hint),
     keymap.of([{ key: 'Mod-Enter', run: () => (onRun(), true) }, { key: 'Mod-Shift-Enter', run: () => (onCheck(), true) }, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
     EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); }), EditorView.contentAttributes.of({ 'aria-label': label || 'Code', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
   ] }) });

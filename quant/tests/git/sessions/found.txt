@@ -2809,3 +2809,354 @@ as mia
 git branch -d c
 as you
 git push origin --delete main
+=== git log --format= --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= --name-only
+=== git log --format= --stat
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= --stat
+=== git log --format= -p
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format= -p
+=== git log --pretty=format: --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format: --name-only
+=== git log --format=format: --name-only -2
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format: --name-only -2
+=== git log --format=%d --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d --name-only
+=== git log --format=%d --stat
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d --stat
+=== git log --format=format:%d --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format:%d --name-only
+=== git log --format=%d
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%d
+=== git log --format=format:%d
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=format:%d
+=== git log --format=%N --name-only -2
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --format=%N --name-only -2
+=== git log --pretty=format:%h --name-only
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format:%h --name-only
+=== git log --pretty=format: --name-only | sort | uniq -c | sort -rn
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git log --pretty=format: --name-only | sort | uniq -c | sort -rn
+=== git show --format= v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= v1
+=== git show --format= --name-only v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= --name-only v1
+=== git show --format=short v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=short v1
+=== git show --format=full v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=full v1
+=== git show --format=fuller v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=fuller v1
+=== git show --format=oneline v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=oneline v1
+=== git show --oneline v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --oneline v1
+=== git show --oneline --stat v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --oneline --stat v1
+=== git show --format=%h v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=%h v1
+=== git show --format=raw v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format=raw v1
+=== git show -s v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show -s v1
+=== git show v1 HEAD
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show v1 HEAD
+=== git show --format= HEAD v1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --format= HEAD v1
+=== git show --pretty=format: --name-only HEAD HEAD~1
+git init -q desk
+cd desk
+echo a > a.txt
+echo b > b.txt
+git add .
+git commit -qm "One"
+echo c >> a.txt
+git commit -qam "Two"
+echo d >> b.txt
+git commit -qam "Three"
+git tag -a v1 -m "Release one"
+git show --pretty=format: --name-only HEAD HEAD~1
