@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACKS, LANGS, parseModule } from '../js/parse.js';
 import { toText } from '../js/run/text.js';
-import { explore } from '../js/run/threads.js';
+import { explore, parseThreads } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60, SLOW = { py: 6000, sql: 6000, tsql: 6000, cpp: 12000 }; // ms. The page stops a run after 20 s, C++ after 40 s, and a phone is a few times slower than this machine
@@ -82,7 +82,9 @@ async function main() {
       const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l];
       if (q.kind === 'trace') { const fence = outs[n++]; need(q.trace && fence?.role === 'trace', 'no "trace" block'); if (fence) add({ from: q.id, do: 'run', lang: q.lang, code: q.trace, bare: true, q: { tables: q.tables, given: q.given, setup: q.setup }, then: compare(fence, q.id) }); continue; }
-      if (q.kind === 'interleave') { const r = explore(q.threads || ''); need(r.bad > 0, 'no order of steps breaks it'); need(r.bad < r.total, 'every order breaks it'); continue; }
+      if (q.kind === 'interleave') { const r = explore(q.threads || ''); need(r.bad > 0, 'no order of steps breaks it'); need(r.bad < r.total, 'every order breaks it');
+        const t = parseThreads(q.threads || ''), known = new Set([...t.shared.map(([k]) => k), 'true', 'false', 'null', 'if', 'else', 'Math', 'deadlock']), names = (s) => [...s.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/(?<![.\w])[a-z_]\w*/gi)].map((x) => x[0]); need(t.goal, 'no goal'); need(t.threads.length === 2, 'needs two threads');
+        for (const x of [t.broken, ...t.threads.flatMap((y) => y.steps.flatMap((z) => [z.guard, z.code]))]) for (const n of names(x)) need(known.has(n), `"${n}" is not declared as shared`); for (const y of t.threads) for (const z of y.steps) need(!/\[[^\]]*[=<>][^\]]*\]\s*$/.test(z.says), `a condition belongs in front of the step or into its code: ${z.says}`); continue; }
       if (q.kind === 'number') { const l = Object.keys(q.code)[0]; need(q.answer !== undefined && Number.isFinite(Number(q.answer)), 'no "answer:" number'); need(l, 'no code that works the answer out'); if (l) add({ from: q.id, do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given }, then: (r) => { const v = Number(/(-?[\d.]+(?:e-?\d+)?)\D*$/i.exec(r.text || '')?.[1]); if (r.fail || r.error || !(Math.abs(v - Number(q.answer)) <= Number(q.tolerance || 0) + 1e-12)) fail(q.id, `answer says ${q.answer}, the code prints ${r.text || r.fail}`); } }); continue; }
       need(Object.keys(q.code).length, 'no model answer');
       for (const l of Object.keys(q.code)) {

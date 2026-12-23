@@ -483,18 +483,16 @@ kind: interleave
 The strategy asks the kill switch, and then sends its order. At the same time somebody presses the button, which sets the switch and cancels all open orders. Find an order of steps after which an order is still open although the button was pressed and has done its work.
 
 ```threads
-shared killed = 0
+shared killed = false
 shared open = 0
-goal an order is open after everything has been cancelled
-
+shared answer = null
+goal The button has done its work, and an order is still open.
 thread strategy
-  k = killed | ask whether the button was pressed
-  open = open + 1 | send the order [k == 0]
-
+answer = killed | ask: was the button pressed?
+open += answer ? 0 : 1 | send the order, if the answer was no
 thread button
-  killed = 1 | set the switch
-  open = 0 | cancel all open orders
-
+killed = true | set the switch
+open = 0 | cancel all open orders
 broken when open > 0
 ```
 

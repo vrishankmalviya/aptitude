@@ -12,8 +12,8 @@ export const hintFor = (lang) => ({ sql: 'Write your query here', tsql: 'Write y
 export async function bench(host, { lang, doc, q = {}, onChange = () => {}, check = null, onResult = () => {}, quiet = false, reset = null, checkLabel = 'Check' }) {
   const box = el(`<div class="bench ${lang}">
     <div class="editor"></div>
-    <div class="keys" role="toolbar" aria-label="Symbols"><button data-k="tab">Tab</button><button data-k="undo">Undo</button>${KEYS[lang].map((k) => `<button data-c="${esc(k)}">${esc(k)}</button>`).join('')}</div>
-    <div class="acts"><button class="alt" data-run>Run</button>${check ? `<button class="go" data-check>${checkLabel}</button>` : ''}<span class="engine" role="status"></span>${reset === null ? '' : '<button class="link end" data-reset>Start again</button>'}</div>
+    <div class="dock"><div class="keys" role="toolbar" aria-label="Symbols"><button data-k="tab">Tab</button><button data-k="undo">Undo</button>${KEYS[lang].map((k) => `<button data-c="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    <div class="acts"><button class="alt" data-run>Run</button>${check ? `<button class="go" data-check>${checkLabel}</button>` : ''}<span class="engine" role="status"></span>${reset === null ? '' : '<button class="link end" data-reset>Start again</button>'}</div></div>
     <div class="out" aria-live="polite"></div></div>`);
   host.replaceChildren(box); const m = await editor(); const status = $('.engine', box), out = $('.out', box); let busy = false;
   const ed = m.createEditor({ parent: $('.editor', box), doc, lang, schema: schema(q.tables), label: `${LANGS[lang]} code`, hint: doc ? '' : hintFor(lang), onChange: (v) => { ed.markLine(0); onChange(v); }, onRun: () => go('run'), onCheck: () => check && go('check') });

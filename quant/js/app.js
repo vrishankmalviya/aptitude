@@ -32,7 +32,7 @@ async function go() {
     if (!p[0]) today(app); else if (p[0] === 'learn') { if (p[1] === 'logic') logic(app); else learn(app, p[1]); title = 'Learn'; } else if (p[0] === 'logic') { logic(app); title = 'Logic gym'; } else if (p[0] === 'practice') { practice(app); title = 'Practice'; } else if (p[0] === 'progress') { progress(app); title = 'Progress'; }
     else if (p[0] === 'm') { const id = p.slice(1).join('/'); if (!content.module(id)) title = notFound(); else { await lesson(app, id); title = content.module(id).title; } } else if (p[0] === 'q') title = await showQuestion(p.slice(1).join('/'), where); else if (p[0] === 'mock') { if (p[1] === 'run') await mockRun(app); else if (p[1]) mockResult(app, p[1]); else mockHome(app); title = 'Mock rounds'; } else title = notFound();
   } catch (e) { console.error(e); app.replaceChildren(el(`<div class="page"><header class="head"><h1>That did not load</h1><p>${esc(e.message)}</p></header><div class="acts"><button class="go">Try again</button></div></div>`)); $('.go', app).onclick = go; }
-  if (my !== turn) return; document.title = title ? `${title} – Quant desk` : 'Quant desk'; if (!where || p[0] === 'q') scrollTo(0, 0); app.focus({ preventScroll: true });
+  if (my !== turn) return; document.title = title ? `${title} | Quant desk` : 'Quant desk'; if (!where || p[0] === 'q') scrollTo(0, 0); app.focus({ preventScroll: true });
 }
 addEventListener('hashchange', go);
 try { await content.loadIndex(); go(); } catch (e) { app.replaceChildren(el(`<div class="page"><header class="head"><h1>The lessons did not load</h1><p>${esc(e.message)} Check your connection and reload.</p></header></div>`)); }

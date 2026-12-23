@@ -1,0 +1,130 @@
+/* The app in a real browser. Needs Playwright with Chromium; without it these tests are skipped. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parseModule } from '../js/parse.js';
+import { open, playwright } from './browser.mjs';
+
+const content = fileURLToPath(new URL('../content/', import.meta.url)), modules = JSON.parse(fs.readFileSync(`${content}index.json`)).modules;
+const full = (id) => { const [track, slug, short] = id.split('/'), m = modules.find((x) => x.id === `${track}/${slug}`), parsed = parseModule(fs.readFileSync(content + m.file, 'utf8'), track, m.file.split('/')[1]); return parsed.questions.find((q) => q.id === id || q.id === short || q.id.endsWith(`/${short}`)); };
+const app = (name, options, body) => test(name, { timeout: 240000 }, async () => {
+  const t = await open({ timeout: 90000, ...options }), { page } = t;
+  t.say = async (s) => (await page.locator(s).first().textContent()).trim(); t.shown = (s) => page.locator(s).first().isVisible(); t.at = (time) => page.clock.setFixedTime(new Date(time));
+  t.write = async (code) => { await page.click('.cm-content'); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.insertText(code); };
+  t.check = async () => { await page.click('[data-check]'); await page.waitForSelector('.bench:not(.busy) .verdict'); return t.say('.verdict'); };
+  try { await body(t); assert.deepEqual(t.errors, [], 'the page complained'); assert.deepEqual(t.missing, [], 'files nobody could deliver'); } finally { await t.close(); }
+});
+
+describe('the app', { skip: !playwright && 'Playwright is not installed', concurrency: 3 }, () => {
+  app('solves a question in all four languages', {}, async (t) => {
+    for (const [lang, id] of [['py', 'python/values-loops-functions/longest-losing-streak'], ['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) {
+      await t.go(`/q/${id}`); await t.page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), `${id}: the starter must not pass`);
+      await t.write(full(id).code[lang]); assert.match(await t.check(), /pass/, id); assert.match(await t.say('.stamp'), /^Filled/); assert.match(await t.say('.done p'), /^Solved on your own\.$/);
+    }
+  });
+
+  app('opens help one step at a time, and asks again after 2, 5 and 12 days', {}, async (t) => {
+    const id = 'python/values-loops-functions/longest-losing-streak', { page } = t, answer = full(id).code.py; await t.at('2026-03-02T09:00'); await t.go(`/q/${id}`);
+    assert.ok(await page.locator('[data-step="3"]').isDisabled(), 'the code is locked at first'); await page.click('[data-step="1"]'); assert.ok(await t.shown('[data-panel="1"]')); assert.ok(await page.locator('[data-step="3"]').isDisabled(), 'the code stays locked until the logic is read');
+    await page.click('[data-step="2"]'); assert.equal(await page.locator('.ladder pre.code').count(), 0, 'no code before the third step'); await page.click('[data-step="3"]'); assert.equal((await t.say('[data-panel="3"] pre.code')), answer.trim());
+    await t.write(answer); await t.check(); assert.match(await t.say('.stamp'), /^Partial/); assert.match(await t.say('.done p'), /with help. It comes back in two days/);
+    await t.go('/'); assert.match(await t.say('.pair section:nth-child(2)'), /comes back on Wednesday,? 4 March/);
+    for (const [day, why, then] of [['04', /you saw the code last time/, /once more on Monday,? 9 March/], ['09', /whether it stuck/, /once more on Saturday,? 21 March/], ['21', /whether it stuck/, /^Solved on your own\.$/]]) {
+      await t.at(`2026-03-${day}T09:00`); await t.go('/'); await page.reload(); assert.equal(await t.say('.count'), '1', `due on March ${day}`); await page.click('.pair section:nth-child(2) .qrow'); assert.match(await t.say('.flag'), why); await page.waitForSelector('.cm-content');
+      assert.doesNotMatch(await page.locator('.cm-content').innerText(), /best = max|return best/, 'starts from the empty function again'); await t.write(answer); await t.check(); assert.match(await t.say('.done p'), then);
+    }
+    await t.go('/progress'); assert.match(await t.say('.head p'), /^1 of \d+ questions solved on your own/);
+  });
+
+  app('reading the help of a solved question costs nothing', {}, async (t) => {
+    await t.go('/q/logic/words-to-steps/by-hand-first'); const q = full('logic/words-to-steps/by-hand-first'), solve = async () => { await t.page.fill('.answer input', String(q.answer)); await t.page.click('.answer .go'); };
+    await solve(); assert.match(await t.say('.stamp'), /^Filled/); await t.page.reload(); await t.page.click('[data-step="1"]'); await t.page.click('[data-step="2"]'); await solve(); assert.match(await t.say('.stamp'), /^Filled/); assert.equal(await t.say('.done p'), 'Solved on your own.');
+  });
+
+  app('gives one question per language every day, without repeats', {}, async (t) => {
+    const cards = async () => t.page.$$eval('.slip-card', (l) => l.map((a) => [a.classList[1], a.getAttribute('href')])), seen = new Set(); let before;
+    for (let d = 1; d <= 14; d++) { await t.at(`2026-04-${String(d).padStart(2, '0')}T08:00`); await t.go('/'); await t.page.reload(); const now = await cards(); assert.deepEqual(now.map(([l]) => l), ['py', 'sql', 'tsql', 'cpp']); for (const [, href] of now) { assert.ok(!seen.has(href), `${href} came twice`); seen.add(href); } assert.notDeepEqual(now, before); before = now; }
+    await t.at('2026-04-14T23:00'); await t.page.reload(); assert.deepEqual(await cards(), before, 'the same all day'); assert.ok(await t.shown('.cal'), 'shows the past days');
+    const id = before[0][1].replace('#/q/', '').split('?')[0]; await t.page.evaluate((i) => { const s = JSON.parse(localStorage['quantdesk.v1']); s.q[i] = { s: 'solved', done: Date.now(), at: Date.now() }; localStorage['quantdesk.v1'] = JSON.stringify(s); }, id); await t.page.reload(); assert.match(await t.say('.head p'), /^3 of today/); assert.match(await t.say('.slip-card.py .stamp'), /^Filled/);
+  });
+
+  app('checks every kind of question', { phone: true }, async (t) => {
+    const { page } = t, said = () => t.say('.said'), trace = full('logic/words-to-steps/follow-the-loop');
+    await t.go('/q/logic/words-to-steps/follow-the-loop'); await page.fill('.answer textarea', '12345'); await page.click('.answer .go'); assert.match(await said(), /not right|more line/); await page.fill('.answer textarea', `  ${trace.out.replaceAll(' ', '   ')}\n\n`); await page.click('.answer .go'); assert.match(await said(), /exactly what it prints/); assert.match(await t.say('.stamp'), /^Filled/);
+    await t.go('/q/reliable/shipping-safely/no-error-so-far'); await page.fill('.answer input', 'no idea'); await page.click('.answer .go'); assert.match(await said(), /Type a number/); await page.fill('.answer input', '5'); await page.keyboard.press('Enter'); assert.match(await said(), /Try again/); await page.fill('.answer input', '1/2'); await page.keyboard.press('Enter'); assert.equal(await said(), 'Right.');
+    await t.go('/q/systems/race-conditions/two-orders-one-limit'); const steps = async (l) => { for (const i of l) await page.click(`[data-t="${i}"]`); }; await steps([0, 0, 1, 1]); assert.match(await said(), /works out fine/); await page.click('[data-again]'); await steps([0, 1, 0, 1]); assert.match(await said(), /You broke it/);
+    const order = full('logic/words-to-steps/count-the-up-days'), lines = order.code.py.split('\n').filter((l) => l.trim()), tap = async (list) => { for (const l of list) await page.locator('.pool button:not([disabled])').filter({ hasText: new RegExp(`^${l.trim().replace(/[^\w\s]/g, '\\$&')}$`) }).first().click(); };
+    await t.go('/q/logic/words-to-steps/count-the-up-days'); await tap([...lines].reverse()); await page.click('.arrange .go'); await page.waitForSelector('.arrange .verdict.no'); await page.click('[data-clear]'); await tap(lines); await page.click('.arrange .go'); await page.waitForSelector('.arrange .verdict.yes'); assert.match(await t.say('.stamp'), /^Filled/);
+    const bug = full('python/values-loops-functions/the-missing-mark'), wrong = bug.buggy.split('\n').findIndex((l, i) => l.trim() && !bug.bugLines.includes(i + 1)) + 1; await t.go('/q/python/values-loops-functions/the-missing-mark'); await page.click(`[data-n="${wrong}"]`); assert.match(await said(), /is fine\. Look again/); await page.click(`[data-n="${bug.bugLines[0]}"]`); await page.waitForSelector('.found'); await page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), 'the bug is still in there'); await t.write(bug.code.py); assert.match(await t.check(), /pass/);
+  });
+
+  app('keeps the code of each language apart', {}, async (t) => {
+    const { page } = t; await t.go('/q/logic/counting-and-hash-maps/the-busiest-symbol'); await t.write('# python side'); await page.click('.langs [data-l="cpp"]'); await page.waitForSelector('.bench.cpp .cm-content'); assert.doesNotMatch(await page.locator('.cm-content').innerText(), /python side/); await t.write('// cpp side'); await page.click('.langs [data-l="py"]'); await page.waitForSelector('.bench.py .cm-content'); assert.match(await page.locator('.cm-content').innerText(), /python side/);
+    await page.reload(); await page.waitForSelector('.cm-content'); assert.match(await page.locator('.cm-content').innerText(), /python side/, 'still there after closing the page'); await page.click('.langs [data-l="cpp"]'); await page.waitForSelector('.bench.cpp .cm-content'); assert.match(await page.locator('.cm-content').innerText(), /cpp side/); await page.click('[data-reset]'); assert.doesNotMatch(await page.locator('.cm-content').innerText(), /cpp side/);
+  });
+
+  app('stops an endless loop and goes on working', {}, async (t) => {
+    const { page } = t; await t.go('/q/python/values-loops-functions/longest-losing-streak'); await t.write('while True:\n    pass'); await page.click('[data-run]'); await page.waitForSelector('[data-stop]'); await page.click('[data-stop]'); await page.waitForSelector('.bench:not(.busy) .err'); assert.match(await t.say('.err'), /Stopped/);
+    await t.write('print(6 * 7)'); await page.click('[data-run]'); await page.waitForSelector('.out pre.text'); assert.equal(await t.say('.out pre.text'), '42');
+  });
+
+  app('runs a mock round against the clock', {}, async (t) => {
+    const { page } = t; await page.clock.install({ time: new Date('2026-05-04T10:00') }); await t.go('/mock'); await page.click('[data-r="four"]'); await page.waitForSelector('.exam .cm-content'); assert.equal(await page.locator('.exam-bar nav button').count(), 4); assert.equal(await page.locator('.ladder, .plan').count(), 0, 'no help in a round');
+    for (const [i, lang] of ['py', 'sql', 'tsql', 'cpp'].entries()) { await page.click(`[data-i="${i}"]`); await page.waitForSelector(`.exam .work.${lang} .bench.${lang} .cm-content`); assert.equal(await page.locator('.langs button').count(), 0, 'the language is given'); }
+    const m = () => page.evaluate(() => JSON.parse(localStorage['quantdesk.mock'])), first = (await m()).qs[0]; await page.click('[data-i="0"]'); await page.waitForSelector('.bench.py .cm-content'); await t.write(full(first).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('[data-i="0"].ok'); assert.equal(await page.locator('.checks').count(), 0, 'a round does not say what failed');
+    await page.clock.runFor(60000); assert.match(await t.say('.clock'), /^7[34]:\d\d$/); await page.clock.fastForward(75 * 60000); await page.waitForSelector('.page h1'); assert.equal(await t.say('h1'), '1 of 4 solved'); assert.match(page.url(), /#\/mock\/m\d+$/); assert.equal(await page.evaluate(() => localStorage['quantdesk.mock']), undefined);
+    await page.clock.setFixedTime(new Date('2026-05-06T10:00')); await t.go('/'); await page.reload(); assert.equal(await t.say('.count'), '3', 'what was missed comes back'); await page.click('.pair section:nth-child(2) .qrow'); assert.match(await t.say('.flag'), /missed it in a mock round/);
+  });
+
+  app('keeps both languages of a question in a mock round', {}, async (t) => {
+    const { page } = t; await t.go('/mock'); await page.click('[data-r="oa"]'); await page.waitForSelector('.exam .cm-content'); const at = await page.evaluate(() => { const m = JSON.parse(localStorage['quantdesk.mock']); return m.qs; }), i = at.findIndex((id) => full(id).langs.length > 1), text = () => page.locator('.cm-content').innerText(), tab = async (l) => { await page.click(`.langs [data-l="${l}"]`); await page.waitForSelector(`.bench.${l} .cm-content`); };
+    await page.click(`[data-i="${i}"]`); await page.waitForSelector('.langs button'); await t.write('# mine'); await tab('cpp'); await t.write('// also mine'); await tab('py'); assert.match(await text(), /# mine/); await tab('cpp'); assert.match(await text(), /also mine/); await page.click(`[data-i="${(i + 1) % 3}"]`); await page.waitForFunction(() => !/also mine/.test(document.querySelector('.cm-content')?.innerText || '')); await page.click(`[data-i="${i}"]`); await page.waitForSelector('.bench.cpp .cm-content'); assert.match(await text(), /also mine/); await tab('py'); assert.match(await text(), /# mine/);
+  });
+
+  app('gives nothing away in a code review round, and keeps what is half done', {}, async (t) => {
+    const { page } = t; await t.go('/mock'); await page.click('[data-r="review"]'); await page.waitForSelector('.exam .cm-content'); assert.equal(await page.locator('.exam-bar nav button').count(), 5); assert.equal(await page.locator('.spot').count(), 0, 'nobody says which line is fine');
+    const id = await page.evaluate(() => JSON.parse(localStorage['quantdesk.mock']).qs[0]), q = full(id); assert.equal((await page.locator('.cm-content').innerText()).split('\n')[0].trim(), q.buggy.split('\n')[0].trim()); await t.check(); assert.match(await t.say('.verdict'), /^\d+ of \d+ checks pass\.$/); assert.ok(await page.locator('[data-i="0"].part').count());
+    await t.write('# half'); await page.click('[data-i="1"]'); await page.waitForSelector('.bench.sql .cm-content'); await page.click('[data-i="0"]'); await page.waitForSelector('.bench.py .cm-content'); assert.match(await page.locator('.cm-content').innerText(), /# half/); await t.write(q.code.py); await t.check(); await page.waitForSelector('[data-i="0"].ok');
+    page.on('dialog', (d) => d.accept()); await page.click('[data-end]'); await page.waitForSelector('.page h1'); assert.equal(await t.say('h1'), '1 of 5 solved');
+  });
+
+  app('builds a mixed set across languages and levels', {}, async (t) => {
+    const { page } = t; await t.go('/practice'); assert.match(await t.say('.more'), new RegExp(`of ${modules.flatMap((m) => m.questions).length}`)); await page.uncheck('[value="cpp"]', { force: true }); await page.uncheck('[value="hard"]', { force: true }); const all = await page.$$eval('.list .qrow', (l) => l.map((a) => a.textContent)); assert.ok(all.length && all.every((x) => !/Hard/.test(x)));
+    await page.click('[data-start]'); await page.waitForSelector('.work'); assert.match(await t.say('.crumb'), /Mixed set, 1 of 8/); const set = await page.evaluate(() => JSON.parse(sessionStorage['quantdesk.set'])), qs = set.map((id) => modules.flatMap((m) => m.questions.map((q) => ({ ...q, id: `${m.id}/${q.id}` }))).find((q) => q.id === id)); assert.equal(new Set(set).size, 8); assert.equal(new Set(qs.flatMap((q) => q.langs.filter((l) => l !== 'cpp'))).size, 3); const L = qs.map((q) => ['easy', 'medium', 'hard'].indexOf(q.level)); assert.deepEqual(L, [...L].sort(), 'easy ones first'); await page.click('.skip'); await page.waitForFunction(() => /2 of 8/.test(document.querySelector('.crumb')?.textContent));
+    await t.go('/practice'); await page.fill('[name=find]', 'heap'); assert.ok(await page.locator('.list .qrow').count() > 2); await page.fill('[name=find]', 'zzzz'); assert.equal(await t.say('[data-start]'), 'Nothing matches');
+  });
+
+  app('saves and loads a backup', {}, async (t) => {
+    const { page } = t; await t.go('/q/reliable/shipping-safely/no-error-so-far'); await page.fill('.answer input', '0.5'); await page.click('.answer .go'); await t.go('/progress'); assert.match(await t.say('.head p'), /^1 of/); const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-save]')]), where = await file.path(); assert.match(file.suggestedFilename(), /^quant-desk-\d{4}-\d\d-\d\d\.json$/);
+    page.on('dialog', (d) => d.accept()); await page.click('[data-clear]'); await page.waitForFunction(() => /^0 of/.test(document.querySelector('.head p').textContent)); await page.setInputFiles('input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello": 1}') }); await page.waitForFunction(() => /not a Quant desk backup/.test(document.querySelector('.said').textContent)); await page.setInputFiles('input[type=file]', where); await page.waitForFunction(() => /^1 of/.test(document.querySelector('.head p').textContent)); assert.equal(await t.say('.said'), 'Loaded.');
+  });
+
+  app('shows a chart with its numbers, and lets you change an example', {}, async (t) => {
+    const { page } = t; await t.go('/m/python/a-backtest-from-scratch'); const c = page.locator('.snip:has(.chart)').first(); await c.scrollIntoViewIfNeeded(); assert.equal(await c.locator('.legend li').count(), 2); assert.equal(await c.locator('path.line').count(), 2); await c.locator('svg').hover({ position: { x: 200, y: 80 } }); assert.ok(await c.locator('.tip').isVisible()); await c.locator('.data summary').click(); assert.ok(await c.locator('.data tbody tr').count() > 10);
+    await c.locator('[data-run]').click(); await page.waitForFunction(() => [...document.querySelectorAll('.snip')].some((s) => /Run again/.test(s.textContent) && s.querySelector('.res .out .chart path.line')));
+  });
+
+  app('works without internet after one visit', { context: { serviceWorkers: 'allow' } }, async (t) => {
+    const { page, context } = t, run = async (code) => { await t.write(code); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out > *'); return t.say('.out'); }; await t.go('/');
+    await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); if (!navigator.serviceWorker.controller) await new Promise((d) => navigator.serviceWorker.addEventListener('controllerchange', d)); }); await page.reload(); await t.go('/m/python/values-loops-functions'); await t.go('/q/python/values-loops-functions/longest-losing-streak'); assert.equal(await run('import numpy as np\nprint(np.arange(4).sum())'), '6');
+    await page.waitForFunction(async () => (await (await caches.open('quant-desk-engines-1')).keys()).length >= 6); await context.setOffline(true); await context.unrouteAll(); await page.reload(); assert.equal(await run('import numpy as np\nprint(np.arange(5).sum())'), '10'); await page.evaluate(() => { location.hash = '#/m/cpp/order-book'; }); await page.waitForFunction(() => /not on your device yet/.test(document.querySelector('.head')?.textContent)); t.errors.length = 0;
+  });
+
+  app('puts the symbols a phone keyboard hides next to the code', { phone: true, width: 360 }, async (t) => {
+    const { page } = t; await t.go('/q/cpp/types-control-flow-functions/count-the-up-days'); await t.write('int x'); await page.click('.keys [data-c="{"]'); await page.click('.keys [data-c="}"]'); await page.click('.keys [data-c=";"]'); assert.match(await page.locator('.cm-content').innerText(), /int x\{\}?\}?;/); await page.click('.keys [data-k="undo"]');
+    const box = async (s) => page.locator(s).first().boundingBox(), keys = await box('.keys'), run = await box('[data-run]'); assert.ok(keys.y + keys.height <= run.y, 'the symbols do not cover the buttons'); assert.ok(run.y + run.height <= 780, 'the buttons are on the screen');
+  });
+
+  for (const part of [0, 1, 2]) app(`every page opens and fits on a small phone, part ${part + 1} of 3`, { phone: true, width: 360 }, async (t) => {
+    const { page } = t, pages = ['/', '/learn', ...['python', 'sql', 'tsql', 'cpp', 'logic', 'verify', 'systems', 'reliable'].map((x) => `/learn/${x}`), '/practice', '/logic', '/mock', '/progress', ...modules.flatMap((m) => [`/m/${m.id}`, ...m.questions.map((q) => `/q/${m.id}/${q.id}`)])].filter((_, i) => i % 3 === part), bad = []; await t.go('/nowhere');
+    for (const p of pages) {
+      const work = p.startsWith('/q/'); await page.evaluate((h) => { document.querySelector('#app').replaceChildren(); location.hash = h; }, p); await page.waitForSelector(work ? '.work :is(.cm-content, .spot, .answer, .arrange, .race)' : ':is(.page, .lesson) h1');
+      const found = await page.evaluate(() => { for (const n of [1, 2, 3]) document.querySelector(`[data-step="${n}"]`)?.click(); document.querySelectorAll('#app details').forEach((d) => { d.open = true; });
+        const out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('the page is too wide'); if (/did not load|Nothing here/.test(document.querySelector('h1').textContent)) out.push('it did not load');
+        for (const e of document.querySelectorAll('#app *')) { if (e.closest('svg, .stamp') || (e.children.length && !['BUTTON', 'A', 'PRE', 'CODE', 'TABLE'].includes(e.tagName))) continue; const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue; let a = e.parentElement, cut = b.right > innerWidth + 1; while (a && a !== document.body) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') { cut = false; break; } if (o !== 'visible' && b.right > a.getBoundingClientRect().right + 1) { cut = true; break; } a = a.parentElement; } if (cut) out.push(`cut off: ${e.tagName} ${e.textContent.slice(0, 40)}`); } return out.slice(0, 3); });
+      if (found.length || t.errors.length) bad.push(`${p}: ${[...found, ...t.errors.splice(0)].join(', ')}`);
+    }
+    assert.deepEqual(bad, []);
+  });
+});

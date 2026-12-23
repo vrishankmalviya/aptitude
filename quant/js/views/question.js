@@ -6,7 +6,7 @@ import { LANGS } from '../parse.js';
 import * as engines from '../run/index.js';
 import { parseThreads, Machine } from '../run/threads.js';
 import * as store from '../store.js';
-import { $, $$, KIND, code, el, editor, esc, facts, inline, item, langTags, prose, table, when } from '../ui.js';
+import { $, $$, KIND, code, el, editor, esc, facts, inline, item, nameOfDay, prose, table, when } from '../ui.js';
 
 const SAY = { solved: 'Filled', helped: 'Partial', code: 'Partial' };
 export const stamp = (s, at, fresh) => el(`<div class="stamp ${s}${fresh ? ' fresh' : ''}" role="img" aria-label="${s === 'solved' ? 'Solved alone' : 'Solved with help'}"><b>${SAY[s]}</b><span>${when(at)}</span></div>`);
@@ -20,7 +20,7 @@ const given = (q, lang) => (q.given?.[lang] ? (() => { const d = el(`<details cl
 
 /* mode: 'practice' (help, stamps) or 'mock' (no help, no detail). next: { href, label } */
 export function mountQuestion(host, q, { mode = 'practice', next = null, saved = null, onAnswer = () => {}, note = '' } = {}) {
-  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); let help = 0, misses = 0, lang = past.lang && q.langs.includes(past.lang) && !back ? past.lang : q.langs[0], live = null, done = false;
+  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = { ...(mock ? saved?.codes : back ? {} : past.code) }; let help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false;
   const page = el(`<article class="work ${lang}">
     <section class="ticket">
       <header class="slip"><div><h1>${esc(q.title)}</h1><p class="facts">${facts(q)}</p></div><div class="stamp-at"></div></header>
@@ -31,7 +31,8 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
     </section>
     <section class="side"><div class="langs"></div><div class="work-area"></div><div class="after" hidden></div></section></article>`);
   host.replaceChildren(page); const stage = $('.work-area', page), after = $('.after', page), extra = $('.extra', page);
-  $('.ask', page).append(prose(q.ask, q.lang)); if (note || back) $('.ask', page).before(el(`<p class="flag">${esc(note || (past.s === 'code' ? 'Back again because you saw the code last time. Try it without help.' : 'Back again because you needed help last time. Try it on your own.'))}</p>`));
+  const WHY = { code: 'Back again because you saw the code last time. Try it without help.', helped: 'Back again because you needed help last time. Try it on your own.', solved: 'Back once more to see whether it stuck.', tried: 'Back again because you missed it in a mock round.' };
+  $('.ask', page).append(prose(q.ask, q.lang)); if (note || back) $('.ask', page).before(el(`<p class="flag">${esc(note || WHY[past.s])}</p>`));
   if (!mock && past.done && !back) $('.stamp-at', page).append(stamp(past.s === 'solved' ? 'solved' : past.s === 'code' ? 'code' : 'helped', past.done));
 
   /* ---- help, one step at a time ---- */
@@ -47,8 +48,9 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   $('.plan textarea', page)?.addEventListener('input', (e) => store.patch(q.id, { plan: e.target.value }));
 
   function finish(ok = true) {
-    if (done) return; done = true; unlock(); if (mock) return; if (ok) { const r = store.solved(q.id, help), s = r.s === 'solved' ? 'solved' : 'helped'; $('.stamp-at', page).replaceChildren(stamp(s, Date.now(), true)); }
-    after.hidden = false; after.innerHTML = `<div class="done"><p>${!ok ? 'You have seen the answer, so this one comes back in two days.' : help > 1 ? 'Solved with help. It comes back in two days, and then you do it alone.' : 'Solved on your own.'}</p>${next ? `<a class="go" href="${next.href}">${esc(next.label)}</a>` : ''}${ok && help < 3 ? '<button class="alt" data-model>Compare with the model answer</button>' : ''}</div>`;
+    if (done) return; done = true; unlock(); if (mock) return; const r = ok ? store.solved(q.id, help) : store.get(q.id), alone = r.s === 'solved'; if (ok) $('.stamp-at', page).replaceChildren(stamp(alone ? 'solved' : 'helped', Date.now(), true));
+    const says = !ok ? (alone ? 'You solved this one before, so it stays solved.' : 'You have seen the answer, so this one comes back in two days.') : !alone ? 'Solved with help. It comes back in two days, and then you do it alone.' : r.due ? `Solved on your own. It comes back once more on ${nameOfDay(r.due)}.` : 'Solved on your own.';
+    after.hidden = false; after.innerHTML = `<div class="done"><p>${says}</p>${next ? `<a class="go" href="${next.href}">${esc(next.label)}</a>` : ''}${ok && help < 3 ? '<button class="alt" data-model>Compare with the model answer</button>' : ''}</div>`;
     $('[data-model]', after)?.addEventListener('click', () => { if ($('[data-panel="3"]', page).hidden) open(3); $('[data-panel="3"]', page).scrollIntoView({ block: 'start' }); });
   }
   const wrong = () => { misses++; nudge(); };
@@ -56,23 +58,24 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   /* ---- code ---- */
   const start = (l) => (q.kind === 'bug' ? q.buggy : q.starter?.[l] || '');
   async function write(doc, opts = {}) {
-    live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { if (!mock) store.patch(q.id, { code: { ...store.get(q.id).code, [lang]: v }, lang }); else onAnswer({ code: v, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',
+    live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { kept[lang] = v; if (!mock) store.patch(q.id, { code: { ...store.get(q.id).code, [lang]: v }, lang }); else onAnswer({ code: v, codes: { ...kept }, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',
       onResult: (r, src, out, { jump }) => { const ok = verdict(r, lang, out, { jump, brief: mock }); if (mock) { onAnswer({ code: src, lang, ok, passed: r.checks.filter((c) => c.ok).length, total: r.checks.length }); return; } store.tried(q.id, src, lang); if (ok) finish(); else if (!r.stopped) wrong(); }, ...opts }); return live;
   }
   const kinds = {
     code() {
-      extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const doc = (l) => (mock ? saved?.code && saved.lang === l ? saved.code : start(l) : back ? start(l) : store.get(q.id).code?.[l] ?? start(l));
-      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; page.className = `work ${lang}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
+      extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const doc = (l) => kept[l] ?? start(l);
+      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; if (mock) onAnswer({ lang }); else store.patch(q.id, { lang }); page.className = `work ${lang}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
       write(doc(lang));
     },
     bug() {
-      extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const L = q.buggy.split('\n'), box = el(`<div class="spot"><p class="label">Click the line with the bug</p><ol>${L.map((l, i) => `<li><button data-n="${i + 1}"${l.trim() ? '' : ' disabled'}><code>${esc(l) || ' '}</code></button></li>`).join('')}</ol><p class="said" role="status"></p></div>`); stage.replaceChildren(box);
+      extra.replaceChildren(...[tables(q, lang), given(q, lang)].filter(Boolean)); const fixable = lang === 'sql' || lang === 'tsql' || q.tests?.[lang], mend = () => write(kept[lang] ?? q.buggy);
+      if (mock && fixable) { mend().then((w) => w.box.before(el('<p class="label">In a round there is no clicking first. Find the mistake and fix it</p>'))); return; }
+      const L = q.buggy.split('\n'), box = el(`<div class="spot"><p class="label">Click the line with the bug</p><ol>${L.map((l, i) => `<li><button data-n="${i + 1}"${l.trim() ? '' : ' disabled'}><code>${esc(l) || ' '}</code></button></li>`).join('')}</ol><p class="said" role="status"></p></div>`); stage.replaceChildren(box);
       editor().then((m) => { const H = m.highlight(q.buggy, lang).split('\n'); $$('code', box).forEach((c, i) => { if (L[i]) c.innerHTML = H[i]; }); }); engines.warm(lang);
-      const fixable = lang === 'sql' || lang === 'tsql' || q.tests?.[lang];
       box.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-n]'); if (!b) return; const n = Number(b.dataset.n), said = $('.said', box); if (!q.bugLines.includes(n)) { b.disabled = true; b.classList.add('fine'); said.textContent = `Line ${n} is fine. Look again.`; misses++; if (misses > 1) nudge(); return; }
         if (!fixable) { b.classList.add('hit'); said.textContent = `Yes, line ${n}.`; onAnswer({ ok: true, passed: 1, total: 1 }); store.tried(q.id, undefined, lang); finish(); return; }
-        const w = await write(q.buggy); w.box.before(el(`<p class="found">Yes, line ${n}. Now fix it.</p>`)); w.ed.markLine(n);
+        const w = await mend(); w.box.before(el(`<p class="found">Yes, line ${n}. Now fix it.</p>`)); if (w.ed.value === q.buggy) w.ed.markLine(n);
       });
     },
     trace() {
@@ -91,7 +94,8 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
       const draw = () => { $('.built', box).innerHTML = placed.map((x, k) => `<li><button data-out="${k}"><code>${paint(x.t)}</code></button></li>`).join('') || '<li class="none">Nothing yet</li>'; $('.pool', box).innerHTML = all.map((x, k) => `<li><button data-in="${k}"${placed.includes(x) ? ' disabled' : ''}><code>${paint(x.t.trim())}</code></button></li>`).join(''); }; draw();
       box.addEventListener('click', async (e) => {
         const b = e.target.closest('button'); if (!b) return; if (b.dataset.in) { placed.push(all[b.dataset.in]); draw(); } else if (b.dataset.out) { placed.splice(b.dataset.out, 1); draw(); } else if (b.hasAttribute('data-clear')) { placed.length = 0; draw(); }
-        else if (b.classList.contains('go')) { const src = placed.map((x) => x.t).join('\n'), out = $('.out', box); if (!placed.length) return; b.disabled = true; out.innerHTML = '<p class="small"><i class="spin"></i>Checking</p>'; const r = src === lines.join('\n') ? { checks: [{ ok: true, label: '' }], out: [] } : await engines.check(lang, src, q); b.disabled = false; out.replaceChildren(); const ok = verdict(r, lang, out, { brief: true }); store.tried(q.id, undefined, lang); if (mock) onAnswer({ code: src, lang, ok, passed: ok ? 1 : 0, total: 1 }); else if (ok) finish(); else { const k = placed.findIndex((x, j) => x.t !== lines[j]); out.append(el(`<p class="small">${k >= lines.length || k < 0 ? 'Something is missing at the end.' : k === 0 ? 'Look at how it starts.' : `The first ${k === 1 ? 'line is' : `${k} lines are`} right.`}</p>`)); wrong(); } }
+        else if (b.classList.contains('go')) { const src = placed.map((x) => x.t).join('\n'), out = $('.out', box); if (!placed.length) return; b.disabled = true; out.innerHTML = '<p class="small"><i class="spin"></i>Checking</p>'; const r = src === lines.join('\n') ? { checks: [{ ok: true, label: '' }], out: [] } : await engines.check(lang, src, q); b.disabled = false; const bad = r.checks.find((c) => !c.ok), ok = !r.error && !bad && r.checks.length > 0; store.tried(q.id, undefined, lang); if (mock) { onAnswer({ code: src, lang, ok, passed: ok ? 1 : 0, total: 1 }); out.innerHTML = '<p class="small">Submitted.</p>'; return; }
+          out.innerHTML = `<p class="verdict ${ok ? 'yes">This order works.' : 'no">Not yet.'}</p>`; if (ok) { finish(); return; } const k = placed.findIndex((x, j) => x.t !== lines[j]); out.append(el(`<p>${k >= lines.length || k < 0 ? 'Something is missing at the end.' : k === 0 ? 'Look at how it starts.' : `The first ${k === 1 ? 'line is' : `${k} lines are`} right.`}</p>`)); if (r.error) out.append(item(r.error, lang)); else if (bad?.error || /error/.test(bad?.why)) out.append(el(`<p class="small">${esc(bad.error || bad.why)}</p>`)); wrong(); }
       });
     },
     interleave() {

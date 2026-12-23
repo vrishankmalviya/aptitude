@@ -13,7 +13,7 @@ export const questions = () => [...qById.values()];
 export const track = (id) => TRACKS.find((t) => t.id === id);
 export const inTrack = (id) => modules.filter((m) => m.track === id);
 export async function full(id) { // the whole lesson, parsed
-  const m = byId.get(id); if (!m) return null; if (!files.has(id)) files.set(id, fetch(`content/${m.file}`).then((r) => { if (!r.ok) throw new Error('This lesson did not load. Check your connection and try again.'); return r.text(); }).then((t) => parseModule(t, m.track, m.file.split('/')[1])).catch((e) => { files.delete(id); throw e; }));
+  const m = byId.get(id); if (!m) return null; if (!files.has(id)) files.set(id, fetch(`content/${m.file}`).catch(() => { throw new Error('This lesson is not on your device yet. Connect to the internet and try again.'); }).then((r) => { if (!r.ok) throw new Error('This lesson did not load. Check your connection and try again.'); return r.text(); }).then((t) => parseModule(t, m.track, m.file.split('/')[1])).catch((e) => { files.delete(id); throw e; }));
   return files.get(id);
 }
 export async function fullQuestion(id) { const q = qById.get(id); if (!q) return null; return (await full(q.module.id)).questions.find((x) => x.id === id); }

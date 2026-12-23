@@ -18,12 +18,14 @@ export function tried(id, code, lang) { const q = get(id); data.q[id] = { ...q, 
 const GAPS = [2, 5, 12];
 /* help: 0 none, 1 read what the question means, 2 opened the logic, 3 saw the code */
 export function solved(id, help) {
-  const q = get(id), today = dayKey(), alone = help < 2, again = !!q.due; const next = { ...q, at: Date.now(), done: q.done || Date.now(), help };
-  if (alone) { next.s = 'solved'; if (again && q.due <= today) { const step = (q.step || 1) + 1; if (step > GAPS.length) { delete next.due; delete next.step; } else { next.step = step; next.due = addDays(today, GAPS[step - 1]); } } }
-  else { next.s = help > 2 ? 'code' : 'helped'; next.step = 1; next.due = addDays(today, GAPS[0]); }
+  const q = get(id), today = dayKey(), alone = help < 2, back = !!q.due && q.due <= today; const next = { ...q, at: Date.now(), done: q.done || Date.now(), help };
+  if (alone) { next.s = 'solved'; if (back) { const step = (q.step || 1) + 1; if (step > GAPS.length) { delete next.due; delete next.step; } else { next.step = step; next.due = addDays(today, GAPS[step - 1]); } } }
+  else if (q.s !== 'solved' || back) { next.s = help > 2 ? 'code' : 'helped'; next.step = 1; next.due = addDays(today, GAPS[0]); } // reading the help of something solved alone costs nothing
   data.q[id] = next; data.days[today] = (data.days[today] || 0) + 1; save(); return next;
 }
 export function sawCode(id) { const q = get(id); if (q.s === 'solved' && !q.due) return; data.q[id] = { ...q, s: 'code', step: 1, due: addDays(dayKey(), GAPS[0]) }; save(); }
+/* Missed in a mock round: it comes back like a question that needed help. */
+export function missed(id, code, lang) { tried(id, code, lang); data.q[id] = { ...get(id), step: 1, due: addDays(dayKey(), GAPS[0]) }; save(); }
 export const due = (today = dayKey()) => Object.entries(data.q).filter(([, q]) => q.due && q.due <= today).sort((a, b) => a[1].due.localeCompare(b[1].due)).map(([id]) => id);
 export const upcoming = (today = dayKey()) => Object.entries(data.q).filter(([, q]) => q.due && q.due > today).map(([id, q]) => ({ id, due: q.due })).sort((a, b) => a.due.localeCompare(b.due));
 
