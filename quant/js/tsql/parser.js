@@ -246,7 +246,7 @@ export class Parser {
       if (this.eat('NOT')) { this.need('NULL'); col.notNull = true; }
       else if (this.eat('NULL')) col.nullable = true;
       else if (this.eat('IDENTITY')) { col.identity = [1, 1]; if (this.op('(')) col.identity = this.paren(() => [this.int(), (this.needOp(','), this.int())]); }
-      else if (this.eat('DEFAULT')) col.dflt = { name: cname, e: this.op('(') ? this.paren(() => this.expr()) : this.expr() };
+      else if (this.eat('DEFAULT')) { col.dflt = { name: cname, e: this.op('(') ? this.paren(() => this.expr()) : this.expr() }; if (this.is('WITH') && this.peek().up === 'VALUES') { this.i += 2; col.withValues = true; } }
       else if (this.eat('PRIMARY')) { this.need('KEY'); const cl = this.eat('CLUSTERED', 'NONCLUSTERED'); if (this.op('(')) { col.cons.push({ con: 'pk', name: cname, cols: this.paren(() => this.list(() => this.indexCol())), clustered: cl }); } else col.cons.push({ con: 'pk', name: cname, cols: [{ name: col.name }], clustered: cl }); }
       else if (this.eat('UNIQUE')) { this.eat('CLUSTERED', 'NONCLUSTERED'); col.cons.push({ con: 'unique', name: cname, cols: [{ name: col.name }] }); }
       else if (this.eat('CHECK')) col.cons.push({ con: 'check', name: cname, cond: this.paren(() => this.cond()) });
@@ -326,9 +326,9 @@ export class Parser {
     if (this.eat('INDEX')) { this.i++; this.need('ON'); this.tableName(); this.i++; while (this.cur.t !== 'eof' && !this.op(';') && !this.startsAny()) this.i++; return { k: 'noop' }; }
     if (this.eat('DATABASE')) { while (this.cur.t !== 'eof' && !this.op(';')) this.i++; return { k: 'noop' }; }
     this.need('TABLE'); const table = this.tableName();
-    if (this.eat('WITH')) this.need('CHECK', 'NOCHECK');
-    if (this.eat('ADD')) { const items = this.list(() => this.tableItem()); return { k: 'altertable', table, add: items }; }
-    if (this.eat('DROP')) { const what = this.eat('COLUMN', 'CONSTRAINT') || 'CONSTRAINT'; let ifx = false; if (this.eat('IF')) { this.need('EXISTS'); ifx = true; } return { k: 'altertable', table, drop: { what, ifx, names: this.list(() => this.name()) } }; }
+    const nocheck = !!this.eat('WITH') && this.need('CHECK', 'NOCHECK') === 'NOCHECK';
+    if (this.eat('ADD')) { const items = this.list(() => this.tableItem()); return { k: 'altertable', table, add: items, nocheck }; }
+    if (this.eat('DROP')) { let what = 'CONSTRAINT', ifx = false; return { k: 'altertable', table, drop: this.list(() => { const w = this.eat('COLUMN', 'CONSTRAINT'); if (w) { what = w; ifx = false; } if (this.eat('IF')) { this.need('EXISTS'); ifx = true; } return { what, ifx, name: this.name() }; }) }; }
     if (this.eat('ALTER')) { this.need('COLUMN'); const name = this.name(); const type = this.type(); let nn = null; if (this.eat('NOT')) { this.need('NULL'); nn = true; } else if (this.eat('NULL')) nn = false; return { k: 'altertable', table, alterCol: { name, type, nn } }; }
     return this.fail();
   }

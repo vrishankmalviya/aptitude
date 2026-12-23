@@ -22,7 +22,7 @@ export class Engine {
     try { await this.db.exec('ROLLBACK'); } catch { /* nothing open */ }
     const r = await this.db.query(`SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname NOT IN ('information_schema', 'tsql', 'public')`);
     await this.db.exec(`${r.rows.map((x) => `DROP SCHEMA ${Q(x.nspname).replace(x.nspname.toLowerCase(), x.nspname)} CASCADE;`).join('')} DISCARD TEMP; CREATE SCHEMA dbo; SET search_path = tsql, pg_catalog, dbo;`);
-    Object.assign(this, { tables: new Map(), procs: new Map(), funcs: new Map(), views: new Set(), triggers: new Map(), types: new Map(), seqs: new Set(), names: new Map(), temps: [new Map()], tran: 0, doomed: false, rowcount: 0, error: 0, lastIdentity: null, caught: null, cursors: new Map(), fetch: -1, out: [], depth: 0, aliasChecks: [], nocount: false, xactAbort: false, nTemp: 0, dateFirst: 7, identityOn: null, capture: null });
+    Object.assign(this, { tables: new Map(), constraints: new Map(), procs: new Map(), funcs: new Map(), views: new Set(), triggers: new Map(), types: new Map(), seqs: new Set(), names: new Map(), temps: [new Map()], tran: 0, doomed: false, rowcount: 0, error: 0, lastIdentity: null, caught: null, cursors: new Map(), fetch: -1, out: [], depth: 0, aliasChecks: [], nocount: false, xactAbort: false, nTemp: 0, dateFirst: 7, identityOn: null, capture: null });
   }
 
   /* ---------- Entry point ---------- */
@@ -67,14 +67,14 @@ export class Engine {
         this.error = e.number;
         if (scope.tries > 0 || scope.nested) throw e;
         this.report(e); const ends = e.abort || BATCH_ENDING.has(e.number) || (this.xactAbort && !e.raised);
-        if (!ends && !e.thrown && !e.raised && (TERMINATED.has(e.number) || (['insert', 'update', 'delete'].includes(s.k) && e.number > 8000))) this.say('The statement has been terminated.', 'print');
+        if (e.ended) this.say('The statement has been terminated.', 'print'); if (!ends && !e.thrown && !e.raised && (TERMINATED.has(e.number) || (['insert', 'update', 'delete'].includes(s.k) && e.number > 8000))) this.say('The statement has been terminated.', 'print');
         if (ends) { if (this.tran && (this.xactAbort || !COMPILE.has(e.number))) await this.rollback(); throw new Leave(); }
       }
     }
     return null;
   }
   stop() { return Object.assign(new Error('Stopped: the script ran past the time limit. Look for a loop that never ends.'), { name: 'Timeout' }); }
-  async stmt(s, scope) { const f = this[`s_${s.k}`]; if (!f) throw new TsqlError(0, `The practice engine does not run ${s.k}.`, { line: s.line }); if (this.doomed && ['insert', 'update', 'delete', 'merge', 'createtable', 'truncate'].includes(s.k)) throw new TsqlError(3930, 'The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.', { line: s.line }); return f.call(this, s, scope); }
+  async stmt(s, scope) { const f = this[`s_${s.k}`]; if (!f) throw new TsqlError(0, `The practice engine does not run ${s.k}.`, { line: s.line }); if (this.doomed && ['insert', 'update', 'delete', 'merge', 'createtable', 'truncate', 'altertable', 'createindex', 'drop'].includes(s.k)) throw new TsqlError(3930, 'The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.', { line: s.line }); return f.call(this, s, scope); }
 
   /* ---------- Talking to Postgres ---------- */
   async pg(sql) {
@@ -93,7 +93,7 @@ export class Engine {
     const table = e.table ? (e.table[0] === '#' || e.table[0] === '@' ? e.table.split('~')[0] : `dbo.${show(e.table)}`) : '';
     if (/^T\d{4}$/.test(c)) return T(Number(c.slice(1)), m);
     switch (c) {
-      case '23505': { const v = /\)=\((.*)\) (already exists|conflicts)/s.exec(e.detail || '')?.[1] ?? ''; const con = this.constraints?.get(e.constraint); const pk = con ? con.pk : /^pk/i.test(e.constraint || ''); const name = show(e.constraint); if (con?.index) return T(2601, `Cannot insert duplicate key row in object '${table}' with unique index '${name}'. The duplicate key value is (${v}).`, { severity: 14 }); return T(2627, `Violation of ${pk ? 'PRIMARY' : 'UNIQUE'} KEY constraint '${name}'. Cannot insert duplicate key in object '${table}'. The duplicate key value is (${v}).`, { severity: 14 }); }
+      case '23505': { const v = /\)=\((.*)\) (already exists|conflicts|is duplicated)/s.exec(e.detail || '')?.[1] ?? ''; const con = this.constraints.get(e.constraint); const pk = con ? con.pk : /^pk/i.test(e.constraint || ''); const name = show(e.constraint); if (this.verb === 'ALTER TABLE') return T(1505, `The CREATE UNIQUE INDEX statement terminated because a duplicate key was found for the object name '${table}' and the index name '${name}'. The duplicate key value is (${v}).`); if (con?.index) return T(2601, `Cannot insert duplicate key row in object '${table}' with unique index '${name}'. The duplicate key value is (${v}).`, { severity: 14 }); return T(2627, `Violation of ${pk ? 'PRIMARY' : 'UNIQUE'} KEY constraint '${name}'. Cannot insert duplicate key in object '${table}'. The duplicate key value is (${v}).`, { severity: 14 }); }
       case '23503': { const del = /is still referenced/.test(e.detail || ''); return T(547, `The ${del ? this.verb || 'DELETE' : this.verb || 'INSERT'} statement conflicted with the ${del ? 'REFERENCE' : 'FOREIGN KEY'} constraint "${show(e.constraint)}". The conflict occurred in database "practice", table "${del ? table : `dbo.${show(/table "([^"]+)"/.exec(e.detail || '')?.[1] || '')}`}"${this.conCol(e.constraint)}.`); }
       case '23514': return T(547, `The ${this.verb || 'INSERT'} statement conflicted with the CHECK constraint "${show(e.constraint)}". The conflict occurred in database "practice", table "${table}"${this.conCol(e.constraint)}.`);
       case '23502': return T(515, `Cannot insert the value NULL into column '${show(e.column)}', table '${table[0] === '#' || table[0] === '@' ? '' : 'practice.'}${table}'; column does not allow nulls. ${this.verb || 'INSERT'} fails.`);
@@ -123,7 +123,7 @@ export class Engine {
     return T(0, `${m} (reported by the practice engine)`);
   }
 
-  conCol(name) { const c = this.constraints?.get((name || '').toLowerCase())?.cols; return c?.length === 1 ? `, column '${c[0]}'` : ''; }
+  conCol(name) { const c = this.constraints.get((name || '').toLowerCase())?.cols; return c?.length === 1 ? `, column '${c[0]}'` : ''; }
 
   /* ---------- Session values ---------- */
   sysvar(n) {
@@ -263,8 +263,8 @@ export class Engine {
       if (x instanceof Leave) throw x; const e = this.wrap(x);
       // Name errors at this level stop the batch: the statement never compiled, so this CATCH cannot see them.
       if ((COMPILE.has(e.number) || e.number === 134) && e.at === scope && !e.dynamic) { scope.tries--; left = true; if (scope.tries > 0 || scope.nested) throw e; this.report(e); if (this.tran && this.xactAbort) await this.rollback(); throw new Leave(); }
-      scope.tries--; left = true; if (this.tran && (this.xactAbort || BATCH_ENDING.has(e.number))) this.doomed = true;
-      const was = this.caught; this.caught = e; try { return await this.list(s.handler, scope); } finally { this.caught = was; }
+      scope.tries--; left = true; if (this.tran && (this.xactAbort || e.dooms || BATCH_ENDING.has(e.number))) this.doomed = true;
+      const was = this.caught; this.caught = e.last ? Object.assign(e.last, { line: e.line, proc: e.proc }) : e; try { return await this.list(s.handler, scope); } finally { this.caught = was; }
     } finally { if (!left) scope.tries--; }
   }
   async s_throw(s, scope) {
@@ -277,12 +277,15 @@ export class Engine {
   }
 
   /* ---------- Transactions ---------- */
-  async s_begintran() { if (!this.tran) { await this.db.exec('BEGIN'); this.keep = null; } this.tran++; return null; }
+  async s_begintran() { if (!this.tran) { await this.db.exec('BEGIN'); this.keep = this.catalog(); } this.tran++; return null; }
   async s_commit(s) { if (!this.tran) throw new TsqlError(3902, 'The COMMIT TRANSACTION request has no corresponding BEGIN TRANSACTION.', { line: s.line }); if (this.doomed) throw new TsqlError(3930, 'The current transaction cannot be committed and cannot support operations that write to the log file. Roll back the transaction.', { line: s.line }); if (--this.tran === 0) await this.db.exec('COMMIT'); return null; }
+  // What the engine knows about tables, procedures and so on, so that ROLLBACK can bring it back.
+  catalog() { const c = { tables: new Map([...this.tables].map(([k, t]) => [k, { ...t, cols: [...t.cols] }])) }; for (const k of ['constraints', 'procs', 'funcs', 'triggers', 'types', 'views']) c[k] = new this[k].constructor(this[k]); return c; }
+  recall(c) { if (!c) return; for (const [k, t] of this.tables) if (k[0] === '@') c.tables.set(k, t); Object.assign(this, c); for (const m of this.temps) for (const [k, real] of m) if (k[0] === '#' && !this.tables.has(real)) m.delete(k); }
   // Table variables ignore ROLLBACK, so their rows are carried across it.
   async rollback() {
     const vars = [...this.tables].filter(([k, t]) => k[0] === '@' && !t.gone); const held = []; for (const [k] of vars) { try { held.push([k, await this.db.query(`SELECT * FROM ${Q(k)}`, [], OPTS)]); } catch { /* made inside this transaction */ } }
-    await this.db.exec('ROLLBACK'); this.tran = 0; this.doomed = false; for (const [k, r] of held) { try { await this.db.exec(`TRUNCATE ${Q(k)}`); } catch { continue; } for (const row of r.rows) await this.db.query(`INSERT INTO ${Q(k)} (${r.fields.map((f) => Q(f.name)).join(', ')}) VALUES (${row.map((v) => v === null ? 'NULL' : S(v)).join(', ')})`); }
+    await this.db.exec('ROLLBACK'); this.tran = 0; this.doomed = false; this.recall(this.keep); this.keep = null; for (const [k, r] of held) { try { await this.db.exec(`TRUNCATE ${Q(k)}`); } catch { continue; } for (const row of r.rows) await this.db.query(`INSERT INTO ${Q(k)} (${r.fields.map((f) => Q(f.name)).join(', ')}) VALUES (${row.map((v) => v === null ? 'NULL' : S(v)).join(', ')})`); }
   }
   async s_rollback(s, scope) {
     if (s.name) { const n = s.name[0] === '@' ? scope.vars.get(s.name)?.val : s.name; if (this.saves?.has(n.toLowerCase())) { if (this.doomed) throw new TsqlError(3931, 'The current transaction cannot be committed and cannot be rolled back to a savepoint. Roll back the entire transaction.', { line: s.line }); await this.db.exec(`ROLLBACK TO SAVEPOINT ${Q(`sp_${n}`)}`); return null; } if (!this.tran) throw new TsqlError(3903, 'The ROLLBACK TRANSACTION request has no corresponding BEGIN TRANSACTION.', { line: s.line }); throw new TsqlError(6401, `Cannot roll back ${n}. No transaction or savepoint of that name was found.`, { line: s.line }); }
@@ -298,20 +301,22 @@ export class Engine {
   }
   async s_createtable(s, scope) { const dest = this.newTable(s.name, scope); if (!dest.temp && this.tables.has(dest.key)) throw new TsqlError(2714, `There is already an object named '${s.name.at(-1)}' in the database.`); try { await this.createTable(dest, s, scope); } catch (e) { if (dest.temp) this.temps.at(-1).delete(s.name.at(-1).toLowerCase()); throw e; } return null; }
   async createTable(dest, def, scope) {
-    const g = this.gen(scope), base = dest.show.replace(/^[#@]+/, ''), cons = [...def.cons], after = []; const cols = []; this.constraints ||= new Map();
+    const g = this.gen(scope), base = dest.show.replace(/^[#@]+/, ''), cons = [...def.cons], after = []; const cols = []; 
     const pkCols = new Set([...def.cons, ...def.cols.flatMap((c) => c.cons)].filter((c) => c.con === 'pk').flatMap((c) => c.cols.map((x) => x.name.toLowerCase())));
     for (const c of def.cols) {
       this.shown(c.name); cons.push(...c.cons);
       if (c.computed) { const plain = def.cols.filter((x) => !x.computed); const probe = await this.pg(`SELECT ${g.x(c.computed)} FROM (SELECT ${plain.map((x) => `NULL::${pgType(x.type, true).replace(/ COLLATE .*/, '')} AS ${Q(x.name)}`).join(', ')}) "$p"`); const t = await this.pg(`SELECT format_type(${probe.fields[0].dataTypeID}, NULL)`); cols.push(`${Q(c.name)} ${t.rows[0][0]} GENERATED ALWAYS AS (${g.x(c.computed)}) STORED`); continue; }
       const id = c.identity ? ` GENERATED BY DEFAULT AS IDENTITY (START WITH ${c.identity[0]} INCREMENT BY ${c.identity[1]})` : ''; cols.push(`${Q(c.name)} ${pgType(c.type, true)}${id}${c.notNull || c.identity || pkCols.has(c.name.toLowerCase()) ? ' NOT NULL' : ''}${c.dflt ? ` DEFAULT ${this.dflt(g, c.dflt.e, c.type)}` : ''}`);
     }
-    let n = 0; for (const c of cons) { const name = c.name || `${{ pk: 'PK', unique: 'UQ', check: 'CK', fk: 'FK', index: 'IX' }[c.con]}__${base}${c.con === 'pk' ? '' : `__${++n}`}`; if (c.con === 'index') { after.push(this.indexSql({ name: c.name, cols: c.cols, include: c.include, unique: c.unique, where: c.where }, dest.sql, g)); this.shown(c.name); continue; } cols.push(this.constraint(c, name, g, scope, def)); }
+    let n = 0; for (const c of cons) { const name = c.name || `${{ pk: 'PK', unique: 'UQ', check: 'CK', fk: 'FK', index: 'IX' }[c.con]}__${base}${c.con === 'pk' ? '' : `__${++n}`}`; if (c.con === 'index') { after.push(this.indexSql({ name: c.name, cols: c.cols, include: c.include, unique: c.unique, where: c.where }, dest.sql, g, dest.key)); this.shown(c.name); continue; } cols.push(this.constraint(c, name, g, scope, def, dest.key)); }
     await this.pg(`CREATE ${dest.temp ? 'TEMP ' : ''}TABLE ${dest.sql} (${cols.join(', ')})`); for (const a of after) await this.pg(a); if (cons.some((c) => c.con === 'pk' && String(c.clustered).toUpperCase() === 'NONCLUSTERED')) await this.pg(`COMMENT ON TABLE ${dest.sql} IS 'heap'`);
+    for (const c of def.cols) if (c.dflt) this.noteDefault(c.dflt.name, base, c.name, dest.key);
     this.tables.set(dest.key, { cols: def.cols.map((c) => ({ name: c.name.toLowerCase(), identity: !!c.identity, computed: !!c.computed, type: c.type })), pk: [...pkCols], show: dest.show });
   }
   dflt(g, e, type) { const x = g.x(e); return isText(type) || e.k === 'null' ? x : /^(BIT)$/.test(type.base) ? x : e.k === 'str' && /DATE|TIME/.test(type.base) ? `${x}::${pgType(type)}` : `(${x})`; }
-  constraint(c, name, g, scope, def) {
-    this.shown(name); this.constraints.set(name.toLowerCase(), { pk: c.con === 'pk', cols: c.con === 'check' ? this.colsIn(c.cond) : c.con === 'fk' ? c.refCols || c.cols.map((x) => x.name || x) : null }); const cols = (l) => l.map((x) => Q(x.name || x)).join(', ');
+  noteDefault(name, table, col, on) { const n = name || `DF__${table}__${col}__${++this.nTemp}`; this.shown(n); this.constraints.set(n.toLowerCase(), { dflt: col, on, uses: [col.toLowerCase()], show: n }); }
+  constraint(c, name, g, scope, def, on) {
+    const uses = (c.con === 'check' ? this.colsIn(c.cond) : c.cols.map((x) => x.name || x)).map((x) => x.toLowerCase()); this.shown(name); this.constraints.set(name.toLowerCase(), { on, uses, show: name, pk: c.con === 'pk', cols: c.con === 'check' ? this.colsIn(c.cond) : c.con === 'fk' ? c.refCols || c.cols.map((x) => x.name || x) : null }); const cols = (l) => l.map((x) => Q(x.name || x)).join(', ');
     switch (c.con) {
       case 'pk': return `CONSTRAINT ${Q(name)} UNIQUE (${cols(c.cols)})`; case 'unique': return `CONSTRAINT ${Q(name)} UNIQUE NULLS NOT DISTINCT (${cols(c.cols)})`; case 'check': return `CONSTRAINT ${Q(name)} CHECK (${g.c(c.cond)})`;
       case 'fk': { const ref = this.table(c.ref, scope); const rc = c.refCols || ref?.pk || (def && c.ref.at(-1).toLowerCase() === def.name?.at(-1).toLowerCase() ? def.pk : []); return `CONSTRAINT ${Q(name)} FOREIGN KEY (${cols(c.cols)}) REFERENCES ${g.name(c.ref)} (${rc.map(Q).join(', ')})${c.on}`; }
@@ -319,21 +324,67 @@ export class Engine {
     }
   }
   colsIn(e, out = new Set()) { if (e && typeof e === 'object') { if (e.k === 'col') out.add(e.parts.at(-1)); else Object.values(e).forEach((v) => this.colsIn(v, out)); } return [...out]; }
-  indexSql(s, table, g) { this.shown(s.name); (this.constraints ||= new Map()).set(s.name.toLowerCase(), { index: true }); return `CREATE ${s.unique ? 'UNIQUE ' : ''}INDEX ${Q(s.name)} ON ${table} (${s.cols.map((c) => `${Q(c.name)}${c.desc ? ' DESC' : ''}`).join(', ')})${s.include?.length ? ` INCLUDE (${s.include.map(Q).join(', ')})` : ''}${s.unique ? ' NULLS NOT DISTINCT' : ''}${s.where ? ` WHERE ${g.c(s.where)}` : ''}`; }
-  async s_createindex(s, scope) { const g = this.gen(scope); if (s.store || !s.cols.length) return null; await this.pg(this.indexSql(s, g.name(s.table), g)); if (s.clustered) await this.pg(`COMMENT ON INDEX ${g.name(s.table).includes('.') ? `${g.name(s.table).split('.')[0]}.` : ''}${Q(s.name)} IS 'clustered'`); return null; }
-  async s_altertable(s, scope) {
-    const g = this.gen(scope), t = g.name(s.table), info = this.table(s.table, scope); if (!info) throw new TsqlError(4902, `Cannot find the object "${s.table.at(-1)}" because it does not exist or you do not have permissions.`);
-    if (s.add) for (const c of s.add) { if (c.con === 'default') { await this.pg(`ALTER TABLE ${t} ALTER COLUMN ${Q(c.col)} SET DEFAULT ${g.x(c.e)}`); continue; } if (c.con) { if (c.con === 'pk') for (const k of c.cols) await this.pg(`ALTER TABLE ${t} ALTER COLUMN ${Q(k.name)} SET NOT NULL`); await this.pg(`ALTER TABLE ${t} ADD ${this.constraint(c, c.name || `${c.con.toUpperCase()}__${s.table.at(-1)}__${++this.nTemp}`, g, scope)}`); if (c.con === 'pk') info.pk = c.cols.map((k) => k.name.toLowerCase()); continue; }
-      this.shown(c.name); if (c.computed) { const p = await this.pg(`SELECT ${g.x(c.computed)} FROM ${t} LIMIT 0`); const ty = await this.pg(`SELECT format_type(${p.fields[0].dataTypeID}, NULL)`); await this.pg(`ALTER TABLE ${t} ADD COLUMN ${Q(c.name)} ${ty.rows[0][0]} GENERATED ALWAYS AS (${g.x(c.computed)}) STORED`); } else await this.pg(`ALTER TABLE ${t} ADD COLUMN ${Q(c.name)} ${pgType(c.type, true)}${c.identity ? ` GENERATED BY DEFAULT AS IDENTITY (START WITH ${c.identity[0]} INCREMENT BY ${c.identity[1]})` : ''}${c.notNull ? ' NOT NULL' : ''}${c.dflt ? ` DEFAULT ${this.dflt(g, c.dflt.e, c.type)}` : ''}`); info.cols.push({ name: c.name.toLowerCase(), identity: !!c.identity, computed: !!c.computed, type: c.type }); }
-    if (s.drop) for (const n of s.drop.names) { await this.pg(`ALTER TABLE ${t} DROP ${s.drop.what} ${s.drop.ifx ? 'IF EXISTS ' : ''}${Q(n)}`); if (s.drop.what === 'COLUMN') info.cols = info.cols.filter((c) => c.name !== n.toLowerCase()); }
-    if (s.alterCol) { const c = s.alterCol; await this.pg(`ALTER TABLE ${t} ALTER COLUMN ${Q(c.name)} TYPE ${pgType(c.type, true)}`); if (c.nn !== null) await this.pg(`ALTER TABLE ${t} ALTER COLUMN ${Q(c.name)} ${c.nn ? 'SET' : 'DROP'} NOT NULL`); }
+  indexSql(s, table, g, on) { this.shown(s.name); this.constraints.set(s.name.toLowerCase(), { index: true, on, uses: [...s.cols.map((c) => c.name), ...(s.include || [])].map((x) => x.toLowerCase()), show: s.name }); return `CREATE ${s.unique ? 'UNIQUE ' : ''}INDEX ${Q(s.name)} ON ${table} (${s.cols.map((c) => `${Q(c.name)}${c.desc ? ' DESC' : ''}`).join(', ')})${s.include?.length ? ` INCLUDE (${s.include.map(Q).join(', ')})` : ''}${s.unique ? ' NULLS NOT DISTINCT' : ''}${s.where ? ` WHERE ${g.c(s.where)}` : ''}`; }
+  /* A change of the schema that fails takes the rest of the batch and the open transaction with it, other than a failed INSERT. */
+  async ddl(fn, last) {
+    const verb = this.verb, before = this.catalog(); this.verb = 'ALTER TABLE';
+    try { return await this.atomic(fn); } catch (x) {
+      const e = this.wrap(x); this.recall(before); Object.assign(e, { abort: true, dooms: true, ended: [515, 1505, 245, 241, 8114, 2628].includes(e.number) }); if (e.number === 515) e.message = e.message.replace(/ALTER TABLE fails\.$/, 'UPDATE fails.');
+      if (e.number === 1505 && last) e.last = new TsqlError(1750, 'Could not create constraint or index. See previous errors.'); throw e;
+    } finally { this.verb = verb; }
+  }
+  where(parts, scope) { const n = parts.at(-1); return n[0] === '#' ? this.tempName(n) : n[0] === '@' ? scope.vars.get(n)?.table : this.key(parts); }
+  async s_createindex(s, scope) { const g = this.gen(scope); if (s.store || !s.cols.length) return null; return this.ddl(async () => { await this.pg(this.indexSql(s, g.name(s.table), g, this.where(s.table, scope))); if (s.clustered) await this.pg(`COMMENT ON INDEX ${g.name(s.table).includes('.') ? `${g.name(s.table).split('.')[0]}.` : ''}${Q(s.name)} IS 'clustered'`); return null; }); }
+  s_altertable(s, scope) { return this.ddl(() => this.alterTable(s, scope), true); }
+  async alterTable(s, scope) {
+    const g = this.gen(scope), t = g.name(s.table), full = s.table.join('.'), last = s.table.at(-1), key = this.where(s.table, scope), info = this.table(s.table, scope), E = (n, m, then) => Object.assign(new TsqlError(n, m), then && { last: new TsqlError(...then) });
+    if (!info) throw E(4902, `Cannot find the object "${full}" because it does not exist or you do not have permissions.`);
+    const col = (n) => info.cols.find((c) => c.name === n.toLowerCase()), run = (x) => this.pg(`ALTER TABLE ${t} ${x}`), old = s.nocheck ? ' NOT VALID' : '';
+    const constrain = async (c) => { if (c.con === 'pk') for (const k of c.cols) await run(`ALTER COLUMN ${Q(k.name)} SET NOT NULL`); await run(`ADD ${this.constraint(c, c.name || `${{ pk: 'PK', unique: 'UQ', check: 'CK', fk: 'FK' }[c.con]}__${last}__${++this.nTemp}`, g, scope, null, key)}${/check|fk/.test(c.con) ? old : ''}`); if (c.con === 'pk') info.pk = c.cols.map((k) => k.name.toLowerCase()); };
+    for (const c of s.add || []) {
+      if (c.con === 'default') { const on = col(c.col); if (!on) throw E(1752, `Column '${c.col}' in table '${last}' is invalid for creating a default constraint.`); await run(`ALTER COLUMN ${Q(c.col)} SET DEFAULT ${this.dflt(g, c.e, on.type)}`); this.noteDefault(c.name, last, c.col, key); continue; }
+      if (c.con === 'index') { await this.pg(this.indexSql(c, t, g, key)); continue; } if (c.con) { await constrain(c); continue; }
+      if (col(c.name)) throw E(2705, `Column names in each table must be unique. Column name '${c.name}' in table '${full}' is specified more than once.`); this.shown(c.name);
+      if (c.computed) { const p = await this.pg(`SELECT ${g.x(c.computed)} FROM ${t} LIMIT 0`); const ty = await this.pg(`SELECT format_type(${p.fields[0].dataTypeID}, NULL)`); await run(`ADD COLUMN ${Q(c.name)} ${ty.rows[0][0]} GENERATED ALWAYS AS (${g.x(c.computed)}) STORED`); }
+      else {
+        if (c.notNull && !c.dflt && !c.identity && (await this.pg(`SELECT 1 FROM ${t} LIMIT 1`)).rows.length) throw E(4901, `ALTER TABLE only allows columns to be added that can contain nulls, or have a DEFAULT definition specified, or the column being added is an identity or timestamp column, or alternatively if none of the previous conditions are satisfied the table must be empty to allow addition of this column. Column '${c.name}' cannot be added to non-empty table '${last}' because it does not satisfy these conditions.`);
+        const d = c.dflt ? this.dflt(g, c.dflt.e, c.type) : '', later = d && !c.notNull && !c.withValues; // the old rows of a column that allows NULL stay NULL
+        await run(`ADD COLUMN ${Q(c.name)} ${pgType(c.type, true)}${c.identity ? ` GENERATED BY DEFAULT AS IDENTITY (START WITH ${c.identity[0]} INCREMENT BY ${c.identity[1]})` : ''}${c.notNull ? ' NOT NULL' : ''}${d && !later ? ` DEFAULT ${d}` : ''}`); if (later) await run(`ALTER COLUMN ${Q(c.name)} SET DEFAULT ${d}`); if (d) this.noteDefault(c.dflt.name, last, c.name, key);
+      }
+      info.cols.push({ name: c.name.toLowerCase(), identity: !!c.identity, computed: !!c.computed, type: c.type }); for (const x of c.cons) await constrain(x);
+    }
+    for (const { what, ifx, name } of s.drop || []) {
+      const low = name.toLowerCase(), c = this.constraints.get(low);
+      if (what === 'COLUMN') {
+        if (!col(name)) { if (ifx) continue; throw E(4924, `ALTER TABLE DROP COLUMN failed because column '${name}' does not exist in table '${last}'.`); }
+        for (const x of this.constraints.values()) if (x.on === key && x.uses?.includes(low)) throw E(5074, `The ${x.index ? 'index' : 'object'} '${x.show}' is dependent on column '${name}'.`, [4922, `ALTER TABLE DROP COLUMN ${name} failed because one or more objects access this column.`]);
+        await run(`DROP COLUMN ${Q(name)}`); info.cols = info.cols.filter((x) => x.name !== low); continue;
+      }
+      if (!c || c.on !== key || c.index) { if (ifx) continue; throw E(3728, `'${name}' is not a constraint.`, [3727, 'Could not drop constraint. See previous errors.']); }
+      await run(c.dflt ? `ALTER COLUMN ${Q(c.dflt)} DROP DEFAULT` : `DROP CONSTRAINT ${Q(name)}`); this.constraints.delete(low); if (c.pk) info.pk = [];
+    }
+    if (s.alterCol) {
+      const c = s.alterCol, was = col(c.name); if (!was) throw E(4924, `ALTER TABLE ALTER COLUMN failed because column '${c.name}' does not exist in table '${last}'.`);
+      await run(`ALTER COLUMN ${Q(c.name)} TYPE ${pgType(c.type, true)}${isText(c.type) ? '' : ` USING ${g.x({ k: 'cast', e: { k: 'col', parts: [c.name] }, type: c.type })}`}`); was.type = c.type; await run(`ALTER COLUMN ${Q(c.name)} ${c.nn ? 'SET' : 'DROP'} NOT NULL`);
+    }
     return null;
+  }
+  async rename(s, scope) {
+    const v = []; for (const a of s.args) v.push(String(await this.value(a.e, scope) ?? '')); const parts = v[0].replace(/[[\]]/g, '').split('.'), to = v[1];
+    if (/^column$/i.test(v[2] || '')) {
+      const from = parts.pop(), low = from.toLowerCase(), info = parts.length && this.table(parts, scope), c = info && info.cols.find((x) => x.name === low); if (!c) throw new TsqlError(15248, 'Either the parameter @objname is ambiguous or the claimed @objtype (COLUMN) is wrong.', { severity: 11 });
+      await this.pg(`ALTER TABLE ${this.gen(scope).name(parts)} RENAME COLUMN ${Q(from)} TO ${Q(to)}`); c.name = to.toLowerCase(); info.pk = info.pk.map((x) => (x === low ? c.name : x)); for (const x of this.constraints.values()) if (x.on === this.where(parts, scope)) { x.uses = x.uses.map((u) => (u === low ? c.name : u)); if (x.dflt?.toLowerCase() === low) x.dflt = to; }
+    } else {
+      const key = this.key(parts), t = this.tables.get(key); if (!t) throw new TsqlError(15225, `No item by the name of '${v[0]}' could be found in the current database 'practice', given that @itemtype was input as '(null)'.`, { severity: 11 }); const now = this.key([...parts.slice(0, -1), to]); if (this.tables.has(now)) throw new TsqlError(15335, `Error: The new name '${to}' is already in use as a OBJECT name and would cause a duplicate that is not permitted.`, { severity: 11 });
+      await this.pg(`ALTER TABLE ${this.gen(scope).name(parts)} RENAME TO ${Q(to)}`); this.tables.delete(key); t.show = to; this.tables.set(now, t); for (const x of this.constraints.values()) if (x.on === key) x.on = now; if (this.triggers.has(key)) { this.triggers.set(now, this.triggers.get(key)); this.triggers.delete(key); }
+    }
+    this.shown(to); this.say('Caution: Changing any part of an object name could break scripts and stored procedures.', 'print'); return null;
   }
   async s_truncate(s, scope) { const t = this.table(s.table, scope); if (!t) throw new TsqlError(4701, `Cannot find the object "${s.table.at(-1)}" because it does not exist or you do not have permissions.`); this.last = s.table.at(-1); await this.pg(`TRUNCATE TABLE ${this.gen(scope).name(s.table)} RESTART IDENTITY`); return null; }
   async s_drop(s, scope) {
     for (const { n } of s.names) {
       const last = n.at(-1), key = this.key(n), gone = () => { if (!s.ifx) throw new TsqlError(3701, `Cannot drop the ${s.what.toLowerCase()} '${n.join('.')}', because it does not exist or you do not have permission.`, { severity: 11 }); };
-      if (s.what === 'TABLE') { const g = this.gen(scope); if (last[0] === '#') { const real = this.tempName(last); if (!this.tables.has(real)) { gone(); continue; } await this.pg(`DROP TABLE ${Q(real)}`); this.tables.delete(real); for (const m of this.temps) m.delete(last.toLowerCase()); continue; } if (!this.tables.has(key)) { gone(); continue; } await this.pg(`DROP TABLE ${g.name(n)}`); this.tables.delete(key); this.triggers.delete(key); }
+      if (s.what === 'TABLE') { const g = this.gen(scope); if (last[0] === '#') { const real = this.tempName(last); if (!this.tables.has(real)) { gone(); continue; } await this.pg(`DROP TABLE ${Q(real)}`); this.tables.delete(real); for (const m of this.temps) m.delete(last.toLowerCase()); continue; } if (!this.tables.has(key)) { gone(); continue; } await this.pg(`DROP TABLE ${g.name(n)}`); this.tables.delete(key); this.triggers.delete(key); for (const [k, c] of this.constraints) if (c.on === key) this.constraints.delete(k); }
       else if (s.what === 'PROCEDURE') { if (!this.procs.delete(key)) gone(); } else if (s.what === 'FUNCTION') { const f = this.funcs.get(key); if (!f) { gone(); continue; } this.funcs.delete(key); if (f.kind === 'scalar') await this.pg(`DROP FUNCTION ${n.length > 1 ? n.map(Q).join('.') : `dbo.${Q(last)}`}`); }
       else if (s.what === 'VIEW') { if (!this.views.delete(key)) { gone(); continue; } await this.pg(`DROP VIEW ${n.length > 1 ? n.map(Q).join('.') : `dbo.${Q(last)}`}`); } else if (s.what === 'TRIGGER') { let hit = false; for (const [k, l] of this.triggers) { const m = l.filter((t) => t.key !== key); if (m.length < l.length) hit = true; this.triggers.set(k, m); } if (!hit) gone(); }
       else if (s.what === 'TYPE') { if (!this.types.delete(key)) gone(); } else if (s.what === 'INDEX') await this.pg(`DROP INDEX ${s.ifx ? 'IF EXISTS ' : ''}${Q(last)}`); else await this.pg(`DROP ${s.what} ${s.ifx ? 'IF EXISTS ' : ''}${s.what === 'SCHEMA' ? Q(last) : n.map(Q).join('.')}`);
@@ -435,7 +486,7 @@ export class Engine {
   }
   s_trigger(s) { if (s.when === 'INSTEAD') new Gen(this, {}).no('INSTEAD OF triggers'); const k = this.key(s.table); const l = (this.triggers.get(k) || []).filter((t) => t.key !== this.key(s.name)); l.push({ key: this.key(s.name), name: s.name.at(-1), events: s.events, body: s.body }); this.triggers.set(k, l); return null; }
   async s_exec(s, scope) {
-    const n = s.name.at(-1).toLowerCase(); if (n === 'sp_executesql') return this.executeSql(s, scope); if (/^(sp_|xp_)/.test(n) && !this.procs.has(this.key(s.name))) new Gen(this, scope).no(s.name.at(-1), s.line);
+    const n = s.name.at(-1).toLowerCase(); if (n === 'sp_executesql') return this.executeSql(s, scope); if (n === 'sp_rename') return this.rename(s, scope); if (/^(sp_|xp_)/.test(n) && !this.procs.has(this.key(s.name))) new Gen(this, scope).no(s.name.at(-1), s.line);
     const p = this.procs.get(this.key(s.name)); if (!p) throw new TsqlError(2812, `Could not find stored procedure '${s.name.join('.')}'.`, { state: 62 }); const vars = new Map(), back = []; let pos = 0, named = false;
     for (const a of s.args) { let q; if (a.name) { named = true; q = p.params.find((x) => x.name === a.name); if (!q) throw new TsqlError(8145, `${a.name} is not a parameter for procedure ${p.name.at(-1)}.`); } else { if (named) throw new TsqlError(119, `Must pass parameter number ${pos + 1} and subsequent parameters as '@name = value'.`, { severity: 15 }); q = p.params[pos++]; if (!q) throw new TsqlError(8144, `Procedure or function ${p.name.at(-1)} has too many arguments specified.`); } if (a.dflt) continue; const tt = this.types.get(this.key([q.type.schema || 'dbo', q.type.base])); if (tt?.table) { vars.set(q.name, { table: scope.vars.get(a.e.name)?.table }); continue; } vars.set(q.name, { type: q.type, val: this.str(await this.value(a.e, scope, q.type)) }); if (a.out) { if (!q.out) throw new TsqlError(8162, `The formal parameter "${q.name}" was not declared as an OUTPUT parameter, but the actual parameter passed in requested output.`); back.push([a.e.name, q.name]); } }
     for (const q of p.params) if (!vars.has(q.name)) { if (!q.dflt) throw Object.assign(new TsqlError(201, `Procedure or function '${p.name.at(-1)}' expects parameter '${q.name}', which was not supplied.`), { proc: this.full(p.name) }); vars.set(q.name, { type: q.type, val: this.str(await this.value(q.dflt, { vars: new Map() }, q.type)) }); }

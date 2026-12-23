@@ -675,3 +675,719 @@ SELECT TradeId FROM Trades WHERE TradedAt >= DATEFROMPARTS(2026, 1, 1) AND Trade
 SELECT TradeId, RANK() OVER (ORDER BY Symbol) AS r, DENSE_RANK() OVER (ORDER BY Symbol) AS d, ROW_NUMBER() OVER (ORDER BY Symbol, TradeId) AS n FROM Trades ORDER BY n;
 ### sum-over-filter
 SELECT TradeId, SUM(CASE WHEN Side = 'S' THEN Qty END) OVER (PARTITION BY Symbol ORDER BY TradeId) AS s FROM Trades ORDER BY TradeId;
+
+### schema: alter column not null with nulls
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ALTER COLUMN broker varchar(10) NOT NULL;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add not null column to a filled table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD b int NOT NULL;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add not null column to an empty table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+DELETE FROM dbo.t1;
+ALTER TABLE dbo.t1 ADD b int NOT NULL;
+GO
+INSERT INTO dbo.t1 VALUES (7, 'Z', 1, 2);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add check that rows break
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT qq CHECK (q > 5);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add check over two columns that rows break
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT qq CHECK (q > id + 3);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add unique that rows break
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT qq UNIQUE (q);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: create unique index that rows break
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE UNIQUE INDEX qq ON dbo.t1 (q);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed alter in a transaction
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+INSERT INTO dbo.log1 VALUES (0);
+ALTER TABLE dbo.t1 ADD b int NOT NULL;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed check in a transaction
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+INSERT INTO dbo.log1 VALUES (0);
+ALTER TABLE dbo.t1 ADD CONSTRAINT qq CHECK (q > 5);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed unique index in a transaction
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+INSERT INTO dbo.log1 VALUES (0);
+CREATE UNIQUE INDEX qq ON dbo.t1 (q);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed alter in try, in a transaction
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+BEGIN TRY
+  ALTER TABLE dbo.t1 ADD b int NOT NULL;
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, ERROR_MESSAGE() AS m, XACT_STATE() AS x;
+  ROLLBACK;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed check in try, in a transaction
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+BEGIN TRY
+  ALTER TABLE dbo.t1 ADD CONSTRAINT qq CHECK (q > 5);
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, XACT_STATE() AS x;
+  ROLLBACK;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed alter column in try
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRY
+  ALTER TABLE dbo.t1 ALTER COLUMN broker varchar(10) NOT NULL;
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, XACT_STATE() AS x;
+END CATCH;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed unique index in try
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRY
+  CREATE UNIQUE INDEX qq ON dbo.t1 (q);
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, ERROR_MESSAGE() AS m;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: failed unique constraint in try
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRY
+  ALTER TABLE dbo.t1 ADD CONSTRAINT qq UNIQUE (q);
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, ERROR_MESSAGE() AS m;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: nullable column with default
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD note varchar(5) NULL CONSTRAINT dn DEFAULT 'x' WITH VALUES, z int NULL DEFAULT 7, w int DEFAULT 1;
+GO
+INSERT INTO dbo.t1 (id) VALUES (3);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: not null column with default
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD note varchar(5) NOT NULL DEFAULT 'x', d date NOT NULL CONSTRAINT dd DEFAULT '2026-01-05';
+GO
+INSERT INTO dbo.t1 (id) VALUES (3);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: check with nocheck
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 WITH NOCHECK ADD CONSTRAINT qq CHECK (q > 5);
+GO
+INSERT INTO dbo.t1 VALUES (3, 'B', 4);
+GO
+INSERT INTO dbo.t1 VALUES (4, 'B', 6);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: check with check
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 WITH CHECK ADD CONSTRAINT qq CHECK (q > 4);
+GO
+UPDATE dbo.t1 SET q = 3 WHERE id = 1;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a missing column
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 DROP COLUMN nope;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a missing column if it exists
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 DROP COLUMN IF EXISTS nope;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a missing constraint
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 DROP CONSTRAINT nope;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add a column twice
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD broker int;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter a missing table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.nope ADD broker int;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter a missing column
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ALTER COLUMN nope int;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter column to a type that does not fit
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ALTER COLUMN broker int;
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter column to a shorter text
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+UPDATE dbo.t1 SET broker = 'LONGNAME' WHERE id = 1;
+ALTER TABLE dbo.t1 ALTER COLUMN broker varchar(4);
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: rename a column
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+EXEC sp_rename 'dbo.t1.broker', 'broker_code', 'COLUMN';
+GO
+SELECT broker_code FROM dbo.t1 ORDER BY id;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a column with a default
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT dq DEFAULT 9 FOR q;
+GO
+INSERT INTO dbo.t1 (id) VALUES (3);
+GO
+ALTER TABLE dbo.t1 DROP COLUMN q;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a default and then the column
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT dq DEFAULT 9 FOR q;
+ALTER TABLE dbo.t1 DROP CONSTRAINT dq;
+ALTER TABLE dbo.t1 DROP COLUMN q;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: backfill in batches
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD b int NULL;
+GO
+DECLARE @n int = 1;
+WHILE @n > 0
+BEGIN
+  UPDATE TOP (1) dbo.t1 SET b = id * 10 WHERE b IS NULL;
+  SET @n = @@ROWCOUNT;
+  INSERT INTO dbo.log1 VALUES (@n);
+END;
+ALTER TABLE dbo.t1 ALTER COLUMN b int NOT NULL;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+### schema: drop a column with an index
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE INDEX ix_q ON dbo.t1 (q);
+GO
+ALTER TABLE dbo.t1 DROP COLUMN q;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop a column with a check
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT ck CHECK (q > 0);
+GO
+ALTER TABLE dbo.t1 DROP COLUMN q;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: dependent column in try
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT dq DEFAULT 9 FOR q;
+GO
+BEGIN TRY
+  ALTER TABLE dbo.t1 DROP COLUMN q;
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, ERROR_MESSAGE() AS m;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: missing constraint in try
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRY
+  ALTER TABLE dbo.t1 DROP CONSTRAINT nope;
+END TRY
+BEGIN CATCH
+  SELECT ERROR_NUMBER() AS n, ERROR_MESSAGE() AS m;
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter column says nothing about null
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE TABLE dbo.t2 (id int NOT NULL PRIMARY KEY, a int NOT NULL);
+INSERT INTO dbo.t2 VALUES (1, 2);
+ALTER TABLE dbo.t2 ALTER COLUMN a bigint;
+GO
+INSERT INTO dbo.t2 VALUES (2, NULL);
+GO
+SELECT * FROM dbo.t2;
+DROP TABLE dbo.t2;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter column from decimal to int
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE TABLE dbo.t2 (a decimal(10,2), b varchar(20));
+INSERT INTO dbo.t2 VALUES (2.75, '2026-01-05');
+ALTER TABLE dbo.t2 ALTER COLUMN a int;
+ALTER TABLE dbo.t2 ALTER COLUMN b date;
+GO
+SELECT * FROM dbo.t2;
+DROP TABLE dbo.t2;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add a column with a check
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD side char(1) NULL CONSTRAINT cs CHECK (side IN ('B', 'S'));
+GO
+INSERT INTO dbo.t1 VALUES (3, 'B', 4, 'X');
+GO
+INSERT INTO dbo.t1 VALUES (4, 'B', 4, 'S');
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add two columns and a check over both
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD bid int NULL, ask int NULL, CONSTRAINT ba CHECK (bid <= ask);
+GO
+INSERT INTO dbo.t1 VALUES (3, 'B', 4, 8, 7);
+GO
+INSERT INTO dbo.t1 VALUES (4, 'B', 4, 7, 8);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: one bad item undoes the whole alter
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD fine int NULL, bad int NOT NULL;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: schema change rolled back
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+ALTER TABLE dbo.t1 ADD extra int NULL;
+CREATE TABLE dbo.t2 (a int);
+ROLLBACK;
+GO
+CREATE TABLE dbo.t2 (b int);
+SELECT * FROM dbo.t2;
+DROP TABLE dbo.t2;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: temporary table rolled back
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+CREATE TABLE #w (a int);
+ROLLBACK;
+GO
+CREATE TABLE #w (b int);
+INSERT INTO #w VALUES (3);
+SELECT * FROM #w;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: alter a temporary table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE TABLE #w (a int);
+INSERT INTO #w VALUES (1);
+ALTER TABLE #w ADD b int NULL;
+GO
+UPDATE #w SET b = a + 1;
+SELECT * FROM #w;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: rename a table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+EXEC sp_rename 'dbo.t1', 't9';
+GO
+SELECT * FROM dbo.t9 ORDER BY id;
+EXEC sp_rename 'dbo.t9', 't1';
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: rename a missing column
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+EXEC sp_rename 'dbo.t1.nope', 'x', 'COLUMN';
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: rename a missing table
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+EXEC sp_rename 'dbo.nope', 'x';
+INSERT INTO dbo.log1 VALUES (1);
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: swap two tables
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE TABLE dbo.t2 (id int NOT NULL PRIMARY KEY, broker varchar(20) NOT NULL, q bigint);
+INSERT INTO dbo.t2 SELECT id, ISNULL(broker, '?'), q FROM dbo.t1;
+BEGIN TRAN;
+EXEC sp_rename 'dbo.t1', 't1_old';
+EXEC sp_rename 'dbo.t2', 't1';
+COMMIT;
+GO
+SELECT * FROM dbo.t1_old ORDER BY id;
+DROP TABLE dbo.t1_old;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: drop constraint and column together
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+ALTER TABLE dbo.t1 ADD CONSTRAINT dq DEFAULT 9 FOR q;
+GO
+ALTER TABLE dbo.t1 DROP CONSTRAINT dq, COLUMN q;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: add a primary key
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+CREATE TABLE dbo.t2 (a int NOT NULL, b int);
+INSERT INTO dbo.t2 VALUES (1, 1), (2, 1);
+ALTER TABLE dbo.t2 ADD CONSTRAINT pk2 PRIMARY KEY (a);
+GO
+INSERT INTO dbo.t2 VALUES (2, 5);
+GO
+SELECT * FROM dbo.t2 ORDER BY a;
+DROP TABLE dbo.t2;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### schema: write after a doomed schema change
+CREATE TABLE dbo.log1 (n int);
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,5);
+GO
+BEGIN TRAN;
+BEGIN TRY
+  ALTER TABLE dbo.t1 ADD b int NOT NULL;
+END TRY
+BEGIN CATCH
+  INSERT INTO dbo.log1 VALUES (5);
+END CATCH;
+GO
+SELECT @@TRANCOUNT AS tc;
+SELECT * FROM dbo.log1;
+SELECT * FROM dbo.t1 ORDER BY id;
