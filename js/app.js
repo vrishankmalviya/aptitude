@@ -13,10 +13,28 @@
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
+  const LINK = 'aptitude.sync';
+  let link = null;
+  try { link = JSON.parse(localStorage.getItem(LINK)); } catch {}
+  // Draws the open page again when scores arrive from another device.
+  let redraw = null, showSync = null;
+  const cloud = Sync.create({
+    getScores: () => saved,
+    setScores: (next) => { saved = next; store(); redraw?.(); },
+    store: { get: () => link, set: (next) => { link = next; try { if (next) localStorage.setItem(LINK, JSON.stringify(next)); else localStorage.removeItem(LINK); } catch {} } },
+    onStatus: () => showSync?.(),
+  });
+  // Another tab changed the scores or the link.
+  addEventListener('storage', (e) => {
+    try {
+      if (e.key === KEY) { saved = JSON.parse(e.newValue) || {}; redraw?.(); }
+      if (e.key === LINK) { link = JSON.parse(e.newValue); showSync?.(); }
+    } catch {}
+  });
   const passed = (t) => (saved[t.id]?.best || 0) >= PASS;
 
   let game = null, ticker = 0, jump = 0;
-  const stop = () => { clearInterval(ticker); clearTimeout(jump); game = null; closeTrick(); };
+  const stop = () => { clearInterval(ticker); clearTimeout(jump); game = null; redraw = showSync = null; closeTrick(); };
 
   /* ---------- Pages ---------- */
   const tabs = [['calc', 'Calculate', '#/'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance']];
@@ -61,11 +79,12 @@
         <ul class="topics">${own.filter((t) => t.level === l.n).map((t) =>
           `<li><a class="${passed(t) ? 'done' : ''}" href="#/topic/${t.id}"><i></i><b>${t.name}</b><span>${note(t)}</span></a></li>`).join('')}</ul>
       </div></section>`).join('')}
-      <footer class="band"><div class="wrap"><p class="small">Your scores are saved in this browser only.</p>
+      <footer class="band"><div class="wrap"><p class="small">${link ? 'Your scores are the same on all your connected devices.' : 'Your scores are saved in this browser only.'} <a class="link" href="#/sync">${link ? 'Sync settings' : 'Use on all my devices'}</a></p>
         ${Object.keys(saved).length ? '<button class="link" id="reset">Clear my scores</button>' : ''}</div></footer>`);
     $('reset')?.addEventListener('click', () => {
-      if (confirm('Clear all your scores?')) { saved = {}; store(); trackPage(id); scrollTo(0, 0); }
+      if (confirm(link ? 'Clear all your scores on all your devices?' : 'Clear all your scores?')) { saved = {}; store(); cloud.cleared(); trackPage(id); scrollTo(0, 0); }
     });
+    redraw = () => trackPage(id);
   }
 
   function tablesPage(n) {
@@ -89,6 +108,51 @@
       btn.textContent = on ? 'Show the answers' : 'Cover the answers';
     });
     list.addEventListener('click', (e) => e.target.closest('button')?.classList.toggle('seen'));
+    // Never uncover the answers in the middle of a self-test.
+    redraw = () => { if (!list.classList.contains('covered')) tablesPage(n); };
+  }
+
+  function syncPage(note = '') {
+    const KEYS = 'https://github.com/settings/tokens/new?scopes=gist&description=Aptitude%20and%20Poetry%20Path';
+    page('sync', `<article class="guide band"><div class="wrap one">
+      <a class="link" href="#/">Back to practice</a>
+      <h1>Use on all my devices</h1>
+      <div id="state"></div>
+      <div id="connect">
+        <p class="idea">See the same passed topics and best scores on your phone, tablet and computer.</p>
+        <ol class="steps">
+          <li><a class="link" href="${KEYS}" target="_blank" rel="noreferrer">Make a key on GitHub</a>. Sign in with the same account on every device.</li>
+          <li>For Expiration, choose “No expiration”. Leave only “gist” ticked. Press “Generate token”.</li>
+          <li>Copy the key and paste it here.</li>
+        </ol>
+        <form id="key-form"><label for="key">GitHub key</label>
+          <input id="key" class="field" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ghp_…">
+          <p id="key-error" class="bad" role="alert"></p>
+          <button class="go" id="key-go">Connect this device</button></form>
+        <p class="small">Your scores go into a secret Gist in your own GitHub account. It is not listed anywhere, but anyone who has its link can read it. The key stays in this browser. Do not share it.</p>
+      </div></div></article>`);
+    showSync = () => {
+      const { busy, error } = cloud.status;
+      $('connect').hidden = !!link && error?.code !== 'bad_key';
+      const last = link?.last && new Date(link.last).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      $('state').innerHTML = link ? `<p class="idea" role="status">${error ? `<span class="bad">${error.message}</span>` : `<b>Sync is on.</b> ${note} ${last ? `Last sync: ${last}.` : ''}`}</p>
+        <p class="small">New scores reach your other open devices in about 20 seconds. Each topic keeps your best score from any device.</p>
+        <div class="acts"><button class="go" id="sync-now" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button><button class="alt" id="sync-stop">Stop on this device</button></div>` : '';
+      $('sync-now')?.addEventListener('click', () => cloud.sync());
+      $('sync-stop')?.addEventListener('click', () => { note = ''; cloud.disconnect(); });
+    };
+    showSync();
+    $('key-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const go = $('key-go'), bad = $('key-error');
+      go.disabled = true; go.textContent = 'Connecting…'; bad.textContent = '';
+      try {
+        const found = await cloud.connect($('key').value);
+        note = found ? 'Your scores from your other devices are here.' : 'Now connect your other devices in the same way.';
+        if (go.isConnected) { $('key').value = ''; showSync(); }
+      } catch (err) { bad.textContent = typeof err.code === 'string' ? err.message : 'This did not work. Try again.'; }
+      go.disabled = false; go.textContent = 'Connect this device';
+    });
   }
 
   const heart = () => {
@@ -243,6 +307,7 @@
       const old = saved[id];
       if (!old || first > old.best || (first === old.best && time < old.time)) saved[id] = { best: first, time, of: n };
       store();
+      cloud.changed();
     }
     const need = Math.ceil(n * PASS / ROUND), ok = first >= need, slow = t && time > t.secs;
     const line = g.retry ? (missed.length ? 'Go over those once more' : 'You fixed every one')
@@ -301,10 +366,12 @@
     else if (mix && id === 'tables') start('All tables', tables.slice(1), null, null, id);
     else if (kind === 'tables') tablesPage(Math.min(TABLES, Math.max(1, Math.floor(Number(id)) || 2)));
     else if (kind === 'learn') learnPage(id);
+    else if (kind === 'sync') syncPage();
     else trackPage(tracks.some((x) => x.id === kind) ? kind : 'calc');
     scrollTo(0, 0);
   }
   app.tabIndex = -1;
   addEventListener('hashchange', route);
   route();
+  cloud.start();
 }

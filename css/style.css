@@ -100,6 +100,16 @@ dd{margin:0;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:0 22px}
 .grid li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 
+/* Sync */
+.steps{list-style:decimal;padding-left:22px;display:grid;gap:4px;margin-bottom:22px}
+.steps .link{padding:0;font-weight:700}
+#key-form label{display:block;font-weight:700}
+.field{display:block;width:100%;min-height:52px;margin:6px 0 14px;padding:8px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--page)}
+.bad{color:var(--wrong);font-weight:600}
+#key-error:not(:empty){margin-bottom:14px}
+#key-form .go{margin-bottom:18px}
+button:disabled{opacity:.6;cursor:default}
+
 /* Practice */
 .play{min-height:100dvh;display:flex;flex-direction:column;background:var(--sun);padding-block:10px max(16px,env(safe-area-inset-bottom))}
 .play .wrap{width:100%;max-width:640px;flex:1;display:flex;flex-direction:column}
