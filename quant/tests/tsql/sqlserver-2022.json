@@ -375,5 +375,10 @@
 "rls: function without schemabinding": {"sets":[],"errors":[[4513,1,"Cannot schema bind security policy 'dbo.p1'. 'dbo.f1' is not schema bound."]],"prints":[]},
 "rls: table in use": {"sets":[],"errors":[[3729,1,"Cannot DROP TABLE 'dbo.alerts' because it is being referenced by object 'p1'."]],"prints":[]},
 "rls: policy after another statement": {"sets":[[["one"],[1]],[["two"],[2]]],"errors":[],"prints":[]},
-"rls: wrong column": {"sets":[],"errors":[[207,1,"Invalid column name 'owner_id'."]],"prints":[]}
+"rls: wrong column": {"sets":[],"errors":[[207,1,"Invalid column name 'owner_id'."]],"prints":[]},
+"float to int cuts off": {"sets":[[["id","x_int","x_big","r_int","rounded"],[1,28,28,0,29],[2,3429,3429,34,3430],[3,-28,-28,0,-29],[4,150,150,2,150],[5,10,10,0,10],[6,434,434,4,435]],[["n","exact_numbers","large"],[28,29,9007199254740991]]],"errors":[],"prints":[]},
+"float into an int column": {"sets":[[["n","s"],[28,56],[434,434]]],"errors":[],"prints":[]},
+"decimals in whole-number columns": {"sets":[[["n","s","b","t"],[-2,null,-27,9],[0,null,0,9],[2,null,27,9],[5,-5,2,1],[7,56,1000,3]],[["a","b","part","third","half"],[8,-7,"BC","0.3333333333333333","3.500000"]]],"errors":[],"prints":[]},
+"a number too large for its column": {"sets":[[["n"],[0]]],"errors":[[8115,1,"Arithmetic overflow error converting expression to data type int."]],"prints":["The statement has been terminated."]},
+"a number too large for a small column": {"sets":[[["n"],[0]]],"errors":[[8115,1,"Arithmetic overflow error converting expression to data type smallint."]],"prints":["The statement has been terminated."]}
 }

@@ -1862,3 +1862,41 @@ GO
 CREATE FUNCTION dbo.f1 (@u INT) RETURNS TABLE WITH SCHEMABINDING AS RETURN SELECT 1 AS ok WHERE @u = 1;
 GO
 CREATE SECURITY POLICY dbo.p1 ADD FILTER PREDICATE dbo.f1(owner_id) ON dbo.alerts;
+
+### float to int cuts off
+CREATE TABLE f (id INT, x FLOAT, r REAL);
+INSERT INTO f VALUES (1, 0.29, 0.29), (2, 34.30, 34.30), (3, -0.29, -0.29), (4, 1.5, 2.5), (5, 0.1, 0.7), (6, 4.35, 4.35);
+SELECT id, CAST(x * 100 AS INT) AS x_int, CAST(x * 100 AS BIGINT) AS x_big, CONVERT(INT, r) AS r_int, CAST(ROUND(x * 100, 0) AS INT) AS rounded FROM f ORDER BY id;
+DECLARE @n INT = (SELECT x * 100 FROM f WHERE id = 1);
+SELECT @n AS n, CAST(0.29 * 100 AS INT) AS exact_numbers, CAST(CAST(9007199254740991 AS FLOAT) AS BIGINT) AS large;
+
+### float into an int column
+CREATE TABLE f (x FLOAT);
+CREATE TABLE g (n INT, s SMALLINT);
+INSERT INTO f VALUES (0.29), (4.35);
+INSERT INTO g SELECT x * 100, x * 100 FROM f;
+UPDATE g SET s = 0.57E0 * 100 WHERE n = 28;
+SELECT n, s FROM g ORDER BY n;
+
+### decimals in whole-number columns
+CREATE TABLE g (n INT, s SMALLINT, b BIGINT, t TINYINT);
+INSERT INTO g VALUES (5.9, -5.9, 2.5, 1.999), (7E0, 0.57E0 * 100, 1e3, 3);
+INSERT INTO g (n, b) SELECT v, v * 10 FROM (VALUES (2.75), (-2.75), (0.05)) x(v);
+UPDATE g SET t = 9.99 WHERE t IS NULL;
+SELECT n, s, b, t FROM g ORDER BY n, b;
+DECLARE @a INT = 8.99, @b INT; SET @b = -8.99; SELECT @b = @b + 0.5;
+SELECT @a AS a, @b AS b, SUBSTRING('ABCDEF', 2, 5 / 2) AS part, 1e0 / 3 AS third, 7 / 2.0 AS half;
+
+### a number too large for its column
+CREATE TABLE g (n INT, s SMALLINT);
+GO
+INSERT INTO g (n) VALUES (3000000000.5);
+GO
+SELECT COUNT(*) AS n FROM g;
+
+### a number too large for a small column
+CREATE TABLE g (n INT, s SMALLINT);
+GO
+INSERT INTO g (s) SELECT 40000.9;
+GO
+SELECT COUNT(*) AS n FROM g;

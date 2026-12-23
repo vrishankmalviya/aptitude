@@ -6,13 +6,17 @@ const ints = [['int', 'int', -2147483648, 2147483647], ['bigint', 'bigint', 0, 0
 const toInts = ints.map(([name, pg, lo, hi]) => {
   const range = hi ? `IF r NOT BETWEEN ${lo} AND ${hi} THEN ${err(8115, `'Arithmetic overflow error converting expression to data type ${name}.'`)} END IF;` : '';
   const from = (t, e) => `CREATE FUNCTION tsql.to_${name}(v ${t}) RETURNS ${pg} LANGUAGE plpgsql IMMUTABLE STRICT AS $f$ DECLARE r numeric; BEGIN r := ${e}; ${range} RETURN r::${pg}; END $f$;`;
-  return ['int', 'bigint', 'smallint', 'numeric', 'double precision', 'real'].map((t) => from(t, 'pg_catalog.trunc(v::numeric)')).join('\n')
+  // a FLOAT is cut before it becomes a decimal, because that step rounds: 0.29 * 100 is 28.999999999999996, and SQL Server makes 28 of it
+  return ['int', 'bigint', 'smallint', 'numeric', 'double precision', 'real'].map((t) => from(t, /double|real/.test(t) ? 'pg_catalog.trunc(v)::text::numeric' : 'pg_catalog.trunc(v::numeric)')).join('\n')
     + `CREATE FUNCTION tsql.to_${name}(v timestamp) RETURNS ${pg} LANGUAGE sql IMMUTABLE STRICT AS $f$ SELECT round(extract(epoch FROM v - timestamp '1900-01-01') / 86400)::${pg} $f$;
 CREATE FUNCTION tsql.to_${name}(v text) RETURNS ${pg} LANGUAGE plpgsql IMMUTABLE STRICT AS $f$ DECLARE r numeric; BEGIN
   IF btrim(v) IN ('', '-', '+') THEN RETURN 0; END IF;
   IF (v COLLATE "C") !~ '^\\s*[-+]?\\d+\\s*$' THEN ${err(name === 'bigint' ? 8114 : 245, name === 'bigint' ? `'Error converting data type varchar to bigint.'` : `pg_catalog.format('Conversion failed when converting the varchar value ''%s'' to data type ${name}.', v)`)} END IF;
   r := v::numeric; ${range} RETURN r::${pg}; END $f$;`;
 }).join('\n');
+// The same without the word CAST: a number with decimals that is stored in a whole-number column is cut off, where Postgres would round it.
+const cuts = [['int4', 'int'], ['int8', 'bigint'], ['int2', 'smallint']].flatMap(([f, to]) => ['numeric', 'double precision', 'real'].map((from) => `CREATE FUNCTION tsql.cut_${f}(v ${from}) RETURNS ${to} LANGUAGE sql IMMUTABLE STRICT AS 'SELECT pg_catalog.${f}(pg_catalog.trunc(v))';
+UPDATE pg_catalog.pg_cast SET castfunc = 'tsql.cut_${f}(${from})'::regprocedure WHERE castsource = '${from}'::regtype AND casttarget = '${to}'::regtype;`)).join('\n');
 
 export const HELPERS = `
 CREATE SCHEMA tsql;
@@ -20,6 +24,7 @@ CREATE FUNCTION tsql.ctx(k text) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT 
 CREATE COLLATION tsql.ci (provider = icu, locale = 'und@colStrength=secondary', deterministic = false);
 CREATE FUNCTION tsql.fail(num int, msg text) RETURNS boolean LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION USING ERRCODE = 'T' || lpad(num::text, 4, '0'), MESSAGE = msg; END $f$;
 ${toInts}
+${cuts}
 
 /* ---- values as text ---- */
 CREATE FUNCTION tsql.str(v text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT v';

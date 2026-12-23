@@ -63,7 +63,7 @@ export class Gen {
   }
   x(e) {
     switch (e.k) {
-      case 'num': return e.v; case 'null': return 'NULL'; case 'str': return S(e.v); case 'hex': return `decode(${S(e.v.slice(2))}, 'hex')`;
+      case 'num': return /[eE]/.test(e.v) ? `${S(e.v)}::float8` : e.v; case 'null': return 'NULL'; case 'str': return S(e.v); case 'hex': return `decode(${S(e.v.slice(2))}, 'hex')`;
       case 'default': return 'DEFAULT'; case 'star': return '*'; case 'raw': return e.sql;
       case 'action': return 'merge_action()';
       case 'paren': return `(${this.x(e.e)})`;
