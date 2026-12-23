@@ -106,8 +106,11 @@ def _problem(e):
     else:
         for f in t.stack:
             if f.filename == 'your code': line = f.lineno
-    t.stack = traceback.StackSummary.from_list(frames[-6:])
-    text = ''.join(t.format(chain=False)); return {'type': 'error', 'message': ''.join(t.format_exception_only()).strip().splitlines()[-1], 'text': text.strip(), 'line': line}
+    t.stack = traceback.StackSummary.from_list(frames[-6:]); short = ''.join(t.format_exception_only()).strip()
+    p = {'type': 'error', 'message': short.splitlines()[-1], 'text': ''.join(t.format(chain=False)).strip(), 'line': line}
+    if frames and all(f.filename == 'checks' for f in frames): p['text'] = short # it never got into the learner's code: the way there only repeats the check
+    if type(e) is NameError and e.name and frames and frames[-1].filename == 'checks': p.update(missing=e.name, message=f'The checks use {e.name}, but your code has nothing with that name. Compare it with the question.'); p['text'] = p['message']
+    return p
 
 def _exec(src, name, ns, show_last):
     linecache.cache[name] = (len(src), None, src.splitlines(True), name)
@@ -133,7 +136,7 @@ def _checks(tests, ns, out):
         if not isinstance(node, ast.Expr) or (isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute)): # set-up: anything that is not an expression, and calls such as p.fill(1, 2)
             out.keep = []
             try: exec(compile(ast.Module([node], []), 'checks', 'exec'), ns)
-            except Exception as e: p = _problem(e); res.append({'label': ast.get_source_segment(tests, node), 'note': '', 'ok': False, 'error': p['message'], 'line': p['line'], 'trace': p['text']}); out.keep = None; return res
+            except Exception as e: p = _problem(e); res.append({'label': ast.get_source_segment(tests, node), 'note': '', 'ok': False, 'error': p['message'], 'line': p['line'], 'trace': p['text'], 'missing': p.get('missing')}); out.keep = None; return res
             out.keep = None; continue
         v, src = node.value, ast.get_source_segment(tests, node); ev = lambda n: eval(compile(ast.Expression(n), 'checks', 'eval'), ns)
         r = {'label': src, 'note': notes.get(node.end_lineno, '')}; out.keep = []
@@ -145,7 +148,7 @@ def _checks(tests, ns, out):
                 if isinstance(got, Verdict): r.update(ok=bool(got.ok), got=str(got.got), want=str(got.want))
                 else: r.update(ok=bool(got), got=show(got), want='True')
         except Exception as e:
-            p = _problem(e); r.update(ok=False, error=p['message'], line=p['line'], trace=p['text'])
+            p = _problem(e); r.update(ok=False, error=p['message'], line=p['line'], trace=p['text'], missing=p.get('missing'))
         printed = ''.join(out.keep)[:1500]; out.keep = None
         if printed: r['printed'] = printed
         res.append(r)
@@ -165,7 +168,9 @@ def desk_run(given, code, tests, emit):
     try:
         if given: _exec(given, 'given code', ns, False)
         _exec(code, 'your code', ns, tests is None); out.flush()
-        if tests is not None: res['checks'] = _checks(tests, ns, out)
+        if tests is not None:
+            res['checks'] = _checks(tests, ns, out); gone = {c.pop('missing', None) for c in res['checks']}
+            if len(gone) == 1 and None not in gone: c = res['checks'][0]; res = {'checks': [], 'error': {'type': 'error', 'text': c['error'], 'message': c['error'], 'line': None}} # every check fails for the same reason: say it once
     except SystemExit:
         if tests is not None: res['error'] = {'type': 'error', 'text': 'Your program called exit(), so the checks could not run. Leave it out here.', 'message': 'The program called exit().', 'line': None}
     except BaseException as e: res['error'] = _problem(e)

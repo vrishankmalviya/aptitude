@@ -24,6 +24,11 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
     }
   });
 
+  app('says once and plainly that a name is missing', {}, async (t) => {
+    const id = 'python/values-loops-functions/longest-losing-streak'; await t.go(`/q/${id}`); await t.write(full(id).code.py.replaceAll('losing_streak', 'streak')); assert.equal(await t.check(), 'It does not run yet.');
+    const text = await t.page.locator('.out').innerText(); assert.equal(text.split('losing_streak').length, 2, text); assert.match(text, /your code has nothing with that name/); assert.doesNotMatch(text, /Traceback/);
+  });
+
   app('opens help one step at a time, and asks again after 2, 5 and 12 days', {}, async (t) => {
     const id = 'python/values-loops-functions/longest-losing-streak', { page } = t, answer = full(id).code.py; await t.at('2026-03-02T09:00'); await t.go(`/q/${id}`);
     assert.ok(await page.locator('[data-step="3"]').isDisabled(), 'the code is locked at first'); await page.click('[data-step="1"]'); assert.ok(await t.shown('[data-panel="1"]')); assert.ok(await page.locator('[data-step="3"]').isDisabled(), 'the code stays locked until the logic is read');
