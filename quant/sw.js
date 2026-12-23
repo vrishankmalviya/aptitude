@@ -1,6 +1,6 @@
 /* Keeps the language engines on the device, and lets lessons already opened work offline.
    Engine files have a version in their address, so a saved copy never goes stale. The app's own files are asked for fresh each time. */
-const ENGINES = 'quant-desk-engines-1', APP = 'quant-desk-app', PINNED = /^https:\/\/(cdn\.jsdelivr\.net\/(pyodide\/v|npm\/)|unpkg\.com\/)/;
+const ENGINES = 'quant-desk-engines-1', APP = 'quant-desk-app', PINNED = /^https:\/\/(cdn\.jsdelivr\.net\/(pyodide\/v|npm\/)|unpkg\.com\/|registry\.npmjs\.org\/@)/;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('quant-desk-engines') && k !== ENGINES) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', (e) => {

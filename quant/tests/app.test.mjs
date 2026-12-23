@@ -105,6 +105,12 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
     await c.locator('[data-run]').click(); await page.waitForFunction(() => [...document.querySelectorAll('.snip')].some((s) => /Run again/.test(s.textContent) && s.querySelector('.res .out .chart path.line')));
   });
 
+  app('takes the engines from the npm registry when the CDNs refuse the big files', { refuse: (url, size) => size > 5e6 && !/pyodide/.test(url) }, async (t) => {
+    const asked = []; t.page.on('request', (r) => { if (/npm/.test(r.url())) asked.push(r.url()); });
+    for (const [lang, id] of [['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) { await t.go(`/q/${id}`); await t.write(full(id).code[lang]); assert.match(await t.check(), /pass/, id); }
+    for (const name of ['pglite', 'clang']) assert.ok(asked.some((u) => u.includes(`registry.npmjs.org`) && u.includes(name)), `${name} came from the registry`); assert.ok(t.errors.splice(0).every((e) => /403/.test(e)));
+  });
+
   app('works without internet after one visit', { context: { serviceWorkers: 'allow' } }, async (t) => {
     const { page, context } = t, run = async (code) => { await t.write(code); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out > *'); return t.say('.out'); }; await t.go('/');
     await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); if (!navigator.serviceWorker.controller) await new Promise((d) => navigator.serviceWorker.addEventListener('controllerchange', d)); }); await page.reload(); await t.go('/m/python/values-loops-functions'); await t.go('/q/python/values-loops-functions/longest-losing-streak'); assert.equal(await run('import numpy as np\nprint(np.arange(4).sum())'), '6');

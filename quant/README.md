@@ -30,7 +30,7 @@ Your progress stays in this browser. Use **Progress**, **Save a copy** before yo
 
 The page needs a browser from the middle of 2024 or newer: Chrome 123, Firefox 120, Safari 17.5. It was tested in Chromium.
 
-The first run of a language downloads it from a CDN. After that it is kept on the device, and lessons you have opened work without internet.
+The first run of a language downloads it: Python from jsDelivr, the others from jsDelivr, unpkg or the npm registry, whichever delivers. After that it is kept on the device, and lessons you have opened work without internet.
 
 ## Working on it
 

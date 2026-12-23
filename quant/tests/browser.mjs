@@ -2,6 +2,7 @@
    Only numpy and pandas are not there: they come from PYODIDE_DIR, a full Pyodide download, or else from the CDN.
    With ONLINE=1 everything comes from the real CDN. */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -15,6 +16,11 @@ const PLACES = [
   [/^https:\/\/cdn\.jsdelivr\.net\/pyodide\/v[\d.]+\/full\/(.*)$/, (m) => [pyodideDir() && path.join(pyodideDir(), m[1]), path.join(modules, 'pyodide', m[1])]],
   [/^https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/(@[^/]+\/[^@/]+)@[^/]+\/(.*)$/, (m) => [path.join(modules, m[1], m[2])]],
 ];
+/* The compressed package as the npm registry hands it out, downloaded once. */
+function fromRegistry(url) {
+  const m = /^https:\/\/registry\.npmjs\.org\/(@[^/]+)\/([^/]+)\/-\/\2-(.*)\.tgz$/.exec(url); if (!m) return null; const box = path.join(modules, '.cache/packages'), file = path.join(box, `${m[1].slice(1)}-${m[2]}-${m[3]}.tgz`);
+  if (!fs.existsSync(file)) { fs.mkdirSync(box, { recursive: true }); execFileSync('npm', ['pack', `${m[1]}/${m[2]}@${m[3]}`, '--pack-destination', box], { stdio: 'pipe' }); } return file;
+}
 /* Playwright, or null when it is not installed. */
 export const playwright = (() => { try { return createRequire(import.meta.url)('playwright'); } catch { return null; } })();
 
@@ -27,7 +33,7 @@ export async function serve() {
   await new Promise((d) => server.listen(0, '127.0.0.1', d));
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } };
 }
-/* options: phone, dark, width, timeout, and context for anything else Playwright takes.
+/* options: phone, dark, width, timeout, context for anything else Playwright takes, and refuse(url, size) for a CDN that says no.
    errors collects what the page complains about, missing the addresses nobody could answer. */
 export async function open(options = {}) {
   const { chromium, devices } = playwright, site = await serve(), browser = await chromium.launch(), errors = [], missing = [];
@@ -35,7 +41,8 @@ export async function open(options = {}) {
   const context = await browser.newContext({ ...device, colorScheme: options.dark ? 'dark' : 'light', serviceWorkers: 'block', ...options.context });
   if (!online) await context.route(/^https:\/\//, async (route) => {
     const url = route.request().url();
-    for (const [re, to] of PLACES) { const m = re.exec(url.split('?')[0]), f = m && to(m).find((x) => x && fs.existsSync(x)); if (f) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': type(f), 'access-control-allow-origin': '*' } }); }
+    for (const [re, to] of PLACES) { const m = re.exec(url.split('?')[0]), f = m && to(m).find((x) => x && fs.existsSync(x)); if (f && options.refuse?.(url, fs.statSync(f).size)) return route.fulfill({ status: 403, body: 'File size exceeded the limit', headers: { 'access-control-allow-origin': '*' } }); if (f) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': type(f), 'access-control-allow-origin': '*' } }); }
+    const whole = fromRegistry(url); if (whole) return route.fulfill({ status: 200, body: fs.readFileSync(whole), headers: { 'content-type': 'application/octet-stream', 'access-control-allow-origin': '*' } });
     return route.continue();
   });
   context.on('requestfailed', (r) => { if (/^https:/.test(r.url())) missing.push(r.url()); });
