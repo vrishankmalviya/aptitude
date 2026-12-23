@@ -15,22 +15,22 @@ import { toText } from '../js/run/text.js';
 import { explore, parseThreads } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60, SLOW = { py: 6000, sql: 6000, tsql: 6000, cpp: 12000 }; // ms. The page stops a run after 20 s, C++ after 40 s, and a phone is a few times slower than this machine
-const ENGINE = { py: 'python', cpp: 'cpp', sql: 'sql', tsql: 'sql' };
+const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60, SLOW = { py: 6000, sql: 6000, tsql: 6000, cpp: 12000, cs: 6000 }; // ms. The page stops a run after 20 s, C++ after 40 s, and a phone is a few times slower than this machine
+const ENGINE = { py: 'python', cpp: 'cpp', cs: 'cs', sql: 'sql', tsql: 'sql' };
 const sha = (s) => createHash('sha1').update(s).digest('hex');
 if (process.send) await worker(); else await main();
 
 /* ---- one engine per process ---- */
 async function worker() {
-  const E = await import('./engines.mjs'); const made = {}; const engine = (l) => (made[l] ||= E[l]()); process.on('message', async (t) => {
+  const E = await import('./engines.mjs'); const made = {}; const engine = (l) => (made[l] ||= E[l]()); engine.lost = (l) => { delete made[l]; }; process.on('message', async (t) => {
     try { if (t.do !== 'native') await engine(ENGINE[t.lang]); const since = Date.now(), r = await job(t, engine); r.ms = Date.now() - since; process.send({ id: t.id, r }); } catch (e) { process.send({ id: t.id, r: { fail: `the engine failed: ${e.stack || e}`.slice(0, 900) } }); }
   }); process.send({ ready: true });
 }
 async function job(t, engine) {
   if (t.do === 'native') return native(t); if (t.lang === 'git') return shell(t);
-  const r = await engine(ENGINE[t.lang]);
-  if (t.do === 'run') { const { out } = await r.run({ lang: t.lang, code: t.code, q: t.q }); return { text: toText(t.bare ? out.filter((x) => x.type !== 'warn' && x.type !== 'note') : out, t.lang), error: out.some((x) => x.type === 'error') }; }
-  const c = await r.check({ lang: t.lang, code: t.code, q: t.q }); const bad = c.checks.find((x) => !x.ok);
+  const r = await engine(ENGINE[t.lang]), alive = (x) => { if (x.broken) engine.lost(ENGINE[t.lang]); return x; };
+  if (t.do === 'run') { const { out } = alive(await r.run({ lang: t.lang, code: t.code, q: t.q })); return { text: toText(t.bare ? out.filter((x) => x.type !== 'warn' && x.type !== 'note') : out, t.lang), error: out.some((x) => x.type === 'error') }; }
+  const c = alive(await r.check({ lang: t.lang, code: t.code, q: t.q })); const bad = c.checks.find((x) => !x.ok);
   return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text || c.error.message : bad ? `${bad.label}: ${bad.why || bad.error || `got ${bad.got}, expected ${bad.want}`}` : c.checks.length ? '' : 'no checks ran', compile: !!c.error, out: toText(c.out || [], t.lang).slice(0, 400) };
 }
 /* git needs no engine, it runs right here. */
@@ -42,6 +42,7 @@ async function shell(t) {
 function native(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-')); try {
     if (t.lang === 'py') { fs.writeFileSync(path.join(dir, 'a.py'), `${t.q.given?.py || ''}\n${t.code}`); return { text: execFileSync('python3', ['-I', path.join(dir, 'a.py')], { encoding: 'utf8', timeout: 40000, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd() }; }
+    if (t.lang === 'cs') { const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' }, o = { encoding: 'utf8', timeout: 100000, stdio: ['ignore', 'pipe', 'pipe'], cwd: dir, env }; fs.writeFileSync(path.join(dir, 'a.csproj'), '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup></Project>'); fs.writeFileSync(path.join(dir, 'a.cs'), t.code); if (t.q.given?.cs) fs.writeFileSync(path.join(dir, 'given.cs'), t.q.given.cs); execFileSync('dotnet', ['build', '-c', 'Release', '-o', 'out', '-v', 'q'], o); return { text: execFileSync('dotnet', ['out/a.dll'], o).trimEnd() }; }
     fs.writeFileSync(path.join(dir, 'a.cpp'), `${t.q.given?.cpp || ''}\n${t.code}`); const o = { encoding: 'utf8', timeout: 100000, stdio: ['ignore', 'pipe', 'pipe'], cwd: dir };
     execFileSync('g++', ['-std=c++23', '-O2', '-Wall', '-Wextra', 'a.cpp', '-o', 'a', '-pthread'], o); const text = execFileSync('./a', [], o).trimEnd();
     if (!/races/.test(t.role)) { execFileSync('g++', ['-std=c++23', '-O1', '-g', '-fsanitize=thread', 'a.cpp', '-o', 'b', '-pthread'], o); execFileSync('./b', [], { ...o, env: { ...process.env, TSAN_OPTIONS: 'halt_on_error=1' } }); }
@@ -110,7 +111,7 @@ async function main() {
       for (const l of Object.keys(q.code)) {
         need(graded(l) || q.kind === 'bug', `no ${l} tests`); if (!graded(l)) continue; passes(l, q.code[l], 'The model answer'); (q.alt[l] || []).forEach((a) => passes(l, a, 'The other answer'));
         if (l === 'git') continue; if (/sql/.test(l) && !q.verify && !q.output) add({ from: q.id, do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given, setup: q.setup }, then: (r) => { if (/\(no rows\)\s*$/.test(r.text)) fail(q.id, 'the right answer finds nothing in the rows the reader sees'); } });
-        if (q.kind === 'code' && (l === 'py' || l === 'cpp')) { need(q.starter[l], `no ${l} starter`); if (q.starter[l]) fails2(l, q.starter[l], 'The starter'); }
+        if (q.kind === 'code' && ['py', 'cpp', 'cs'].includes(l)) { need(q.starter[l], `no ${l} starter`); if (q.starter[l]) fails2(l, q.starter[l], 'The starter'); }
       }
       if (q.kind === 'bug') { need(q.bugLines?.length, 'no line marked !bug'); if (q.lang !== 'git' && graded(q.lang)) fails2(q.lang, q.buggy, 'The buggy version'); }
       if (q.kind === 'order') need(q.code[q.lang].split('\n').filter((x) => x.trim()).length > 2, 'too short to arrange');
@@ -135,12 +136,12 @@ async function weak(answers) {
 }
 async function runAll(tasks, fresh, verbose) {
   const hash = sha, stamp = {}; const src = (...n) => hash(n.map((x) => fs.readFileSync(path.join(root, x))).join('\n'));
-  stamp.py = src('js/run/python.js', 'js/run/web.js', 'js/run/compare.js', 'js/run/text.js', ...fs.readdirSync(path.join(root, 'vendor/py')).map((x) => `vendor/py/${x}`)) + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'bind', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js');
+  stamp.py = src('js/run/python.js', 'js/run/web.js', 'js/run/compare.js', 'js/run/text.js', ...fs.readdirSync(path.join(root, 'vendor/py')).map((x) => `vendor/py/${x}`)) + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'bind', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js'); stamp.cs = src('js/run/cs.js', 'js/run/check.hpp.js', 'js/run/compare.js', 'js/run/text.js', 'vendor/cs/net.gz', 'vendor/cs/desk.gz');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
-  const todo = { py: [], sql: [], cpp: [] };
+  const todo = { py: [], sql: [], cpp: [], cs: [] };
   for (const t of tasks.filter((x) => x.lang === 'git')) { const since = Date.now(); let r; try { r = await shell(t); } catch (e) { r = { fail: String(e.stack || e).slice(0, 900) }; } r.ms = Date.now() - since; t.then(r); }
   for (const t of tasks.filter((x) => x.lang !== 'git')) { const { id, then, answered, from, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
-  const cost = { py: 0.4, sql: 0.3, cpp: 3 }, active = { py: 0, sql: 0, cpp: 0 }, load = (k) => (todo[k].length * cost[k]) / (active[k] + 1);
+  const cost = { py: 0.4, sql: 0.3, cpp: 3, cs: 0.2 }, active = { py: 0, sql: 0, cpp: 0, cs: 0 }, load = (k) => (todo[k].length * cost[k]) / (active[k] + 1);
   /* One lane works through the list with one process. If that hangs or dies, the task fails and a new process takes the rest. */
   const lane = (list) => new Promise((done) => {
     const w = fork(me, [], { silent: true }); let now = null, timer, noise = '', over = false;

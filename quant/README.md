@@ -1,25 +1,25 @@
 # Quant desk
 
-Learn Python, SQL, T-SQL and C++ on trading examples, and train until you can pass a coding round for quant developers. A second course teaches backends from zero to advanced, and a third turns a website for one person into one for many users. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
+Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you can pass a coding round for quant developers. A second course teaches backends from zero to advanced, and a third turns a website for one person into one for many users. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
 
 ## What is in it
 
 | Page | What it does |
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
-| Learn | 88 lessons with 506 questions, as one route in ten stages or by subject. Every example can be run and changed |
+| Learn | 91 lessons with 536 questions, as one route in twelve stages or by subject. Every example can be run and changed |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
-| Mock | Seven kinds of timed rounds without help, with a review at the end |
+| Mock | Eight kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
-Nine subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+Ten subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (3, more to come), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 
-SQL and T-SQL queries are only checked, never saved: the page says whether a query is right, and when you reload it the editor is empty again. Python, C++ and git answers are kept.
+SQL and T-SQL queries are only checked, never saved: the page says whether a query is right, and when you reload it the editor is empty again. Python, C++, C# and git answers are kept.
 
 ## The same progress on every device
 
@@ -29,7 +29,7 @@ Without any setup, progress stays in the browser you use. To have it on all your
 2. Paste it into the app and press **Connect**.
 3. For the next device, press **Add a device** and point the camera of your phone at the code. For a computer, copy the code and paste it there.
 
-From then on every device shows what the others did, usually within five seconds: solved questions, lessons you read, Python, C++ and git answers as you type them, plans, the questions of the day, and a mock round that is still running. A device without a connection keeps its changes and sends them later. When two devices changed something while they were apart, both keep their work: only for the same answer to the same question the newer one counts.
+From then on every device shows what the others did, usually within five seconds: solved questions, lessons you read, Python, C++, C# and git answers as you type them, plans, the questions of the day, and a mock round that is still running. A device without a connection keeps its changes and sends them later. When two devices changed something while they were apart, both keep their work: only for the same answer to the same question the newer one counts.
 
 The first time you use the app on a day it makes a backup of everything. **Backups** lists them, and **Go back to this** brings one back on all devices. **Save a copy** still gives you a file.
 
@@ -43,11 +43,12 @@ Your progress is stored in two secret gists of your own GitHub account. A secret
 | SQL | PostgreSQL 19 ([PGlite](https://pglite.dev)) | The real database, in memory |
 | T-SQL | An own T-SQL engine on top of the same database | Its results were compared with SQL Server 2022, see below. It covers what the lessons use, not every command |
 | C++ | Clang 22 with C++23 ([YoWASP](https://yowasp.org)) | 32-bit addresses, no threads, and undefined behaviour is reported. Not a place to measure nanoseconds |
+| C# | C# 14 on .NET 10: Microsoft's own compiler and runtime, built for the browser | It runs on one thread. `Task.Run`, `await` and channels work, `new Thread` does not, and those examples show recorded output |
 | Git | An own version of git, written for this page | Commands go into the editor and run in a repository that exists only in the page. Its output was compared with git 2.43 |
 
 The page needs a browser from the middle of 2024 or newer: Chrome 123, Firefox 120, Safari 17.5. It was tested in Chromium.
 
-The first run of a language downloads it: Python and its packages from jsDelivr, SQL and C++ from jsDelivr, unpkg or the npm registry, whichever delivers. Git comes with the page. After that it is kept on the device, and lessons you have opened work without internet.
+The first run of a language downloads it: Python and its packages from jsDelivr, SQL and C++ from jsDelivr, unpkg or the npm registry, whichever delivers. C# (about 8 MB) and git come with the page. After that it is kept on the device, and lessons you have opened work without internet.
 
 ## How a query is checked
 
@@ -111,4 +112,4 @@ Below the line with level, minutes and topics there can be more settings, for ex
 
 ## Licences
 
-The editor, the fonts, some Python packages and the C++ runtime in `vendor/` come from other people. Their licences are in `vendor/LICENSES.txt` and `vendor/cpp/LICENSE-LLVM.txt`.
+The editor, the fonts, some Python packages the C++ runtime and .NET in `vendor/` come from other people. Their licences are in `vendor/LICENSES.txt`, `vendor/cpp/LICENSE-LLVM.txt` and `vendor/cs/`.

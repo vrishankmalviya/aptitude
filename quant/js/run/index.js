@@ -3,7 +3,7 @@
 import { forEngine } from '../parse.js';
 
 const inPage = { git: () => import('./git.js') };
-const KIND = { py: 'py', sql: 'sql', tsql: 'sql', cpp: 'cpp' }, LIMIT = { py: 20000, sql: 20000, cpp: 40000 }, engines = {}, watchers = new Set(); let n = 0;
+const KIND = { py: 'py', sql: 'sql', tsql: 'sql', cpp: 'cpp', cs: 'cs' }, LIMIT = { py: 20000, sql: 20000, cpp: 40000, cs: 20000 }, engines = {}, watchers = new Set(); let n = 0;
 export const watch = (f) => { watchers.add(f); return () => watchers.delete(f); };
 export const state = (lang) => engines[KIND[lang]]?.state || { name: 'off' };
 const set = (e, s) => { e.state = s; watchers.forEach((f) => f(e.kind, s)); };
@@ -12,7 +12,7 @@ function start(kind) {
   e.worker.onmessage = ({ data }) => {
     const j = e.jobs.get(data.id);
     if (data.type === 'loading') set(e, { name: 'loading', text: data.text, part: data.part }); else if (data.type === 'ready') set(e, { name: 'ready' }); else if (data.type === 'failed') drop(e, `It could not start. ${/fetch|import|network|load/i.test(data.text) ? 'The first run needs an internet connection.' : data.text}`);
-    else if (data.type === 'begin' && j) { set(e, { name: 'busy' }); j.timer = setTimeout(() => drop(e, `Stopped after ${LIMIT[kind] / 1000} seconds. Look for a loop that never ends.`, true), LIMIT[kind]); }
+    else if (data.type === 'begin' && j) { set(e, { name: 'busy' }); j.timer = setTimeout(() => drop(e, `Stopped after ${LIMIT[kind] / 1000} seconds. Look for a loop that never ends${kind === 'cs' ? ', or an await for something that never happens' : ''}.`, true), LIMIT[kind]); }
     else if (data.type === 'emit') j?.emit(data.item); else if (data.type === 'done' && j) { clearTimeout(j.timer); e.jobs.delete(data.id); set(e, { name: 'ready' }); j.done(data.result); if (data.broken) { e.worker.terminate(); delete engines[kind]; set(e, { name: 'off' }); } }
   };
   e.worker.onerror = (x) => drop(e, `It could not start. ${x.message || ''}`); return e;

@@ -9,7 +9,7 @@ import { KEY_PAGE, createSync, deviceName, parseCode } from '../js/sync.js';
 import { GitHub, OTHER, TOKEN } from './github.mjs';
 
 const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const START = Date.parse('2026-03-02T09:00:00Z'), HOUR = 36e5, QS = Array.from({ length: 9 }, (_, i) => `python/basics/q${i}`), LANGS = ['py', 'cpp', 'sql', 'tsql'];
+const START = Date.parse('2026-03-02T09:00:00Z'), HOUR = 36e5, QS = Array.from({ length: 9 }, (_, i) => `python/basics/q${i}`), LANGS = ['py', 'cpp', 'cs', 'sql', 'tsql'];
 /* One device: its own storage and, when wanted, its own wrong clock. */
 function device(name, world, wrong = 0) {
   const disk = {}, now = () => world.t + wrong, id = name.padEnd(8, '0'), store = createStore({ load: () => disk.p, keep: (t) => { disk.p = t; }, device: id, now }), d = { id, disk, store, now, on: true };
@@ -17,7 +17,7 @@ function device(name, world, wrong = 0) {
 }
 /* Something a learner does. */
 function act(d, rnd, day) {
-  const s = d.store, id = QS[Math.floor(rnd() * QS.length)], lang = LANGS[Math.floor(rnd() * 4)], code = `# ${d.id} ${Math.floor(rnd() * 1e6)}`, r = rnd();
+  const s = d.store, id = QS[Math.floor(rnd() * QS.length)], lang = LANGS[Math.floor(rnd() * LANGS.length)], code = `# ${d.id} ${Math.floor(rnd() * 1e6)}`, r = rnd();
   if (r < 0.3) s.setCode(id, lang, code); else if (r < 0.45) s.tried(id, code, lang); else if (r < 0.62) s.solved(id, Math.floor(rnd() * 4)); else if (r < 0.67) s.sawCode(id); else if (r < 0.7) s.readLesson('python/m9'); else if (r < 0.75) s.setPlan(id, code); else if (r < 0.8) s.readLesson(`python/m${Math.floor(rnd() * 3)}`, rnd() < 0.7); else if (r < 0.87) { if (!s.daily(day)) s.setDaily(day, { py: id, sql: QS[Math.floor(rnd() * QS.length)] }); }
   else if (r < 0.9) s.keepRound({ id: `m${Math.floor(rnd() * 1e9)}`, round: 'oa', name: 'Round', minutes: 60, start: d.now(), qs: [id], l: {}, a: {}, at: 0 }); else if (r < 0.95) { if (s.round()) { s.answer(s.round().qs[0], { code, lang, ok: rnd() < 0.5, passed: 1, total: 2 }); s.spent(s.round().qs[0], 500); } } else if (r < 0.98) s.endRound({ [id]: { code, lang } }); else if (r < 0.985) s.clear();
 }
@@ -31,8 +31,8 @@ describe('putting two states together', () => {
   test('a file gives the same state back', () => all((a) => { same(fromFile(toFile(a)), a); same(normal(JSON.parse(JSON.stringify(a))), a); }));
   test('what was solved stays solved', () => all((a, b) => { const m = merge(a, b); if (a.from !== b.from) return; for (const x of [a, b]) for (const [id, q] of Object.entries(x.q)) if (q.s) assert.ok(m.q[id].s, id); }));
   test('something odd in a file is dropped, not shown', () => {
-    const x = normal({ v: 1, q: { 'python/a/b': { s: '<img>', code: { py: 5, sql: 'SELECT 1', cpp: 'int x;' }, plan: {}, due: 'soon' }, '<b>': { s: 'solved' }, 'python/a/c': 7 }, lessons: { 'python/a': 'x', '<i>/a': 1 }, mocks: [{ id: '"><img>' }, null], devices: { '<x>': { seen: 1 }, ok1: { seen: 5, name: 'x'.repeat(500) } }, days: { today: 5 }, backup: { id: '../x', at: 1 } });
-    assert.deepEqual(Object.keys(x.q), ['python/a/b']); assert.deepEqual(x.q['python/a/b'].code, { cpp: 'int x;' }); assert.equal(x.q['python/a/b'].s, undefined); assert.deepEqual([x.lessons, x.mocks, x.days, x.backup], [{}, [], {}, null]); assert.equal(x.devices.ok1.name.length, 60);
+    const x = normal({ v: 1, q: { 'python/a/b': { s: '<img>', code: { py: 5, sql: 'SELECT 1', cpp: 'int x;', cs: 'var y = 1;' }, plan: {}, due: 'soon' }, '<b>': { s: 'solved' }, 'python/a/c': 7 }, lessons: { 'python/a': 'x', '<i>/a': 1 }, mocks: [{ id: '"><img>' }, null], devices: { '<x>': { seen: 1 }, ok1: { seen: 5, name: 'x'.repeat(500) } }, days: { today: 5 }, backup: { id: '../x', at: 1 } });
+    assert.deepEqual(Object.keys(x.q), ['python/a/b']); assert.deepEqual(x.q['python/a/b'].code, { cpp: 'int x;', cs: 'var y = 1;' }); assert.equal(x.q['python/a/b'].s, undefined); assert.deepEqual([x.lessons, x.mocks, x.days, x.backup], [{}, [], {}, null]); assert.equal(x.devices.ok1.name.length, 60);
     for (const t of ['', '{', '[]', '{"v":1}', 'null', '{"q":{}}']) assert.throws(() => fromFile(t), /not a Quant desk backup/); assert.throws(() => fromFile('{"v":99,"q":{}}'), /newer version/);
   });
   test('progress from before devices were connected still counts', () => { const x = normal({ v: 1, q: { 'python/a/b': { s: 'helped', at: 50, done: 40, step: 1, due: '2026-03-04', tries: 2, lang: 'py', code: { py: 'x = 1' } } }, daily: { '2026-03-02': { py: 'python/a/b' } }, days: { '2026-03-02': 3 }, lessons: { 'python/a': 9 }, mocks: [] }); assert.equal(x.q['python/a/b'].sAt, 50); assert.equal(x.q['python/a/b'].due, '2026-03-04'); assert.deepEqual(Object.keys(x.daily['2026-03-02'].py), ['python/a/b']); assert.deepEqual(x.days, { '2026-03-02': { old: 3 } }); });

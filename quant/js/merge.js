@@ -2,7 +2,7 @@
    Every value carries the moment it was set (the names end in At) and merge() keeps the newer one of each. So it does not matter which
    device comes first, doing it twice changes nothing, and what was solved stays solved. A state may also hold only a part: merging parts gives the whole.
    VERSION goes up whenever a kept value is added or changes its meaning. A device that finds a higher number stops and asks for a reload. */
-export const VERSION = 1, SAVED = ['py', 'cpp', 'git']; // SQL and T-SQL queries are checked, never kept
+export const VERSION = 1, SAVED = ['py', 'cpp', 'cs', 'git']; // SQL and T-SQL queries are checked, never kept
 export const empty = () => ({ v: VERSION, from: 0, q: {}, lessons: {}, daily: {}, days: {}, mocks: [], round: null, devices: {}, backup: null });
 
 const STATES = ['missed', 'code', 'helped', 'solved'], ID = /^[a-z]+\/[\w-]+\/[\w-]+$/, MODULE = /^[a-z]+\/[\w-]+$/, DAY = /^\d{4}-\d\d-\d\d$/, LANG = /^[a-z]+$/, KEEP_DAYS = 60, KEEP_ROUNDS = 60;

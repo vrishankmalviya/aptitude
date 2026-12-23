@@ -1,4 +1,4 @@
-/* Runs one engine off the main thread. ?kind=py, sql or cpp. */
+/* Runs one engine off the main thread. ?kind=py, sql, cpp or cs. */
 import { fromNpm } from './source.js';
 const kind = new URL(self.location).searchParams.get('kind'), tell = (type, x) => self.postMessage({ type, ...x });
 const START = {
@@ -15,9 +15,14 @@ const START = {
     const runner = new CppRunner(runClang, Object.fromEntries(libs)); const key = `https://quant.desk/headers-${runner.stamp()}`; let box = null; try { box = await caches.open('quant-desk-cpp'); const hit = await box.match(key); if (hit) { runner.pch = new Uint8Array(await hit.arrayBuffer()); return runner; } } catch { /* storage is off: build every time */ }
     tell('loading', { text: 'Preparing the standard library, once' }); const pch = await runner.headers(); try { for (const k of await box.keys()) await box.delete(k); await box.put(key, new Response(pch)); } catch { /* no room to keep it */ } return runner;
   },
+  async cs() {
+    self.dotnetSidecar = true; // .NET takes a worker that already listens to messages for one of its own threads, unless this says otherwise
+    tell('loading', { text: 'Getting C#, about 8 MB' }); const at = (n) => new URL(`../../vendor/cs/${n}`, import.meta.url), get = async (n) => { const r = await fetch(at(n)); if (!r.ok) throw new Error('C# did not load.'); return new Uint8Array(await r.arrayBuffer()); };
+    const [{ dotnet }, { CsRunner }, ...boxes] = await Promise.all([import(at('dotnet.js')), import('./cs.js'), get('net.gz'), get('desk.gz')]); tell('loading', { text: 'Starting C#' }); return CsRunner.create(dotnet, boxes);
+  },
 };
 let runner; const ready = START[kind]().then((r) => { runner = r; tell('ready'); }, (e) => tell('failed', { text: String(e?.message || e) }));
 self.onmessage = async ({ data }) => {
   await ready; if (!runner) return tell('done', { id: data.id, failed: true }); if (runner.prepare) await runner.prepare(data.args, (text) => tell('loading', { text })); tell('begin', { id: data.id });
-  try { tell('done', { id: data.id, result: await runner[data.method](data.args, (item) => tell('emit', { id: data.id, item })) }); } catch (e) { tell('done', { id: data.id, result: { out: [{ type: 'error', text: `The engine stopped: ${e?.message || e}`, message: String(e?.message || e) }], checks: [], error: { message: String(e?.message || e), text: String(e?.message || e) } }, broken: true }); }
+  try { const result = await runner[data.method](data.args, (item) => tell('emit', { id: data.id, item })); tell('done', { id: data.id, result, broken: result.broken }); } catch (e) { tell('done', { id: data.id, result: { out: [{ type: 'error', text: `The engine stopped: ${e?.message || e}`, message: String(e?.message || e) }], checks: [], error: { message: String(e?.message || e), text: String(e?.message || e) } }, broken: true }); }
 };

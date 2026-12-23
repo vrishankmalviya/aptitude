@@ -5,6 +5,7 @@ export const TRACKS = [
   { id: 'sql', name: 'SQL', lang: 'sql', about: 'Postgres on trades, quotes and prices' },
   { id: 'tsql', name: 'T-SQL', lang: 'tsql', about: 'SQL Server the way trading firms use it' },
   { id: 'cpp', name: 'C++', lang: 'cpp', about: 'Modern C++ up to an order book' },
+  { id: 'cs', name: 'C#', lang: 'cs', about: 'C# on .NET, from the first line to an order gateway' },
   { id: 'git', name: 'Git', lang: 'git', about: 'From the first commit to rescuing a broken branch' },
   { id: 'backend', name: 'Backend', lang: 'py', about: 'From the first request to a service that holds', own: true },
   { id: 'multi', name: 'Multi-user', lang: 'py', about: 'Turn a website for one person into one for many', own: true },
@@ -13,14 +14,14 @@ export const TRACKS = [
   { id: 'verify', name: 'Backtest checks', lang: 'py', about: 'Find the look-ahead, the missing cost, the leak' },
   { id: 'reliable', name: 'Reliable AI', lang: 'py', about: 'Checks, monitoring and safe fallbacks around models' },
 ];
-export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', git: 'Git' };
+export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', cs: 'C#', git: 'Git' };
 /* What gets a question of the day and a filter: every language, and every course marked with "alone", whatever language its questions are in. */
 export const SUBJECTS = [
-  { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'git', name: 'Git', home: 'git' },
+  { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'cs', name: 'C#', home: 'cs' }, { id: 'git', name: 'Git', home: 'git' },
   { id: 'api', name: 'Backend', home: 'multi', more: ['backend'], alone: true },
 ];
 export const LEVELS = ['easy', 'medium', 'hard'];
-export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/c#/g, 'csharp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /* The parts of a question that an engine needs to run and judge code. */
 const NEEDED = ['tables', 'given', 'setup', 'hidden', 'verify', 'tests', 'code', 'uses', 'avoid', 'order', 'output', 'stops'];

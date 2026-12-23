@@ -4,9 +4,9 @@ import { LANGS } from './parse.js';
 import * as engines from './run/index.js';
 import { $, el, editor, esc, item, outlet, table } from './ui.js';
 
-const KEYS = { py: ['(', ')', '[', ']', ':', '=', '_', '"', '.', ',', '{', '}', '+', '-', '*', '/', '<', '>', '%', '#'], cpp: ['(', ')', '{', '}', ';', ':', '<', '>', '=', '&', '*', '[', ']', '"', '.', ',', '_', '-', '+', '!', '|', '/', '#'], sql: ['(', ')', ',', '.', "'", '=', '*', '_', '<', '>', ';', '+', '-', '/', ':', '%'], tsql: ['(', ')', ',', '.', "'", '=', '*', '_', '@', '#', '<', '>', ';', '[', ']', '+', '-', '/', '%'], git: ['-', '.', '/', '"', '~', '^', '|', '>', '_', '*', '=', ':', '@', '#', '&'] };
+const KEYS = { cs: ['(', ')', '{', '}', ';', '=', '.', '<', '>', '[', ']', '"', ',', '$', '?', '_', ':', '+', '-', '*', '/', '!', '&', '|', '%'], py: ['(', ')', '[', ']', ':', '=', '_', '"', '.', ',', '{', '}', '+', '-', '*', '/', '<', '>', '%', '#'], cpp: ['(', ')', '{', '}', ';', ':', '<', '>', '=', '&', '*', '[', ']', '"', '.', ',', '_', '-', '+', '!', '|', '/', '#'], sql: ['(', ')', ',', '.', "'", '=', '*', '_', '<', '>', ';', '+', '-', '/', ':', '%'], tsql: ['(', ')', ',', '.', "'", '=', '*', '_', '@', '#', '<', '>', ';', '[', ']', '+', '-', '/', '%'], git: ['-', '.', '/', '"', '~', '^', '|', '>', '_', '*', '=', ':', '@', '#', '&'] };
 export const schema = (tables) => Object.fromEntries((tables || []).map((t) => [t, Object.keys(TABLES[t].cols)]));
-export const hintFor = (lang) => ({ sql: 'Write your query here', tsql: 'Write your query here', py: 'Write your code here', cpp: 'Write your code here', git: 'Write your commands here, one per line' })[lang];
+export const hintFor = (lang) => ({ sql: 'Write your query here', tsql: 'Write your query here', py: 'Write your code here', cpp: 'Write your code here', cs: 'Write your code here', git: 'Write your commands here, one per line' })[lang];
 
 /* check: null hides the button. onResult gets the graded result. */
 export async function bench(host, { lang, doc, q = {}, onChange = () => {}, check = null, onResult = () => {}, quiet = false, reset = null, checkLabel = 'Check' }) {
@@ -35,7 +35,7 @@ export function verdict(r, lang, out, { jump, brief = false } = {}) {
   const bad = r.checks.filter((c) => !c.ok), ok = !r.error && !bad.length && r.checks.length > 0, query = (lang === 'sql' || lang === 'tsql') && !brief;
   if (r.error) { out.append(el(`<p class="verdict no">${r.stopped ? 'It did not finish.' : 'It does not run yet.'}</p>`), item(r.error, lang, jump)); return false; }
   if (ok) out.append(el(`<p class="verdict yes">${query ? 'Your query is right.' : r.checks.length === 1 ? 'The check passes.' : `All ${r.checks.length} checks pass.`}</p>`)); else out.append(el(`<p class="verdict no">${query ? (r.checks.length > bad.length && bad[0].label !== 'How it is written' ? 'Right for the rows you see, wrong when the rows change.' : 'Your query is not right yet.') : `${r.checks.length - bad.length} of ${r.checks.length} checks pass.`}</p>`)); if (brief) return ok;
-  const note = r.checks.find((c) => c.ok && c.note && lang !== 'py' && lang !== 'cpp')?.note; if (note) out.append(el(`<p class="small">${esc(note)}</p>`));
+  const note = r.checks.find((c) => c.ok && c.note && !['py', 'cpp', 'cs'].includes(lang))?.note; if (note) out.append(el(`<p class="small">${esc(note)}</p>`));
   if (lang === 'sql' || lang === 'tsql') {
     for (const c of bad) { out.append(el(`<p class="why">${esc(c.why || c.error || '')}</p>`)); if (c.wantSet) { const two = el('<div class="two"><div><h4>Expected</h4></div><div><h4>Yours</h4></div></div>'); two.children[0].append(table(c.wantSet, { bad: c.row ?? -1, limit: 20 })); two.children[1].append(c.gotSet ? table(c.gotSet, { bad: c.row ?? -1, limit: 20 }) : el('<p class="small">Nothing.</p>')); out.append(two); } else if (c.want) out.append(el(`<div class="two"><div><h4>Expected</h4><pre class="text">${esc(c.want)}</pre></div><div><h4>Yours</h4><pre class="text">${esc(c.got)}</pre></div></div>`)); }
     if (!bad.length) r.out.filter((x) => x.type !== 'count').slice(-3).forEach((x) => out.append(item(x, lang, jump))); return ok;

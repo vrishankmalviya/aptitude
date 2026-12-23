@@ -19,11 +19,17 @@ const app = (name, options, body) => test(name, { timeout: 240000 }, async () =>
 });
 
 describe('the app', { skip: !playwright && 'Playwright is not installed', concurrency: 3 }, () => {
-  app('solves a question in all four languages', {}, async (t) => {
-    for (const [lang, id] of [['py', 'python/values-loops-functions/longest-losing-streak'], ['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days']]) {
+  app('solves a question in every language', {}, async (t) => {
+    for (const [lang, id] of [['py', 'python/values-loops-functions/longest-losing-streak'], ['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days'], ['cs', 'cs/values-and-methods/count-the-up-days']]) {
       await t.go(`/q/${id}`); await t.page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), `${id}: the starter must not pass`);
       await t.write(full(id).code[lang]); assert.match(await t.check(), /sql/.test(lang) ? /^Your query is right\.$/ : /pass/, id); assert.match(await t.say('.stamp'), /^Filled/); assert.match(await t.say('.done p'), /^Solved on your own\.$/);
     }
+  });
+
+  app('shows the line of a C# mistake and comes back after a crash', {}, async (t) => {
+    const { page } = t, run = async (code) => { await t.write(code); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out > *'); return t.say('.out'); }; await t.go('/q/cs/values-and-methods/count-the-up-days');
+    assert.match(await run('int a = 1;\nint b = "x";'), /line 2: Cannot implicitly convert type 'string' to 'int'\. \(CS0029\)/); assert.match(await run('int F(int n) => 1 + F(n);\nConsole.WriteLine(F(1));'), /Stack overflow/); assert.equal(await run('await Task.Delay(1);\nConsole.WriteLine(6 * 7);'), '42');
+    await t.write('while (true) { }'); await page.click('[data-run]'); await page.waitForSelector('[data-stop]'); await page.waitForTimeout(300); await page.click('[data-stop]'); await page.waitForSelector('.bench:not(.busy) .out > *'); assert.match(await t.say('.out'), /Stopped/); assert.equal(await run('Console.WriteLine("again");'), 'again'); t.errors.length = 0;
   });
 
   app('checks git commands written in the editor', { timeout: 15000 }, async (t) => {
@@ -141,11 +147,11 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   app('runs a mock round against the clock', {}, async (t) => {
-    const { page } = t; await page.clock.install({ time: new Date('2026-05-04T10:00') }); await t.go('/mock'); await page.click('[data-r="every"]'); await page.waitForSelector('.exam .cm-content'); assert.equal(await page.locator('.exam-bar nav button').count(), 4); assert.equal(await page.locator('.ladder, .plan').count(), 0, 'no help in a round');
-    for (const [i, lang] of ['py', 'sql', 'tsql', 'cpp'].entries()) { await page.click(`[data-i="${i}"]`); await page.waitForSelector(`.exam .work.${lang} .bench.${lang} .cm-content`); assert.equal(await page.locator('.langs button').count(), 0, 'the language is given'); }
+    const { page } = t; await page.clock.install({ time: new Date('2026-05-04T10:00') }); await t.go('/mock'); await page.click('[data-r="every"]'); await page.waitForSelector('.exam .cm-content'); assert.equal(await page.locator('.exam-bar nav button').count(), 5); assert.equal(await page.locator('.ladder, .plan').count(), 0, 'no help in a round');
+    for (const [i, lang] of ['py', 'sql', 'tsql', 'cpp', 'cs'].entries()) { await page.click(`[data-i="${i}"]`); await page.waitForSelector(`.exam .work.${lang} .bench.${lang} .cm-content`); assert.equal(await page.locator('.langs button').count(), 0, 'the language is given'); }
     const m = () => page.evaluate(() => JSON.parse(localStorage['quantdesk.v1']).round), first = (await m()).qs[0]; await page.click('[data-i="0"]'); await page.waitForSelector('.bench.py .cm-content'); await t.write(full(first).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('[data-i="0"].ok'); assert.equal(await page.locator('.checks').count(), 0, 'a round does not say what failed');
-    await page.clock.runFor(60000); assert.match(await t.say('.clock'), /^7[34]:\d\d$/); await page.clock.fastForward(75 * 60000); await page.waitForSelector('.page h1'); assert.equal(await t.say('h1'), '1 of 4 solved'); assert.match(page.url(), /#\/mock\/m\d+$/); assert.equal(await page.evaluate(() => JSON.parse(localStorage['quantdesk.v1']).round), null);
-    await page.clock.setFixedTime(new Date('2026-05-06T10:00')); await t.go('/'); await page.reload(); assert.equal(await t.say('.count'), '3', 'what was missed comes back'); await page.click('.pair section:nth-child(2) .qrow'); assert.match(await t.say('.flag'), /missed it in a mock round/);
+    await page.clock.runFor(60000); assert.match(await t.say('.clock'), /^8[89]:\d\d$/); await page.clock.fastForward(90 * 60000); await page.waitForSelector('.page h1'); assert.equal(await t.say('h1'), '1 of 5 solved'); assert.match(page.url(), /#\/mock\/m\d+$/); assert.equal(await page.evaluate(() => JSON.parse(localStorage['quantdesk.v1']).round), null);
+    await page.clock.setFixedTime(new Date('2026-05-06T10:00')); await t.go('/'); await page.reload(); assert.equal(await t.say('.count'), '4', 'what was missed comes back'); await page.click('.pair section:nth-child(2) .qrow'); assert.match(await t.say('.flag'), /missed it in a mock round/);
   });
 
   app('keeps both languages of a question in a mock round', {}, async (t) => {

@@ -48,7 +48,7 @@ export function compareSets(got, want, ordered, by) {
 export const shown = (v) => (v === null || v === undefined ? 'NULL' : String(v));
 /* "uses:" and "avoid:" rules in a question look at the code with comments and strings taken out. */
 export function rules(q, code, lang) {
-  const plain = code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace({ py: /#.*$/gm, cpp: /\/\/.*$/gm }[lang] || /--.*$/gm, ' ');
+  const plain = code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace({ py: /#.*$/gm, cpp: /\/\/.*$/gm, cs: /\/\/.*$/gm }[lang] || /--.*$/gm, ' ');
   if (q.uses) for (const r of q.uses.split(/\s*,\s*/)) if (!new RegExp(r, 'i').test(plain)) return `This one asks for ${r.replace(/\\[bs(]\+?|\\/g, ' ').trim()}. Your code does not use it.`;
   if (q.avoid) for (const r of q.avoid.split(/\s*,\s*/)) if (new RegExp(r, 'i').test(plain)) return `This one is meant to be done without ${r.replace(/\\[bs(]\+?|\\/g, ' ').trim()}.`;
   return '';
