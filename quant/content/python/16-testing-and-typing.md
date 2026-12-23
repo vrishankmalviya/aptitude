@@ -355,7 +355,7 @@ The random check would have found this in the first ten tries, without anybody t
 ## Find the slow line
 hard | 14 | profiling, big O
 
-This works, but with 40,000 trades it takes forever. It returns, for every trade, the highest price seen **before** it for the same symbol, or `None` for the first trade of a symbol. Make it fast without changing the result.
+This works, but with a full day of trades it takes forever. It returns, for every trade, the highest price seen **before** it for the same symbol, or `None` for the first trade of a symbol. Make it fast without changing the result.
 
 ```py starter
 def previous_high(trades):
@@ -370,8 +370,8 @@ def previous_high(trades):
 previous_high([("A", 5), ("B", 7), ("A", 3), ("A", 9), ("B", 8), ("A", 1)]) == [None, None, 5, 5, 7, 9]
 previous_high([]) == []
 previous_high([("A", -1), ("A", -2)]) == [None, -1]
-many = [(f"S{i % 50}", (i * 7919) % 1000) for i in range(40000)]
-within(1, lambda: previous_high(many))
+many = [(f"S{i % 50}", (i * 7919) % 1000) for i in range(6000)]
+within(0.2, lambda: previous_high(many))
 previous_high(many)[-1] == max(p for s, p in many[:-1] if s == many[-1][0])
 ```
 

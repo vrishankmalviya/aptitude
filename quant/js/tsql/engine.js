@@ -1,5 +1,6 @@
 /* Runs T-SQL scripts: control flow, variables, transactions and procedures here, queries on Postgres. */
 import { batches, lex, TsqlError } from './lexer.js';
+import { lateColumn } from './bind.js';
 import { Parser } from './parser.js';
 import { Gen, Q, S, pgType, isText } from './gen.js';
 import { HELPERS } from './helpers.js';
@@ -11,6 +12,17 @@ const PARSERS = { 1082: raw, 1083: raw, 1114: raw, 1184: raw, 1700: raw, 20: raw
 const OPTS = { rowMode: 'array', parsers: PARSERS };
 const BATCH_ENDING = new Set([245, 241, 242, 8114, 248, 206, 208, 207, 8120, 195, 137, 1087, 8144, 4104, 209, 1033, 8155, 164, 156, 102, 3930, 8117, 402, 174, 4145, 213, 109, 110, 2714, 2715, 8145, 217]);
 const COMPILE = new Set([207, 208, 8120, 209, 4104, 195, 206, 402, 8117, 1033, 8155, 164, 174, 213, 109, 110, 4112, 10753, 5308, 137, 1087]);
+const BYTES = { INT: 4, INTEGER: 4, BIGINT: 8, SMALLINT: 2, TINYINT: 1, BIT: 1, REAL: 4, MONEY: 8, SMALLMONEY: 4, DATE: 3, DATETIME: 8, SMALLDATETIME: 4, UNIQUEIDENTIFIER: 16, XML: -1, SYSNAME: 256, ROWVERSION: 8, TIMESTAMP: 8 };
+/* The storage size of a type, as COL_LENGTH reports it. */
+const bytes = (t) => {
+  const n = t?.args?.[0], step = (x, a, b, c) => (x < 3 ? a : x < 5 ? b : c); switch (t?.base) {
+    case 'DECIMAL': case 'NUMERIC': case 'DEC': { const p = n ?? 18; return p < 10 ? 5 : p < 20 ? 9 : p < 29 ? 13 : 17; } case 'FLOAT': return (n ?? 53) < 25 ? 4 : 8;
+    case 'TIME': return step(n ?? 7, 3, 4, 5); case 'DATETIME2': return step(n ?? 7, 6, 7, 8); case 'DATETIMEOFFSET': return step(n ?? 7, 8, 9, 10);
+    case 'CHAR': case 'VARCHAR': case 'BINARY': case 'VARBINARY': return String(n).toUpperCase() === 'MAX' ? -1 : n ?? 1; case 'NCHAR': case 'NVARCHAR': return String(n).toUpperCase() === 'MAX' ? -1 : 2 * (n ?? 1); default: return BYTES[t?.base] ?? 8;
+  }
+};
+/* The T-SQL type behind a column that SELECT INTO made, from what Postgres calls it. */
+const likely = (t = '') => { const [, name, args] = /^([a-z ]+?)(?:\(([\d,]+)\))?(?: without time zone)?$/.exec(t) || []; const base = { integer: 'INT', bigint: 'BIGINT', smallint: 'SMALLINT', numeric: 'DECIMAL', 'double precision': 'FLOAT', real: 'REAL', date: 'DATE', timestamp: 'DATETIME2', time: 'TIME', 'character varying': 'VARCHAR', character: 'CHAR', uuid: 'UNIQUEIDENTIFIER' }[name]; return base ? { base, args: args?.split(',').map(Number), raw: base.toLowerCase() } : { base: 'VARCHAR', args: ['MAX'], raw: 'varchar' }; };
 const TERMINATED = new Set([515, 547, 2601, 2627, 2628]);
 class Leave extends Error { constructor() { super('batch ended'); } }
 
@@ -40,10 +52,12 @@ export class Engine {
   async batch(toks, scope) {
     let list;
     scope.src = toks;
-    try { list = new Parser(toks).script(); this.checkBatch(list); } catch (e) { const t = this.wrap(e); if (scope.nested) { t.line -= 0; throw t; } this.error = t.number; this.report(t); throw new Leave(); }
+    try { list = new Parser(toks).script(); this.checkBatch(list, scope); } catch (e) { const t = this.wrap(e); if (scope.nested) { t.line -= 0; throw t; } this.error = t.number; this.report(t); throw new Leave(); }
     return this.list(list, scope);
   }
-  checkBatch(list) {
+  checkBatch(list, scope) {
+    const early = lateColumn(list, (parts) => { const t = this.table(parts, scope); return t ? Object.assign(new Set(t.cols.map((c) => c.name)), { takes: t.cols.filter((c) => !c.identity && !c.computed).length }) : null; });
+    if (early) throw new TsqlError(early.number, early.number === 213 ? 'Column name or number of supplied values does not match table definition.' : `Invalid column name '${early.name}'.`, { line: early.line });
     list.forEach((s, i) => { if (['proc', 'func', 'createview', 'trigger'].includes(s.k) && (i > 0 || (s.k === 'createview' && list.length > 1))) { const w = { proc: 'CREATE/ALTER PROCEDURE', func: 'CREATE FUNCTION', createview: 'CREATE VIEW', trigger: 'CREATE TRIGGER' }[s.k]; throw new TsqlError(111, `'${w}' must be the first statement in a query batch.`, { line: s.line, severity: 15 }); } });
   }
   say(text, type = 'message') { this.out.push({ type, text }); }
@@ -143,6 +157,13 @@ export class Engine {
     const own = n[0] === '#' ? this.tables.has(this.tempName(n)) && Q(this.tempName(n)) : this.tables.has(this.key(p.slice(-2))) && this.key(p.slice(-2)).split('.').map(Q).join('.');
     return !has ? 'NULL::int' : own && (!type || type === 'U') ? `to_regclass('${own.replace(/'/g, "''")}')::oid::int` : '1001';
   }
+  /* COL_LENGTH: the bytes of a column, NULL when the table or the column is not there. Scripts ask it before they add a column. */
+  colLength(gen, a) {
+    const cols = (t) => t.cols.map((c) => [c.name, bytes(c.type)]), text = (e) => (e?.k === 'str' ? e.v.toLowerCase() : null), name = text(a[1]), of = text(a[0])?.replace(/[[\]]/g, '') ?? null; if (a.length !== 2) throw new TsqlError(174, 'The col_length function requires 2 argument(s).', { severity: 15 });
+    const pick = (t) => (name !== null ? String(cols(t).find(([n]) => n === name)?.[1] ?? 'NULL') : `CASE lower(tsql.str(${gen.x(a[1])})) ${cols(t).map(([n, b]) => `WHEN '${n.replace(/'/g, "''")}' THEN ${b}`).join(' ')} END`);
+    if (of !== null) { const p = of.split('.').filter(Boolean), t = p.length && (p.at(-1)[0] === '#' ? this.tables.get(this.tempName(p.at(-1))) : this.tables.get(this.key(p.slice(-2)))); return `(${t ? pick(t) : 'NULL'})::smallint`; }
+    return `(CASE regexp_replace(lower(tsql.str(${gen.x(a[0])})) COLLATE "C", '^dbo\\.|[][]', '', 'g') ${[...this.tables].filter(([k]) => k.startsWith('dbo.')).map(([k, t]) => `WHEN '${k.slice(4).replace(/'/g, "''")}' THEN ${pick(t)}`).join(' ')} END)::smallint`;
+  }
   scalarCall(gen, f) {
     const def = this.funcs.get(this.key([f.schema, f.name])); if (!def || def.kind !== 'scalar') throw new TsqlError(4121, `Cannot find either column "${f.schema}" or the user-defined function or aggregate "${f.schema}.${this.names.get(f.name.toLowerCase()) || f.name}", or the name is ambiguous.`);
     if (f.args.length < def.params.length) throw new TsqlError(313, `An insufficient number of arguments were supplied for the procedure or function ${f.schema}.${def.name.at(-1)}.`);
@@ -193,7 +214,7 @@ export class Engine {
     }
     if (core?.into) {
       const name = core.into; const g = this.gen(scope); await this.prepare(s.q, g); const q = { ...s.q, body: { ...core, into: null } }; let sql; try { sql = g.query(q, { named: name.at(-1) }); } catch (e) { if (e.number === 8155) throw new TsqlError(1038, 'An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.', { severity: 15 }); throw e; } await this.checkAliases(); const dest = this.newTable(name, scope);
-      const r = await this.pg(`CREATE ${dest.temp ? 'TEMP ' : ''}TABLE ${dest.sql} AS ${sql}`); const d = await this.pg(`SELECT * FROM ${dest.sql} LIMIT 0`); this.tables.set(dest.key, { cols: d.fields.map((f) => ({ name: f.name })) }); const n = r.affectedRows || (await this.pg(`SELECT count(*) FROM ${dest.sql}`)).rows[0][0]; this.affected(Number(n)); return null;
+      const r = await this.pg(`CREATE ${dest.temp ? 'TEMP ' : ''}TABLE ${dest.sql} AS ${sql}`); const d = await this.pg(`SELECT * FROM ${dest.sql} LIMIT 0`); const types = new Map((await this.pg(`SELECT attname, format_type(atttypid, atttypmod) AS t FROM pg_attribute WHERE attrelid = '${dest.sql.replace(/'/g, "''")}'::regclass AND attnum > 0`)).rows.map((x) => [x[0], x[1]])); this.tables.set(dest.key, { cols: d.fields.map((f) => ({ name: f.name, type: likely(types.get(f.name)) })) }); const n = r.affectedRows || (await this.pg(`SELECT count(*) FROM ${dest.sql}`)).rows[0][0]; this.affected(Number(n)); return null;
     }
     const r = await this.select(s.q, scope); const set = this.emit(r); if (!this.capture) this.affected(set.rows.length); else this.rowcount = set.rows.length; return null;
   }

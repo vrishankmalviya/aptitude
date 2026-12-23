@@ -435,8 +435,8 @@ stretches({5}, 5) == 1  // from the very first day
 stretches({1, 2}, 9) == 0
 stretches({}, 0) == 0
 std::vector<int> many;
-for (int i = 0; i < 25000; ++i) many.push_back(1), many.push_back(-1);
-within(200, [&] { stretches(many, 0); })
+for (int i = 0; i < 10000; ++i) many.push_back(1), many.push_back(-1);
+within(80, [&] { stretches(many, 0); })
 ```
 
 ### Question

@@ -275,7 +275,7 @@ drop_zeros({0, 0, 3}) == {3}  // two in a row
 drop_zeros({1, 0, 0, 0, 2, 0, 0}) == {1, 2}
 drop_zeros({0, 0, 0, 0}).empty()
 drop_zeros({}).empty()
-within(200, [] { drop_zeros(std::vector<int>(400000, 0)); })  // not one move per element
+within(100, [] { drop_zeros(std::vector<int>(200000, 0)); })  // not one move per element
 ```
 
 ### Question

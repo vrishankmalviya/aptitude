@@ -426,8 +426,8 @@ wrong_pairs([2, 1, 3]) == 1
 wrong_pairs([1, 1, 1]) == 0  # equal is not wrong
 wrong_pairs([]) == 0
 wrong_pairs([4, 3, 2, 1, 5]) == 6
-within(0.5, lambda: wrong_pairs(list(range(6000, 0, -1))))
-wrong_pairs(list(range(6000, 0, -1))) == 17997000
+within(0.2, lambda: wrong_pairs(list(range(3000, 0, -1))))
+wrong_pairs(list(range(3000, 0, -1))) == 4498500
 ```
 ```cpp starter
 #include <vector>
@@ -446,10 +446,10 @@ wrong_pairs({2, 1, 3}) == 1
 wrong_pairs({1, 1, 1}) == 0  // equal is not wrong
 wrong_pairs({}) == 0
 wrong_pairs({4, 3, 2, 1, 5}) == 6
-std::vector<int> back(60000);
+std::vector<int> back(30000);
 std::iota(back.rbegin(), back.rend(), 0);
-within(300, [&] { wrong_pairs(back); })
-wrong_pairs(back) == 1799970000
+within(100, [&] { wrong_pairs(back); })
+wrong_pairs(back) == 449985000
 ```
 
 ### Question

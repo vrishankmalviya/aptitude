@@ -382,7 +382,7 @@ m.add(9);
 m.value() == 5.0
 m.add(9), m.add(9);
 m.value() == 9.0
-within(300, [] { Median x; for (int i = 0; i < 20000; ++i) { x.add((i * 7919LL) % 10007); x.value(); } })
+within(80, [] { Median x; for (int i = 0; i < 8000; ++i) { x.add((i * 7919LL) % 10007); x.value(); } })
 ```
 
 ### Question

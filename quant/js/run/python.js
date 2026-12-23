@@ -166,7 +166,8 @@ def desk_run(given, code, tests, emit):
         if given: _exec(given, 'given code', ns, False)
         _exec(code, 'your code', ns, tests is None); out.flush()
         if tests is not None: res['checks'] = _checks(tests, ns, out)
-    except SystemExit: pass
+    except SystemExit:
+        if tests is not None: res['error'] = {'type': 'error', 'text': 'Your program called exit(), so the checks could not run. Leave it out here.', 'message': 'The program called exit().', 'line': None}
     except BaseException as e: res['error'] = _problem(e)
     finally: _clean(); out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
     return json.dumps(res)

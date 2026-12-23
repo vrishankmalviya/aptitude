@@ -418,9 +418,9 @@ affordable_pairs({1, 3, 5, 8}, 9) == 4
 affordable_pairs({2, 2, 2}, 4) == 3
 affordable_pairs({5}, 100) == 0
 affordable_pairs({5, 6}, 1) == 0
-std::vector<int> many(50000);
+std::vector<int> many(20000);
 std::iota(many.begin(), many.end(), 0);
-within(100, [&] { affordable_pairs(many, 50000); })
+within(50, [&] { affordable_pairs(many, 20000); })
 ```
 
 ### Question

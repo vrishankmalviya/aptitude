@@ -1391,3 +1391,320 @@ GO
 SELECT @@TRANCOUNT AS tc;
 SELECT * FROM dbo.log1;
 SELECT * FROM dbo.t1 ORDER BY id;
+
+### batch: new column in select
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT note FROM dbo.t1;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in update
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+UPDATE dbo.t1 SET note = 1;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in set through an alias
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+UPDATE x SET x.note = 1 FROM dbo.t1 AS x;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in delete
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+DELETE FROM dbo.t1 WHERE note IS NULL;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in insert with columns
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+INSERT INTO dbo.t1 (id, broker, q, note) VALUES (3, 'C', 1, 1);
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in insert without columns
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+INSERT INTO dbo.t1 VALUES (3, 'C', 1, 1);
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in insert select without columns
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+INSERT INTO dbo.t1 SELECT 3, 'C', 1, 1;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in merge
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+MERGE dbo.t1 AS t USING (VALUES (1)) AS s(id) ON s.id = t.id WHEN MATCHED THEN UPDATE SET note = 1;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in check constraint
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 ADD CONSTRAINT ck CHECK (note > 0);
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in filtered index
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+CREATE INDEX ix ON dbo.t1 (q) WHERE note > 0;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in computed column
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 ADD twice AS note * 2;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in branch that never runs
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+IF 1 = 0
+BEGIN
+  SELECT note FROM dbo.t1;
+END
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in condition
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+IF EXISTS (SELECT 1 FROM dbo.t1 WHERE note IS NULL) PRINT 'yes';
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in variable
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+DECLARE @n int = (SELECT COUNT(note) FROM dbo.t1);
+PRINT @n;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in try does not help
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+BEGIN TRY
+  UPDATE dbo.t1 SET note = 1;
+END TRY
+BEGIN CATCH
+  PRINT 'caught';
+END CATCH;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in cte star
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+WITH c AS (SELECT * FROM dbo.t1) SELECT note FROM c;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in correlated
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT id FROM dbo.t1 AS x WHERE EXISTS (SELECT 1 FROM dbo.Trades AS tr WHERE tr.TradeId = x.note);
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column in window
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT id, ROW_NUMBER() OVER (ORDER BY note) AS n FROM dbo.t1;
+GO
+SELECT COL_LENGTH('dbo.t1', 'note') AS there;
+
+### batch: new column, star sees it
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### batch: new column, alias with the same name
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT id AS note FROM dbo.t1 ORDER BY note DESC;
+
+### batch: new column, same name in a cte
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+WITH c(note) AS (SELECT id FROM dbo.t1) SELECT note FROM c ORDER BY note;
+
+### batch: new column, same name in an apply
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT v.note FROM dbo.t1 AS x CROSS APPLY (VALUES (x.id * 10)) AS v(note) ORDER BY v.note;
+
+### batch: new column, default
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 ADD CONSTRAINT df DEFAULT 7 FOR note;
+INSERT INTO dbo.t1 (id) VALUES (3);
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### batch: new column, unique
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 ADD CONSTRAINT uq UNIQUE (id, note);
+PRINT 'fine';
+
+### batch: new column, alter it again
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 ALTER COLUMN note bigint NULL;
+PRINT 'fine';
+
+### batch: new column, drop it again
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+ALTER TABLE dbo.t1 DROP COLUMN note;
+SELECT * FROM dbo.t1 ORDER BY id;
+
+### batch: new column, plain index
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+CREATE INDEX ix ON dbo.t1 (note);
+PRINT 'fine';
+
+### batch: new column, dynamic sql
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+EXEC('UPDATE dbo.t1 SET note = id * 2;');
+EXEC('SELECT note FROM dbo.t1 ORDER BY id;');
+
+### batch: new column after go
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+PRINT 'start';
+ALTER TABLE dbo.t1 ADD note int NULL;
+GO
+UPDATE dbo.t1 SET note = id * 2;
+SELECT id, note FROM dbo.t1 ORDER BY id;
+
+### batch: new column of a table from the same batch
+CREATE TABLE dbo.t2 (id int);
+INSERT INTO dbo.t2 VALUES (1), (2);
+ALTER TABLE dbo.t2 ADD note int NULL;
+UPDATE dbo.t2 SET note = id;
+SELECT id, note FROM dbo.t2 ORDER BY id;
+
+### batch: only when it is missing
+CREATE TABLE dbo.t1 (id int NOT NULL PRIMARY KEY, broker varchar(10) NULL, q int);
+INSERT INTO dbo.t1 VALUES (1,'A',5),(2,NULL,6);
+GO
+IF COL_LENGTH('dbo.t1', 'note') IS NULL ALTER TABLE dbo.t1 ADD note int NULL;
+IF COL_LENGTH('dbo.t1', 'q') IS NULL ALTER TABLE dbo.t1 ADD q int NULL;
+GO
+IF COL_LENGTH('dbo.t1', 'note') IS NULL ALTER TABLE dbo.t1 ADD note int NULL;
+SELECT note, q FROM dbo.t1 ORDER BY id;
+
+### col_length: every type
+CREATE TABLE dbo.w (a int, b bigint, c smallint, d tinyint, e bit, f decimal(12,2), g decimal(5,1), h decimal(38,0), i float, j real, k money, l date, m time, n datetime, o datetime2(3), p datetime2, q varchar(10), r nvarchar(10), s varchar(max), t char(3), u nchar(3), v uniqueidentifier, w datetime2(0), x decimal(20,4), y smalldatetime, z time(0), aa datetimeoffset, ab smallmoney, ac varbinary(5), ad float(24), ae decimal, af char);
+SELECT c.column_id, COL_LENGTH('dbo.w', c.name) AS bytes FROM sys.columns AS c WHERE c.object_id = OBJECT_ID('dbo.w') ORDER BY c.column_id;
+
+### col_length: names
+SELECT COL_LENGTH('Prices', 'px') AS a, COL_LENGTH('[dbo].[Prices]', 'Px') AS b, COL_LENGTH('dbo.Prices', '[Px]') AS c, COL_LENGTH('dbo.Prices', 'nope') AS d, COL_LENGTH('dbo.nope', 'Px') AS e;
+DECLARE @t varchar(30) = 'dbo.Prices', @c varchar(30) = 'Volume';
+SELECT COL_LENGTH(@t, @c) AS a, COL_LENGTH('Prices', @c) AS b, COL_LENGTH(@t, 'D') AS c;
+
+### col_length: after select into
+SELECT TradeId, Symbol, Side INTO dbo.copy1 FROM dbo.Trades;
+SELECT Symbol, Px INTO #copy2 FROM dbo.Prices;
+SELECT COL_LENGTH('dbo.copy1', 'Symbol') AS a, COL_LENGTH('dbo.copy1', 'TradeId') AS b, COL_LENGTH('tempdb..#copy2', 'Px') AS c;

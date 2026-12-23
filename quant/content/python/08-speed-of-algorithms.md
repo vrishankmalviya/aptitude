@@ -161,8 +161,8 @@ def duplicates(ids):
 duplicates([5, 7, 5, 9, 7, 5]) == [5, 7]
 duplicates([1, 2, 3]) == []
 duplicates([]) == []
-many = list(range(60000)) + [3, 1]
-within(2, lambda: duplicates(many))
+many = list(range(8000)) + [3, 1]
+within(0.1, lambda: duplicates(many))
 duplicates(many) == [3, 1]
 ```
 

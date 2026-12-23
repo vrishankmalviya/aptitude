@@ -31,12 +31,13 @@ export class CppRunner {
   }
   async check({ code, q }, emit = () => {}) {
     const parts = cppTests(q.tests.cpp), tests = parts.filter((p) => !p.stmt);
-    const main = `#include "given.hpp"\n#define main desk_your_main\n#include "solution.cpp"\n#undef main\nusing namespace std::string_literals;\nint main() {\n  ${mainFor(parts)}\n}\n`;
+    const main = `#include "given.hpp"\n#define main desk_your_main\n#include "solution.cpp"\n#undef main\nusing namespace std::string_literals;\n#pragma clang optimize off\nint main() {\n  ${mainFor(parts)}\n}\n`; // the checks themselves are not optimised: otherwise a call whose result nobody uses is dropped, and within() times nothing
     const b = await this.build({ 'solution.cpp': code, 'given.hpp': q.given?.cpp || '', 'main.cpp': main }, 'main.cpp', ['-Wno-unused', '-Wno-return-type']);
     if (b.error) { const own = b.error.filter((e) => e.file === 'solution.cpp' && e.kind === 'error'); const p = problem(b.error); if (!own.length) p.text = `The checks could not call your code. Compare the name, parameters and return type with the question.\n${p.text}`; return { out: [p], checks: [], error: p }; }
     const checks = []; let now = -1; const out = []; let printed = [];
     const r = await this.exec(b.wasm, '', (x) => { if (x.mark) { if ('start' in x.mark) { now = x.mark.start; printed = []; } else { const t = tests[x.mark.id]; checks.push({ label: t.left, note: t.note, ok: x.mark.ok, got: x.mark.got, want: x.mark.want, error: x.mark.error || undefined, printed: printed.join('').slice(0, 1500) || undefined }); now = -1; } return; } if (now >= 0) printed.push(x.text); else { out.push(x); emit(x); } });
-    if (r.end?.type === 'error') { if (now >= 0) checks.push({ label: tests[now].left, note: tests[now].note, ok: false, error: r.end.text }); else out.push(r.end); }
+    // Every check must have reported. A crash in a line between two checks, or exit(0) in the middle, may not look like success.
+    if (checks.length < tests.length) { const t = tests[checks.length]; checks.push({ label: t.left, note: t.note, ok: false, error: r.end?.type === 'error' ? `${now < 0 ? 'Stopped on the way to this check. ' : ''}${r.end.text}` : 'The program ended before it reached this check.', printed: now >= 0 && printed.length ? printed.join('').slice(0, 1500) : undefined }); }
     const broken = rules(q, code, 'cpp'); if (broken && checks.every((c) => c.ok)) checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks };
   }
   async exec(wasm, stdin, emit) {

@@ -504,7 +504,7 @@ rolling_max([9, 8, 7, 6], 2) == [9, 8, 7]
 rolling_max([1, 2], 3) == []
 rolling_max([4], 1) == [4]
 rolling_max([5, 5, 1, 1], 2) == [5, 5, 1]  # equal values
-within(0.6, lambda: rolling_max(list(range(40000, 0, -1)), 20000))
+within(0.15, lambda: rolling_max(list(range(12000, 0, -1)), 6000))
 ```
 ```cpp starter
 #include <algorithm>
@@ -523,9 +523,9 @@ rolling_max({9, 8, 7, 6}, 2) == {9, 8, 7}
 rolling_max({1, 2}, 3).empty()
 rolling_max({4}, 1) == {4}
 rolling_max({5, 5, 1, 1}, 2) == {5, 5, 1}  // equal values
-std::vector<int> falling(100000);
+std::vector<int> falling(40000);
 std::iota(falling.rbegin(), falling.rend(), 0);
-within(150, [&] { rolling_max(falling, 50000); })
+within(60, [&] { rolling_max(falling, 20000); })
 ```
 
 ### Question
