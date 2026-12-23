@@ -150,6 +150,8 @@ test('six lessons can be finished in order', async ({ page }) => {
   await page.getByLabel('Your answer').fill('My tea went cold beside the phone');
   await check.click();
   await page.getByRole('link', { name: 'Next lesson: Steps to write' }).click();
+  // The last two lessons both have an answer box, so wait for the new one.
+  await expect(page.getByRole('heading', { name: 'Steps to write', level: 1 })).toBeVisible();
   await page.getByLabel('Your answer').fill('one\ntwo\nthree\nfour');
   await check.click();
   await page.getByRole('button', { name: 'Open it in the poem editor' }).click();
@@ -166,7 +168,7 @@ test('AC-20, AC-21: backup, restore in a fresh browser, and the calendar file', 
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup file' }).click()]);
   expect(file.suggestedFilename()).toBe('poetry-path-backup-2027-01-04.json');
 
-  const fresh = await (await browser.newContext({ baseURL: 'http://localhost:4173/poetry-path/' })).newPage();
+  const fresh = await (await browser.newContext({ baseURL: 'http://localhost:4173/aptitude/english/' })).newPage();
   await fresh.clock.setFixedTime(new Date(MONDAY));
   await fresh.goto('#/today');
   await fresh.getByRole('button', { name: 'Start' }).click();
@@ -209,7 +211,7 @@ test('sync: two devices show the same progress and the same poem', async ({ page
   await page.getByRole('button', { name: 'Connect this device' }).click();
   await expect(page.getByText('Sync is on.')).toBeVisible();
 
-  const other = await (await browser.newContext({ baseURL: 'http://localhost:4173/poetry-path/', serviceWorkers: 'block' })).newPage();
+  const other = await (await browser.newContext({ baseURL: 'http://localhost:4173/aptitude/english/', serviceWorkers: 'block' })).newPage();
   await other.clock.setFixedTime(new Date(MONDAY));
   await github(other);
   await other.goto('#/today');

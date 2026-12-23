@@ -37,18 +37,30 @@
   const stop = () => { clearInterval(ticker); clearTimeout(jump); game = null; redraw = showSync = null; closeTrick(); };
 
   /* ---------- Pages ---------- */
-  const tabs = [['calc', 'Calculate', '#/'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance']];
+  const tabs = [['calc', 'Calculate', '#/calc'], ['aptitude', 'Aptitude', '#/aptitude'], ['tables', 'Tables', '#/tables'], ['learn', 'Learn', '#/learn'], ['finance', 'Finance', '#/finance']];
   // Where the current round goes when you leave it.
-  let from = '#/';
+  let from = '#/calc';
   function page(tab, html) {
-    app.innerHTML = `<nav class="tabs" aria-label="Sections">${tabs.map(([id, name, to]) => `<a href="${to}" ${id === tab ? 'aria-current="page"' : ''}>${name}</a>`).join('')}</nav><div class="page">${html}</div>`;
-    from = location.hash || '#/';
+    app.innerHTML = `<nav class="tabs" aria-label="Sections"><a class="home" href="#/" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5"/></svg></a>${tabs.map(([id, name, to]) => `<a href="${to}" ${id === tab ? 'aria-current="page"' : ''}>${name}</a>`).join('')}</nav><div class="page">${html}</div>`;
+    from = location.hash;
   }
   const intro = {
     calc: ['Do the maths in your head', 'Ten questions a round. Type each answer. No calculator.'],
     aptitude: ['Turn word problems into quick sums', 'The question types that come up in aptitude exams, from HCF to data tables.'],
     finance: ['Read a company in numbers', 'Margins, EBITDA, ROE and valuation, worked out in your head.'],
   };
+
+  /* The first screen: one door for each subject. Quant opens here when it is ready. */
+  function homePage() {
+    const own = topics.filter((t) => tracks.some((x) => inTrack(x.id).includes(t))), done = own.filter(passed).length;
+    app.innerHTML = `<div class="doors"><header class="band"><div class="wrap"><h1>What do you want to learn?</h1></div></header>
+      <nav aria-label="Subjects">
+        <a class="door band math" href="#/calc"><span class="wrap"><b>Math</b><span>${done ? `${done} of ${own.length} topics passed` : 'Mental maths, aptitude and finance'}</span></span></a>
+        <a class="door band english" href="english/"><span class="wrap"><b>English</b><span>5 new words a day, sentences and poems</span></span></a>
+        <div class="door band quant"><span class="wrap"><b>Quant</b><span>Coming soon</span></span></div>
+      </nav></div>`;
+    redraw = homePage;
+  }
 
   function trackPage(id) {
     const own = inTrack(id), next = own.find((t) => !passed(t)) || own[0], done = own.filter(passed).length;
@@ -115,7 +127,7 @@
   function syncPage(note = '') {
     const KEYS = 'https://github.com/settings/tokens/new?scopes=gist&description=Aptitude%20and%20Poetry%20Path';
     page('sync', `<article class="guide band"><div class="wrap one">
-      <a class="link" href="#/">Back to practice</a>
+      <a class="link" href="#/calc">Back to practice</a>
       <h1>Use on all my devices</h1>
       <div id="state"></div>
       <div id="connect">
@@ -367,6 +379,7 @@
     else if (kind === 'tables') tablesPage(Math.min(TABLES, Math.max(1, Math.floor(Number(id)) || 2)));
     else if (kind === 'learn') learnPage(id);
     else if (kind === 'sync') syncPage();
+    else if (!kind) homePage();
     else trackPage(tracks.some((x) => x.id === kind) ? kind : 'calc');
     scrollTo(0, 0);
   }
@@ -374,4 +387,5 @@
   addEventListener('hashchange', route);
   route();
   cloud.start();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
