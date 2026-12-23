@@ -362,13 +362,12 @@ request("DELETE", "/orders/7") == b"DELETE /orders/7 HTTP/1.1\r\nHost: desk.exam
 head, body = request("POST", "/orders", {"symbol": "AAPL"}).split(b"\r\n\r\n", 1)
 json.loads(body) == {"symbol": "AAPL"}
 sorted(head.decode().split("\r\n")[1:]) == [f"Content-Length: {len(body)}", "Content-Type: application/json", "Host: desk.example"]
-head, body = request("POST", "/notes", {"text": "5 €"}).split(b"\r\n\r\n", 1)
-f"Content-Length: {len(body)}" in head.decode()
-request("PUT", "/orders", []).endswith(b"\r\n\r\n[]")
+request("PUT", "/orders", []).split(b"\r\n\r\n", 1)[1] == b"[]"
+b"Content-Length: 2\r\n" in request("PUT", "/orders", []) + b"\r\n"
 ```
 
 ### Question
-What comes between the last header and the body? And of what do you count the length, of the text or of the bytes?
+What comes between the last header and the body? And is an empty list a content?
 
 ### Logic
 1. If `content` is not `None`, turn it into bytes: `json.dumps(content).encode()`.
