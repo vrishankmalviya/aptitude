@@ -41,7 +41,7 @@ def take_turns(*requests):
 db = new_db()
 ```
 
-Ben has 1,000 dollars. He has the page open in two tabs and buys in both, for 600 and for 700:
+Ben has 1,000 dollars. The page is open in two tabs, and Ben buys in both, for 600 and for 700:
 
 ```py run
 def buy(who, amount):
@@ -121,7 +121,7 @@ Ben  is too late, somebody else has changed it
 (18600, 2)
 ```
 
-Both had loaded version 1. Asha saved first and made it version 2. Ben's `UPDATE` looks for version 1 and finds nothing. He is told, loads the order again, and decides anew. This is called **optimistic locking**: you do not lock, you hope that nothing happens, and you notice if it did. SQL Server even has a column type for it, `rowversion`, which changes by itself with every update of the row.
+Both had loaded version 1. Asha saved first and made it version 2. Ben's `UPDATE` looks for version 1 and finds nothing. Ben gets a message, loads the order again, and decides anew. This is called **optimistic locking**: you do not lock, you hope that nothing happens, and you notice if it did. SQL Server even has a column type for it, `rowversion`, which changes by itself with every update of the row.
 
 HTTP has its own words for this. The answer to a `GET` carries the version in the header `ETag`. The browser sends it back in the header `If-Match`, which means: do this only if it is still this version.
 
@@ -203,7 +203,7 @@ Four open orders. No row was changed twice, so a version does not help. How much
 | `SNAPSHOT` | you see everything as it was at your start. If somebody else changed the row you change, you get an error |
 | `SERIALIZABLE` | the result is as if the transactions ran one after the other. The safest, with the most waiting |
 
-`SERIALIZABLE` solves the case of the three orders, but it can slow everything down. A more exact tool is to lock **one** row that everybody has to pass. All orders of Ben belong to Ben, so take his row:
+`SERIALIZABLE` solves the case of the three orders, but it can slow everything down. A more exact tool is to lock **one** row that everybody has to pass. All of these orders belong to Ben, so take the row of Ben:
 
 ```tsql
 BEGIN TRANSACTION;
@@ -216,7 +216,7 @@ IF (SELECT COUNT(*) FROM orders WHERE trader_id = @trader_id AND status = 'open'
 COMMIT;
 ```
 
-`WITH (UPDLOCK)` says: I read this row, and I keep it until my transaction ends. The second tab wants the same row and waits in this line. When its turn comes, the new order is there and is counted. Asha has another row, so she does not wait. PostgreSQL writes it as `SELECT ... FOR UPDATE`.
+`WITH (UPDLOCK)` says: I read this row, and I keep it until my transaction ends. The second tab wants the same row and waits in this line. When its turn comes, the new order is there and is counted. Asha has another row and does not wait. PostgreSQL writes it as `SELECT ... FOR UPDATE`.
 
 Locks have a price. Transaction A holds the row of Ben and wants the one of Asha. Transaction B holds Asha and wants Ben. Both would wait for ever. This is a **deadlock**. The database notices it, ends one of the two with an error (number 1205 in SQL Server) and lets the other go on. Two habits keep it rare and harmless:
 
@@ -251,12 +251,12 @@ print(10 - 3 - 4)
 ```
 
 ### Question
-Which number does Asha calculate with? Has she seen Ben's change?
+Which number does Asha calculate with? Is Ben's change in it?
 
 ### Logic
 1. Both read 10 before anybody writes.
 2. Ben writes 7.
-3. Asha still knows only the 10, so she writes 6 over it.
+3. Asha still knows only the 10 and writes 6 over it.
 4. The last line is what would have been right.
 
 ### Code

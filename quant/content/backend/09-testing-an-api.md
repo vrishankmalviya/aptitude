@@ -531,7 +531,7 @@ hard | 10 | mock, review
 kind: bug
 part: Test the test
 
-`close_day` has to send Ben a report with his total. The test is green. But the evening report has been empty for a week. The test looks at the wrong thing. Correct the marked line, so that the check is true only if the message was sent to `ben` with the text `Total: 60`. `check(close_day)` gets a version of the function.
+`close_day` has to send Ben a report with the total. The test is green. But the evening report has been empty for a week. The test looks at the wrong thing. Correct the marked line, so that the check is true only if the message was sent to `ben` with the text `Total: 60`. `check(close_day)` gets a version of the function.
 
 ```py given
 class PretendMail:

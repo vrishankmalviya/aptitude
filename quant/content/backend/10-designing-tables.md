@@ -370,7 +370,7 @@ part: One fact in one place
 The table `orders` has the columns `order_id`, `trader_id`, `trader_desk`, `symbol` and `qty`. Every trader sits on one desk, and `trader_desk` was added "to save a join". On Monday Asha moves from the desk `equities` to `metals`. What is the problem?
 
 ```choices
-+ Her desk stands in many rows, and some may be missed | The same fact in many places can contradict itself. In `traders` it is one row.
++ The desk stands in many rows, and some may be missed | The same fact in many places can contradict itself. In `traders` it is one row.
 - Text in an order table makes it too slow to read | A short text in a row costs next to nothing. The trouble is not speed.
 - The foreign key to `traders` refuses the change | The key covers `trader_id` only. The database does not notice anything, and that is the bad part.
 - `trader_desk` needs to be `UNIQUE` first | Then only one order per desk could exist.

@@ -131,7 +131,7 @@ for key in ["desk_bbbb2222_k", "desk_aaaa1111_k", "desk_cccc3333_k"]:
 - `needs("orders:write")` builds a check for one scope. It is the same pattern as `require("admin")` for roles.
 - 401 means: I do not know who you are. 403 means: I know you, but you may not do this.
 
-A scope never gives more than its owner has. Ben may see his own orders only, so a key of Ben with `orders:read` shows only Ben's orders. **The scope and the owner are two checks, and both are needed.** Exchanges work the same way: a key for reading, a key for trading, and one for withdrawing money that hardly anybody should ever make.
+A scope never gives more than its owner has. Ben may only see orders that belong to Ben, so a key of Ben with `orders:read` shows only Ben's orders. **The scope and the owner are two checks, and both are needed.** Exchanges work the same way: a key for reading, a key for trading, and one for withdrawing money that hardly anybody should ever make.
 
 ## Short tokens that renew themselves
 
@@ -189,7 +189,7 @@ tokens of this family: 0
 
 - Ben's app used the token first, and it was marked as used.
 - The thief comes with the same one. A used token should never come back, so there must be two copies. The server cannot know which of the two is Ben, so it ends the whole family.
-- Ben has to sign in once more. That is unpleasant for him, but the thief is out.
+- Ben has to sign in once more. That is unpleasant, but the thief is out.
 
 If the thief had been quicker, it would have been Ben's app that set off the alarm. The result is the same.
 
@@ -259,13 +259,13 @@ easy | 4 | API key, hash
 kind: choice
 part: A key for a script
 
-Ben has lost the key of his robot. He writes: "Please send it to me again, it is urgent." What is the right answer?
+Ben has lost the key of the robot, and writes: "Please send it to me again, it is urgent." What is the right answer?
 
 ```choices
-+ Make a new key for him and switch off the old one | Nobody can show the old one, because only its hash is stored. And a lost key may be in the wrong hands.
++ Make a new key for Ben and switch off the old one | Nobody can show the old one, because only its hash is stored. And a lost key may be in the wrong hands.
 - Work out the key from the hash in the table | A hash goes one way only. That is the reason why it is stored.
 - Store keys in plain text from now on, so that this is possible | Then one copy of the table gives somebody all keys of all customers.
-- Send him the key of Asha's script, just for today | Then his orders run under her name, and nobody can switch off one without the other.
+- Send Ben the key of Asha's script, just for today | Then the orders run under the name of Asha, and nobody can switch off one without the other.
 ```
 
 ### Question
@@ -434,7 +434,7 @@ Ben's robot has a key with the scope `orders:read`. Which status code does each 
 the header with the key is missing => 401 | The server does not know who is calling.
 the key was switched off yesterday => 401 | A dead key says nothing about anybody any more.
 `POST /orders` with Ben's key => 403 | The key is known, but it may only read.
-`GET /orders/17`, an order of Asha => 404 | The scope fits, the owner does not. A 403 would tell him that order 17 exists.
+`GET /orders/17`, an order of Asha => 404 | The scope fits, the owner does not. A 403 would tell Ben that order 17 exists.
 `DELETE /users/3` with Ben's key => 403 | Again a known caller without the right for it.
 a key with one wrong letter at the end => 401 | The number may lead to a row, but the hash does not fit.
 ```
@@ -455,13 +455,13 @@ medium | 4 | access token, JWT
 kind: choice
 part: Short tokens that renew themselves
 
-A colleague finds the refresh tokens too much work. He sets the time of the access token (a JWT that is checked by its signature only) to 30 days and removes the rest. What is the biggest problem?
+A colleague finds the refresh tokens too much work. So they set the time of the access token (a JWT that is checked by its signature only) to 30 days and remove the rest. What is the biggest problem?
 
 ```choices
 + A stolen token works for 30 days, and nobody can stop it | No table is asked. The signature is right until the time in the token is over.
 - The server has to store all tokens for 30 days | It stores none. That is why it cannot take one back.
 - The signature becomes weaker with time | A signature does not age. It is as good on the last day as on the first.
-- Users have to sign in again every ten minutes | With 30 days they sign in less often. That is what he wants, and the price is the point here.
+- Users have to sign in again every ten minutes | With 30 days they sign in less often. That is what the colleague wants, and the price is the point here.
 ```
 
 ### Question

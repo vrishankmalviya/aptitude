@@ -24,7 +24,7 @@ The group OWASP publishes a list of the ten most common risks for APIs. This is 
 |---|---|
 | 1 Broken Object Level Authorization | `GET /orders/17` shows Ben an order of Asha |
 | 2 Broken Authentication | a token is accepted although its time is over |
-| 3 Broken Object Property Level Authorization | Ben sends `"is_admin": true` along with his new name |
+| 3 Broken Object Property Level Authorization | Ben sends `"is_admin": true` along with a new name |
 | 4 Unrestricted Resource Consumption | `?limit=100000000` keeps the database busy for an hour |
 | 5 Broken Function Level Authorization | a normal user calls `DELETE /users/3` |
 | 6 Unrestricted Access to Sensitive Business Flows | a script takes all shares of a new offer in one second |
@@ -37,7 +37,7 @@ Read numbers 1, 3 and 5 once more. All three are about the same question on diff
 
 ## Fields nobody should set
 
-Ben changes his name. The page sends one field. Ben sends two:
+Ben wants another name. The page sends one field. Ben sends two:
 
 ```py given
 import ipaddress
@@ -196,7 +196,7 @@ print(answer.headers["access-control-allow-origin"], "|", answer.headers["access
 https://other.example | true
 ```
 
-`"*"` with `allow_credentials=True` means: every page in the world may read the answers that Ben gets with his cookie. The server simply repeats the origin that asks. Name the origins that you know instead: `allow_origins=["https://desk.example"]`. If the page and the API have the same origin, you need no CORS at all.
+`"*"` with `allow_credentials=True` means: every page in the world may read the answers that Ben gets with a cookie. The server simply repeats the origin that asks. `SameSite=Lax` keeps the cookie at home in most cases, but one wall is not enough. Name the origins that you know instead: `allow_origins=["https://desk.example"]`. If the page and the API have the same origin, you need no CORS at all.
 
 And know what CORS is not. It protects nothing from a script or from `curl`, because only browsers obey it. It replaces no login and no check.
 
@@ -227,7 +227,7 @@ labels: row | field | function | amount of work | old version
 Every hole below fits one of the entries on the list. What was not checked?
 
 ```pairs
-Asha changes the number in the address and reads the order of Ben => row | Entry 1. She may use the function, but this row is not hers.
+Asha changes the number in the address and reads the order of Ben => row | Entry 1. The function is allowed, but this row belongs to somebody else.
 `POST /users/3/disable` works for everybody who is signed in => function | Entry 5. Nobody looked at the role.
 The answer of `GET /traders` holds the salary, the page does not show it => field | Entry 3. The rows are fine, one property is too much.
 `?from=1990-01-01` lets a report run for forty minutes => amount of work | Entry 4. The request is allowed, only its size is not limited.
@@ -258,7 +258,7 @@ You have one afternoon to look for holes in the API of the desk. Which test find
 + Sign in as Ben and ask for the orders of Asha, address by address | Broken access is on top of the list. Only somebody who knows who may do what can test it.
 - Run a scanner that sends thousands of strange texts | It finds some crashes. But an answer with somebody else's order looks perfectly fine to a scanner.
 - Check that every address is reached with HTTPS only | Worth doing, and it takes five minutes. It says nothing about who may read what.
-- Look at whether the passwords are long enough | Ben has a good password. He uses his own account for what he does.
+- Look at whether the passwords are long enough | Ben has a good password and uses a normal account for all this.
 ```
 
 ### Question
