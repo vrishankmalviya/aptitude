@@ -10,12 +10,13 @@ Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you ca
 | Learn | 103 lessons with 653 questions, as one route in twelve stages or by subject. Every example can be run and changed |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
+| DSA | Data structures and algorithms on trading examples: 2 lessons with 19 questions, answers in Python, C++ or C#, more to come |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
-| Mock | Eight kinds of timed rounds without help, with a review at the end |
+| Mock | Nine kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
-Ten subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (15), git (2, more to come), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+Eleven subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (15), git (2, more to come), DSA (a tab of its own), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 

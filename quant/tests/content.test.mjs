@@ -8,11 +8,11 @@ import { TRACKS, parseModule } from '../js/parse.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const modules = TRACKS.flatMap((t) => { const d = `${root}content/${t.id}`; return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ ...parseModule(fs.readFileSync(`${d}/${f}`, 'utf8'), t.id, f), file: `${t.id}/${f}` })) : []; });
 const questions = modules.flatMap((m) => m.questions.map((q) => ({ ...q, module: m.id })));
-const courses = fs.readFileSync(`${root}js/route.js`, 'utf8').split(/^export const /m).map((part) => [...part.matchAll(/modules: \[(.*?)\]/g)].flatMap((x) => [...x[1].matchAll(/'([^']+)'/g)].map((y) => y[1]))).filter((l) => l.length), route = courses.flat(); // the way through everything, and the two backend courses
+const courses = fs.readFileSync(`${root}js/route.js`, 'utf8').split(/^export const /m).map((part) => [...part.matchAll(/modules: \[(.*?)\]/g)].flatMap((x) => [...x[1].matchAll(/'([^']+)'/g)].map((y) => y[1]))).filter((l) => l.length), route = courses.flat(); // the way through everything, the two backend courses and DSA
 
-const WRITING = []; // courses that go online module by module: their route may name a module that has no file yet
+const WRITING = ['dsa']; // courses that go online module by module: their route may name a module that has no file yet
 test('every module has its place in the route', () => {
-  assert.equal(courses.length, 3); for (const c of courses) assert.deepEqual(c.filter((id, i) => c.indexOf(id) !== i), [], 'listed twice'); assert.deepEqual(courses[0].filter((id) => [...courses[1], ...courses[2]].includes(id)), [], 'only the two backend courses share modules');
+  assert.equal(courses.length, 4); for (const c of courses) assert.deepEqual(c.filter((id, i) => c.indexOf(id) !== i), [], 'listed twice'); assert.deepEqual(courses[0].filter((id) => [...courses[1], ...courses[2], ...courses[3]].includes(id)), [], 'only the two backend courses share modules');
   assert.deepEqual(modules.map((m) => m.id).filter((id) => !route.includes(id)), [], 'has a file but no place');
   assert.deepEqual(route.filter((id) => !modules.some((m) => m.id === id) && !WRITING.includes(id.split('/')[0])), [], 'has a place but no file');
 });

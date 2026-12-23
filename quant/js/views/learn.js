@@ -1,4 +1,4 @@
-/* Learn: the route in stages, or one subject at a time. The two backend courses and the logic gym have a page of their own. */
+/* Learn: the route in stages, or one subject at a time. The two backend courses, DSA and the logic gym have a page of their own. */
 import * as content from '../content.js';
 import { TRACKS } from '../parse.js';
 import { COURSES, STAGES, begun, finished, nextUp } from '../route.js';
@@ -22,6 +22,7 @@ export function logic(host) {
 }
 const ABOUT = {
   multi: ['From one user to many', 'Your website works for one person. This course turns it into one that many people sign in to, where everybody sees their own data and only an admin can manage it.'],
+  dsa: ['Data structures and algorithms', 'Build the structures behind every fast program, from counting steps to an order book, always on trading examples. The lessons use Python, and you write your answers in Python, C++ or C#. For patterns such as windows and simple dynamic programming, the Logic tab has more to practise.'],
   backend: ['Backend from zero to advanced', 'What happens behind a website, from the first request to a service that many people rely on: APIs with FastAPI, databases, security, background work, speed and running it. The beginning and the part about signing in are the same modules as in Multi-user, so what you have done there counts here.'],
 };
 export function course(host, id) {

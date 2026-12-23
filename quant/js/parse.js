@@ -9,6 +9,7 @@ export const TRACKS = [
   { id: 'git', name: 'Git', lang: 'git', about: 'From the first commit to rescuing a broken branch' },
   { id: 'backend', name: 'Backend', lang: 'py', about: 'From the first request to a service that holds', own: true },
   { id: 'multi', name: 'Multi-user', lang: 'py', about: 'Turn a website for one person into one for many', own: true },
+  { id: 'dsa', name: 'DSA', lang: 'py', about: 'Data structures and algorithms, from counting steps to a fast order book', own: true },
   { id: 'logic', name: 'Logic gym', lang: 'py', about: 'Turn a problem into steps, then into code' },
   { id: 'systems', name: 'Systems', lang: 'py', about: 'Concurrency, memory, profiling, recovery' },
   { id: 'verify', name: 'Backtest checks', lang: 'py', about: 'Find the look-ahead, the missing cost, the leak' },
@@ -18,7 +19,7 @@ export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', cs: 
 /* What gets a question of the day and a filter: every language, and every course marked with "alone", whatever language its questions are in. */
 export const SUBJECTS = [
   { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'cs', name: 'C#', home: 'cs' }, { id: 'git', name: 'Git', home: 'git' },
-  { id: 'api', name: 'Backend', home: 'multi', more: ['backend'], alone: true },
+  { id: 'api', name: 'Backend', home: 'multi', more: ['backend'], alone: true }, { id: 'dsa', name: 'DSA', home: 'dsa', alone: true },
 ];
 export const LEVELS = ['easy', 'medium', 'hard'];
 export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/c#/g, 'csharp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

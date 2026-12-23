@@ -6,7 +6,8 @@ import { mountQuestion } from './question.js';
 
 const code = (l, ...lv) => ({ l, lv, kinds: ['code'] });
 export const ROUNDS = [
-  { id: 'oa', name: 'Online assessment', minutes: 60, about: 'Three coding problems in Python or C++. The usual first filter.', slots: [code('py', 'easy', 'medium'), code('py', 'medium'), code('py', 'hard')], prefer: 'logic', any: true },
+  { id: 'oa', name: 'Online assessment', minutes: 60, about: 'Three coding problems in Python or C++. The usual first filter.', slots: [code('py', 'easy', 'medium'), code('py', 'medium'), code('py', 'hard')].map((s) => ({ ...s, of: ['py', 'dsa'] })), prefer: ['logic', 'dsa'], any: true },
+  { id: 'dsa', name: 'DSA round', minutes: 60, about: 'Read a piece of code, then solve two problems on data structures in the language you like.', slots: [{ l: 'py', of: 'dsa', lv: ['easy', 'medium'], kinds: ['trace', 'bug'] }, { ...code('py', 'medium'), of: 'dsa' }, { ...code('py', 'hard', 'medium'), of: 'dsa' }], any: true },
   { id: 'data', name: 'Data round', minutes: 45, about: 'Two SQL queries and one T-SQL query on trades and prices, and a pandas or Python task.', slots: [code('sql', 'medium'), code('sql', 'hard', 'medium'), code('tsql', 'medium', 'hard'), code('py', 'medium')] },
   { id: 'cpp', name: 'C++ round', minutes: 50, about: 'Read code, find a bug, then write something small that has to be right.', slots: [{ l: 'cpp', lv: ['easy', 'medium'], kinds: ['trace', 'bug'] }, { l: 'cpp', lv: ['medium', 'hard'], kinds: ['bug', 'trace'] }, code('cpp', 'medium'), code('cpp', 'hard', 'medium')], home: 'cpp' },
   { id: 'cs', name: 'C# round', minutes: 50, about: 'Read code, find a bug, then write two small pieces of a trading system on .NET.', slots: [{ l: 'cs', lv: ['easy', 'medium'], kinds: ['trace', 'bug'] }, { l: 'cs', lv: ['medium', 'hard'], kinds: ['bug', 'trace'] }, code('cs', 'medium'), code('cs', 'hard', 'medium')], home: 'cs' },
@@ -18,7 +19,7 @@ export const ROUNDS = [
 const typed = {}; // SQL and T-SQL answers last as long as the page is open
 let tick = 0; export const running = () => store.round();
 function draw(round) { // questions for a round and the language of each: unseen first, one per slot
-  const used = new Set(), seen = new Set(store.mocks().flatMap((m) => m.qs)); return round.slots.map((s) => { const all = content.shuffled(content.questions()).filter((q) => q.langs.includes(s.l) && content.subjectsOf(q).includes(s.of || s.l) && s.kinds.includes(q.kind) && !used.has(q.id) && (!round.home || q.module.track === round.home)); const score = (q) => (seen.has(q.id) ? 8 : 0) + (store.statusOf(q.id) ? 4 : 0) + (s.lv.indexOf(q.level) < 0 ? 20 : s.lv.indexOf(q.level) * 2) + (round.prefer && q.module.track !== round.prefer ? 6 : 0); const q = all.sort((a, b) => score(a) - score(b))[0]; if (q) used.add(q.id); return q && [q.id, s.l]; }).filter(Boolean);
+  const used = new Set(), seen = new Set(store.mocks().flatMap((m) => m.qs)); return round.slots.map((s) => { const all = content.shuffled(content.questions()).filter((q) => q.langs.includes(s.l) && content.subjectsOf(q).some((x) => [s.of || s.l].flat().includes(x)) && s.kinds.includes(q.kind) && !used.has(q.id) && (!round.home || q.module.track === round.home)); const score = (q) => (seen.has(q.id) ? 8 : 0) + (store.statusOf(q.id) ? 4 : 0) + (s.lv.indexOf(q.level) < 0 ? 20 : s.lv.indexOf(q.level) * 2) + (round.prefer && !round.prefer.includes(q.module.track) ? 6 : 0); const q = all.sort((a, b) => score(a) - score(b))[0]; if (q) used.add(q.id); return q && [q.id, s.l]; }).filter(Boolean);
 }
 const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const left = (m) => m.start + m.minutes * 60000 - Date.now();

@@ -42,7 +42,18 @@ export const BACKEND = [
   { name: 'Running it', goal: 'You can see what the service is doing, find a problem before your users do, and release without a pause.', modules: ['backend/logs-metrics-health', 'backend/containers-and-releases'] },
   { name: 'Show what you can do', goal: 'You build an order service from an empty file, and answer the backend questions of an interview.', modules: ['backend/the-order-service', 'backend/backend-interview'] },
 ];
-export const COURSES = { multi: TOPICS, backend: BACKEND };
+/* Data structures and algorithms, in the order in which one builds on the other. */
+export const DSA = [
+  { name: 'Count before you code', goal: 'You can say what a piece of code costs before you run it, and answer questions about a stretch of data without going through it each time.', modules: ['dsa/what-code-costs', 'dsa/arrays-and-running-totals'] },
+  { name: 'Structures from the inside', goal: 'You can build a linked list, a queue and a hash table yourself, and say why the ready ones are fast.', modules: ['dsa/linked-lists', 'dsa/stacks-queues-rings', 'dsa/hash-tables'] },
+  { name: 'Put things in order', goal: 'You can sort, search and always reach the best element, and know what each language does behind its sort.', modules: ['dsa/sorting-from-inside', 'dsa/searching-sorted-data', 'dsa/heaps-from-inside'] },
+  { name: 'Trees', goal: 'You can walk through trees, keep prices sorted while they change, and find a text among millions.', modules: ['dsa/trees', 'dsa/search-trees', 'dsa/tries-and-text-search'] },
+  { name: 'Graphs', goal: 'You can walk through a network of accounts, currencies or jobs, find circles, and connect everything at the lowest cost.', modules: ['dsa/walking-graphs', 'dsa/networks'] },
+  { name: 'Decisions step by step', goal: 'You can tell when the best next step is enough, and when you need a table of all smaller answers.', modules: ['dsa/greedy', 'dsa/dp-tables', 'dsa/dp-for-trading'] },
+  { name: 'Tools of a fast desk', goal: 'You can answer range questions on live data, build caches with fixed costs, and count streams that do not fit into memory.', modules: ['dsa/range-queries', 'dsa/caches-and-designs', 'dsa/small-memory-answers'] },
+  { name: 'Project and interview', goal: 'You choose the right structure in a minute, and build the order book that trading firms ask for.', modules: ['dsa/fast-order-book'] },
+];
+export const COURSES = { multi: TOPICS, backend: BACKEND, dsa: DSA };
 /* A module that two courses share belongs to the one that was opened last. */
 let way = 'multi'; export const enter = (course) => { way = course; };
 export const courseOf = (id) => [way, id.split('/')[0]].find((c) => COURSES[c]?.some((s) => s.modules.includes(id))) || '';
