@@ -1,0 +1,169 @@
+=== bisect
+git init -q desk
+cd desk
+for i in 1 2 3 4 5 6 7 8 9 10; do echo "x = $i" > calc.py; if [ $i -ge 7 ]; then echo "bug = 1" >> calc.py; fi; echo "line $i" >> notes.txt; git add .; git commit -q -m "Step $i"; done
+git bisect start
+git bisect bad
+git status
+git bisect good HEAD~9
+git status
+git bisect good
+git bisect log
+git branch
+git bisect bad
+git bisect skip
+git bisect bad
+git bisect reset
+printf '#!/bin/sh\n! grep -q bug calc.py\n' > test.sh
+chmod +x test.sh
+git bisect start HEAD HEAD~9
+git bisect run ./test.sh
+git bisect log
+git bisect reset
+git bisect start
+git bisect good HEAD~3
+git bisect bad HEAD~5
+git bisect reset
+git bisect start --term-old fast --term-new slow
+git bisect fast HEAD~9
+git bisect slow
+git bisect terms
+git bisect reset
+git bisect start HEAD~4 HEAD~4
+git status
+git bisect start HEAD HEAD~1
+git reflog -5
+=== blame, grep, describe and the plumbing
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+mkdir src
+echo 'import fees' > src/run.py
+git add .
+git commit -q -m "First"
+git tag v0.1
+sed -i 's/0.001/0.002/' fees.py
+echo '# end' >> fees.py
+git commit -q -am "Raise fee"
+git tag -a v1.0 -m "Release one"
+as mia
+as you
+cd ~/desk
+echo 'print(fees.fee(1))' >> src/run.py
+git commit -q -am "Print the fee"
+echo 'dirty' >> src/run.py
+git blame fees.py
+git blame HEAD -- src/run.py
+git blame -s fees.py
+git blame -L 2,3 fees.py
+git blame -L 5,+2 fees.py
+git blame -L '/def slip/,+1' fees.py
+git blame -e fees.py
+git blame -w fees.py HEAD~1
+git blame nope.py
+git describe
+git describe --tags
+git describe --tags HEAD~2
+git describe --dirty
+git describe --always HEAD~2
+git describe HEAD~2
+git describe --long v1.0
+git describe --abbrev=0
+git describe --exact-match
+git shortlog
+git shortlog -sn
+git shortlog -sne --all
+git grep fee
+git grep -n fee
+git grep -n fee HEAD~1
+git grep -l fee
+git grep -c fee
+git grep -i FEE -- '*.py' ':!src'
+git grep -w x
+git grep nothinghere
+git show v1.0
+git show v1.0 --stat
+git show HEAD:src
+git show HEAD:src/run.py
+git show HEAD:nope
+git show HEAD~1:./fees.py
+git show HEAD^{tree}
+git show nothing
+git show --name-only
+git show -s --format='%h %an'
+git cat-file -t HEAD
+git cat-file -p HEAD
+git cat-file -p HEAD^{tree}
+git cat-file -p v1.0
+git cat-file -s HEAD:fees.py
+git cat-file -p HEAD:src/run.py
+git cat-file -e HEAD
+git cat-file -t v1.0
+git cat-file commit HEAD
+git ls-tree HEAD
+git ls-tree -r HEAD
+git ls-tree -r --name-only HEAD
+git ls-tree HEAD src/
+git ls-files
+git ls-files -s
+git ls-files -m
+git ls-files -o
+git rev-parse HEAD
+git rev-parse --short HEAD
+git rev-parse --abbrev-ref HEAD
+git rev-parse --show-toplevel
+git rev-parse --git-dir
+git rev-parse --is-inside-work-tree
+git rev-parse nothing
+git rev-parse --verify nothing
+git rev-parse -q --verify nothing
+git rev-parse HEAD~1 v1.0 v1.0^{commit}
+git rev-parse main..HEAD
+git rev-list --count HEAD
+git rev-list HEAD
+git rev-list --objects HEAD~2
+git merge-base HEAD HEAD~1
+git merge-base --is-ancestor HEAD~1 HEAD
+git show-ref
+git show-ref --heads
+git show-ref nothing
+git symbolic-ref HEAD
+git symbolic-ref --short HEAD
+git hash-object fees.py
+echo hello | git hash-object --stdin
+echo hello | git hash-object -w --stdin
+git count-objects
+git fsck
+git gc
+git cherry main HEAD
+git for-each-ref
+git for-each-ref --format='%(refname:short) %(objecttype) %(subject)' --sort=-creatordate
+git log -L 1,2:fees.py
+git log -L :slip:fees.py --oneline
+git log --oneline --decorate -- fees.py
+git log --stat -1
+git log -p -1
+git log --name-status --oneline
+git log --format='%h|%an|%ar|%s|%d' -2
+git log -S0.002 --oneline
+git log -G'fee' --oneline
+git log --grep=fee --oneline
+git log -i --grep=FEE --oneline
+git log nothing
+git log -- nothing
+git log main..HEAD~1
+git log --since='2026-03-02 09:06' --oneline
+git log --all --oneline --graph --decorate
+git name-rev HEAD~1
+git whatchanged -1
+git diff HEAD~2 HEAD --stat
+git diff --name-status HEAD~2
+git diff --check
+git diff --numstat HEAD~2
+git diff --shortstat HEAD~2
+git diff HEAD~2 -- fees.py
+git diff --exit-code
+git diff --quiet
+git diff nothing
+git diff -U0 HEAD~2 fees.py
+git diff HEAD~2 HEAD fees.py src/run.py

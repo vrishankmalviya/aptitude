@@ -1,0 +1,384 @@
+=== push, fetch and remotes
+server desk/alpha
+as mia
+git clone https://github.com/desk/alpha.git
+cd alpha
+printf 'def signal(p):\n    return p[-1] > p[0]\n' > signal.py
+git add .
+git commit -m "First signal"
+git push
+git push origin main
+git status
+git branch -vv
+as you
+git clone https://github.com/desk/alpha.git
+cd alpha
+git status
+git log --oneline
+git remote
+git remote -v
+git remote show origin
+git branch -a
+git switch -c fees
+echo 'fee = 0.001' > fees.py
+git add .
+git commit -m "Add fees"
+git push
+git push -u origin fees
+git status
+git branch -vv
+echo 'fee = 0.002' > fees.py
+git commit -am "Raise fee"
+git status
+git push
+as mia
+git fetch
+git branch -a
+git branch -r
+git switch fees
+git log --oneline --all --graph
+echo '# mia' >> fees.py
+git commit -am "Note"
+git push
+as you
+echo '# you' >> signal.py
+git commit -am "Mine"
+git push
+git fetch
+git status
+git log --oneline --graph --all
+git pull
+git config pull.rebase false
+git pull
+git log --oneline --graph
+git push
+git reset --hard HEAD~1
+git push
+git push --force-with-lease
+git push --force
+git push origin --delete fees
+git branch -a
+git push origin --delete fees
+git push origin nope
+git push origin HEAD
+git push origin fees:other
+git tag v1.0
+git push origin v1.0
+git push --tags
+git tag -a v1.1 -m "One one"
+git push --follow-tags
+git push origin v1.1
+git ls-remote
+git ls-remote --heads origin
+git ls-remote --tags origin
+as mia
+git fetch
+git fetch --prune
+git status
+git pull
+git branch -vv
+git fetch origin main
+git pull origin main
+git pull --rebase origin other
+git remote add up https://github.com/other/none.git
+git fetch up
+git remote rename up upstream
+git remote remove upstream
+git remote remove nope
+git remote get-url origin
+git remote set-url origin https://github.com/desk/beta.git
+git remote -v
+git push
+=== two people
+server desk/alpha
+as mia
+git clone -q https://github.com/desk/alpha.git
+cd alpha
+printf 'a\nb\nc\nd\ne\n' > list.txt
+git add .
+git commit -q -m "Base"
+git push -q
+git switch -q -c fees
+echo f >> list.txt
+git commit -q -am "Fees"
+git push -q -u origin fees
+git switch -q -c slip
+echo s > slip.txt
+git add .
+git commit -q -m "Slip"
+git push -q -u origin slip
+git tag -a v1.0 -m "One"
+git push -q origin v1.0
+as you
+git clone -b fees https://github.com/desk/alpha.git desk
+cd desk
+git branch -a
+git log --oneline --all
+cat .git/config
+git reflog
+cd ..
+git clone https://github.com/desk/alpha.git desk
+git clone --depth 1 https://github.com/desk/alpha.git thin
+git -C thin log --oneline
+git clone --bare https://github.com/desk/alpha.git
+git clone desk copy
+git -C copy remote -v
+git clone nope
+git clone https://github.com/desk/none.git
+cd desk
+git switch main
+as mia
+git switch -q main
+echo m1 >> list.txt
+git commit -q -am "Main one"
+git push -q
+git push -q origin --delete slip
+git branch -D slip
+git switch -q -c risk
+echo r > risk.txt
+git add .
+git commit -q -m "Risk"
+git push -q -u origin risk
+as you
+cd ~/desk
+git remote show origin
+git fetch --dry-run
+git fetch -v
+git branch -vv
+git remote prune origin --dry-run
+git remote prune origin
+git fetch -p
+git pull
+git pull
+git reflog
+git log --oneline -g origin/main
+echo you1 >> list.txt
+git commit -q -am "You one"
+as mia
+git switch -q main
+echo m2 >> list.txt
+git commit -q -am "Main two"
+git push -q
+as you
+git pull --rebase
+git status
+printf 'a\nb\nc\nd\ne\nm1\nm2\nyou1\n' > list.txt
+git add list.txt
+git rebase --continue
+git reflog -8
+git push
+git log --oneline --graph --all
+git pull --rebase
+echo x >> list.txt
+git pull --rebase
+git pull
+git stash -q
+git pull --ff-only
+as mia
+git pull -q
+echo m3 > m3.txt
+git add .
+git commit -q -m "Main three"
+git push -q
+as you
+echo y3 > y3.txt
+git add .
+git commit -q -m "You three"
+git pull --ff-only
+git pull --rebase
+git reflog -5
+git log --oneline -3
+git push
+git fetch origin nope
+git fetch nope
+git fetch --all
+git fetch origin fees:local
+git branch
+git push origin main:refs/heads/main2
+git push origin +main:main2
+git push origin :main2
+git push --all
+git push -n origin main
+git push --delete origin risk nope
+git push --force-with-lease=main:abc origin main
+git switch -c topic origin/fees
+git push
+git push origin HEAD
+git switch --detach
+git push
+git pull
+git switch topic
+git config push.autoSetupRemote true
+git switch -c auto
+git push
+git push origin --tags
+git fetch --tags
+git remote set-head origin -d
+git branch -r
+git remote set-head origin -a
+git remote update
+git remote add backup ~/copy
+git fetch backup
+git remote -v
+git remote rename backup copy
+git branch -r
+git remote remove copy
+git branch -r
+git remote add origin https://github.com/a/b.git
+=== worktrees
+server desk/alpha
+as you
+git clone -q https://github.com/desk/alpha.git
+cd alpha
+echo 1 > a.txt
+git add .
+git commit -q -m "One"
+git push -q
+echo 2 >> a.txt
+git commit -q -am "Two"
+printf '#!/bin/sh\necho "checking $1 $2"\nwhile read a b c d; do echo "$a $c"; done\nexit 1\n' > .git/hooks/pre-push
+chmod +x .git/hooks/pre-push
+git push
+git push --no-verify
+rm .git/hooks/pre-push
+printf '#!/bin/sh\nif grep -q SECRET key.txt 2>/dev/null; then echo "No secrets, please" >&2; exit 1; fi\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+echo SECRET > key.txt
+git add .
+git commit -m "Add key"
+git commit --no-verify -m "Add key"
+git reset -q --hard HEAD~1
+printf '#!/bin/sh\ngrep -qE "^[A-Z]" "$1" || { echo "Start with a capital letter"; exit 1; }\n' > .git/hooks/commit-msg
+chmod +x .git/hooks/commit-msg
+echo 3 >> a.txt
+git commit -am "three"
+git commit -am "Three"
+git worktree add ../hot
+git worktree list
+git branch
+git worktree add -b fix ../fix HEAD~1
+git worktree add ../det --detach
+git worktree add ../bad main
+git switch fix
+git branch -d fix
+cd ../fix
+git status
+git log --oneline
+echo f > f.txt
+git add .
+git commit -q -m "Fix it"
+git push -u origin fix
+cd ../alpha
+git log --oneline --all --graph
+git worktree list
+git worktree remove ../fix
+echo dirt > ../hot/dirt.txt
+git worktree remove ../hot
+git worktree remove --force ../hot
+git worktree list
+rm -r ../det
+git worktree list
+git worktree prune
+git worktree list
+git worktree prune -v
+git merge fix
+git push
+git worktree add ../rev origin/fix
+git worktree add ../fix
+cat ../fix/.git
+git worktree list --porcelain
+git worktree remove nope
+cat .git/FETCH_HEAD
+git fetch
+cat .git/FETCH_HEAD
+git show FETCH_HEAD --oneline
+=== addresses and a protected branch
+server desk/alpha
+git clone https://github.com/desk/alpha.git
+cd alpha
+echo a > a.txt
+git add .
+git commit -q -m "One"
+git push
+protect desk/alpha main
+echo b >> a.txt
+git commit -q -am "Two"
+git push
+git push origin main:fees
+git push origin main:other main
+as bot
+git clone -q git@github.com:desk/alpha.git
+cd alpha
+git merge --no-ff origin/fees -m "Merge pull request #1 from desk/fees"
+git push
+as you
+git pull
+git log --oneline --graph
+git clone git@github.com:desk/nothing.git
+git clone https://github.com/desk/nothing.git
+git clone https://gitlab.com/desk/nothing.git
+git clone https://github.com/desk/alpha
+git remote add x git@gitlab.com:desk/alpha.git
+git fetch x
+git clone git@github.com:desk/alpha.git third
+git -C third remote -v
+=== the rest
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git
+cd alpha
+echo 1 > a.txt
+git add .
+git commit -q -m "One"
+git push -q
+git worktree add -b hot ../hot
+ls -a ../hot
+cat ../hot/.git
+ls .git/worktrees/hot
+cat .git/worktrees/hot/HEAD
+cat .git/worktrees/hot/gitdir
+git log -g origin/main --oneline
+git reflog main
+git reflog refs/heads/main
+git log -g --oneline
+git log -g --format='%gd %gD %gs' main
+git log -g --format='%gd %gD %gs' refs/remotes/origin/main
+echo x >> a.txt
+git stash
+git reflog stash
+git log -g --oneline stash
+git log -g --format='%gd|%gD' refs/stash
+git ls-remote
+git ls-remote --tags origin
+git ls-remote --heads origin main
+=== a rewritten upstream
+server desk/alpha
+git clone -q https://github.com/desk/alpha.git desk
+cd desk
+printf 'a\nb\nc\nd\n' > a.txt
+git add .
+git commit -q -m "Base"
+echo old > w.txt
+git add .
+git commit -q -m "Wrong"
+git push -q -u origin main
+git switch -q -c fees origin/main
+echo f > f.txt
+git add .
+git commit -q -m "Fees"
+git switch -q main
+git commit -q --amend -m "Right"
+echo r > w.txt
+git commit -q -a --amend --no-edit
+git push -q --force-with-lease
+git switch -q fees
+git status -sb
+git rebase
+git log --oneline --graph --all
+git rebase
+git reset -q --hard HEAD@{2}
+git log --oneline --graph --all
+git rebase origin/main
+git rebase --abort
+git status
+git pull --rebase
+git log --oneline --graph --all

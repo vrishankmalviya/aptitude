@@ -1,0 +1,458 @@
+=== cherry-pick and revert
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+git cherry-pick feature
+git status
+git diff --name-only
+git checkout --theirs fees.py
+git add fees.py
+git status
+git cherry-pick --continue
+git show --stat
+git revert HEAD --no-edit
+git revert HEAD~1
+git status
+git revert --abort
+git revert HEAD~2 --no-edit
+git log --oneline
+git cherry-pick feature
+git cherry-pick --skip
+git status
+git cherry-pick main~1..main
+git cherry-pick --allow-empty main
+git cherry-pick nothing
+git cherry-pick --continue
+=== rebase with a conflict
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+git switch feature
+echo a > a.txt
+git add a.txt
+git commit -q -m "Add a"
+git rebase main
+git status
+git rebase --continue
+git diff
+sed -i -e '/^<<<<<<<\|^=======\|^>>>>>>>/d' -e '/0.003/d' fees.py
+git add fees.py
+git status
+git rebase --continue
+git log --oneline --graph --all
+git reflog
+git reflog feature
+git rebase main
+git rebase main --force-rebase
+git rebase nothing
+git switch main
+git rebase feature
+git rebase --abort
+git rebase --continue
+=== an interactive rebase
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+git switch feature
+for i in 1 2 3; do echo $i >> n.txt; git add n.txt; git commit -q -m "Step $i"; done
+git rebase -i HEAD~3
+  | pick Step 1
+  | squash Step 2
+  | reword Step 3
+  ---
+  | Steps one and two
+  ---
+  | The third
+git log --oneline
+git rebase -i HEAD~2
+  | edit Steps one and two
+  | exec echo hi
+  | pick The third
+git status
+git commit --amend -m "Both"
+git rebase --continue
+git log --oneline
+git reflog
+git rebase -i HEAD~2
+  | drop Both
+  | pick The third
+git status
+git rebase --abort
+git rebase -i HEAD~1
+  |
+git commit --allow-empty --fixup HEAD~1
+git rebase -i --autosquash HEAD~3
+=== rebase options
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+echo x >> fees.py
+git rebase feature
+git add fees.py
+git rebase feature
+git cherry-pick feature
+git revert HEAD
+git reset -q --hard
+git rebase --autostash feature
+echo x >> README.md
+git rebase --autostash feature
+git rebase --onto main~1 main
+git rebase --skip
+git rebase --onto feature main~1 main
+git status -s
+git rebase -i
+git pull
+git push
+git fetch
+git push origin main
+git fetch origin
+git remote -v
+git branch -d feature
+git branch -d main
+git switch feature
+git branch -D main
+git branch -d nothing
+git merge-base feature HEAD
+=== stopping in the middle
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > f.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c x
+printf 'a\nX\nc\n' > f.txt
+git commit -q -am "Mine"
+git switch -q main
+printf 'a\nM\nc\n' > f.txt
+git commit -q -am "Theirs"
+git switch -q x
+git rebase main
+ls .git
+cat .git/MERGE_MSG
+cat .git/rebase-merge/message
+git status
+git commit -m "By hand"
+git status
+ls .git
+git rebase --continue
+git log --format='%h %an %ad %s'
+=== author and dates in a rebase
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > f.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c x
+printf 'a\nX\nc\n' > f.txt
+git commit -q -am "Mine" --author "Mia Chen <mia@desk.example>"
+echo 2 > g.txt
+git add .
+git commit -q -m "Second"
+git switch -q main
+printf 'a\nM\nc\n' > f.txt
+git commit -q -am "Theirs"
+git switch -q x
+git rebase main
+printf 'a\nMX\nc\n' > f.txt
+git add .
+git status
+git commit
+git status
+git log --format='%h %an %ad %cd %s'
+git rebase --continue
+git reflog -5
+git log --format='%h %an %ad %cd %s'
+git switch -q -c y HEAD~2
+printf 'a\nY\nc\n' > f.txt
+git commit -q -am "Why" --author "Mia Chen <mia@desk.example>"
+git cherry-pick x~1
+printf 'a\nYX\nc\n' > f.txt
+git add .
+git commit
+git log --format='%h %an %ad %cd %s'
+git commit --amend
+git commit --amend --no-edit
+git commit --amend -m "New"
+git commit --amend --reset-author --no-edit
+git commit -C x~1 --allow-empty
+git commit --allow-empty -c x~1
+git commit --allow-empty --author "Ben <ben@x.y>"
+  | By Ben
+git commit --allow-empty --author "Ben <ben@x.y>" -m Again
+git commit --allow-empty --date 2026-01-05 -m Dated
+git checkout up~0
+git checkout main~0
+git status
+git checkout HEAD~1
+git status
+git checkout y
+git checkout --detach
+git status
+git checkout -q main
+git checkout -q --detach
+git checkout -q -b up2
+git checkout -q up2^0
+git status
+=== many options
+git init -q desk
+cd desk
+printf 'a\nb\nc\nd\ne\nf\ng\nh\n' > f.txt
+echo 1 > g.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+printf 'a\nX\nc\nd\ne\nf\ng\nh\n' > f.txt
+git commit -q -am "Side"
+git switch -q main
+printf 'a\nY\nc\nd\ne\nf\ng\nh\n' > f.txt
+git commit -q -am "Main"
+git merge side
+printf 'a\nZ\nc\nd\ne\nf\ng\nh\n' > f.txt
+git checkout -m f.txt
+cat f.txt
+git checkout --conflict=diff3 f.txt
+cat f.txt
+git checkout --ours f.txt
+git checkout --theirs -- f.txt
+cat f.txt
+git restore --merge f.txt
+cat f.txt
+git restore --conflict=zdiff3 f.txt
+cat f.txt
+git restore --ours f.txt
+git merge --abort
+sed -i 's/h/H/' f.txt
+git switch side
+git switch -m side
+git diff
+git status
+git switch main
+git stash
+git switch main
+sed -i 's/Y/Q/' f.txt
+git switch side
+git switch -m side
+git diff
+git status
+git reset -q --hard
+git checkout -f main
+git merge --signoff side -X ours
+git log -1 --format=%B
+git reset -q --hard HEAD~1
+echo 2 >> g.txt
+git merge --autostash side -X theirs --no-edit
+git status -s
+git reset -q --hard HEAD~1
+git merge --no-stat side -X ours -m x
+git reset -q --hard HEAD~1
+git merge -n side -X ours -m x
+git reset -q --hard HEAD~1
+git merge -v side -X ours -m x
+git reset -q --hard HEAD~1
+git merge --stat side -X ours -m x
+git reset -q --hard HEAD~1
+git merge -s ours side -m x
+git reset -q --hard HEAD~1
+git merge --no-commit side -X ours
+git merge --quit
+git reset -q --hard
+git merge --allow-unrelated-histories side -X ours --no-verify -m x
+git reset -q --hard HEAD~1
+git rebase side -X ours
+git reflog -3
+git reset -q --hard ORIG_HEAD
+git rebase side -X theirs
+git reset -q --hard main@{1}
+git rebase --stat side
+git rebase --abort
+git rebase --signoff HEAD~1
+git log -1 --format=%B
+git rebase --no-ff HEAD~1
+git reflog -4
+git rebase -f HEAD~1
+git reflog -4
+git rebase --root
+git reflog -4
+git rebase --keep-base side
+git rebase --verbose HEAD~1
+git rebase -q HEAD~1
+git rebase --merge HEAD~1
+git rebase --no-stat HEAD~1
+git rebase --reapply-cherry-picks HEAD~1
+git rebase --no-fork-point HEAD~1
+git cherry-pick --ff side
+git cherry-pick --abort
+git cherry-pick -s side -X ours
+git cherry-pick --skip
+git cherry-pick --allow-empty side -X ours
+git cherry-pick --abort
+git cherry-pick --keep-redundant-commits side -X ours
+git log -1 --stat
+git cherry-pick -e side~1
+git cherry-pick --strategy=ort side -X theirs
+git log -1 --stat
+=== root and autostash
+git init -q desk
+cd desk
+printf 'a\nb\nc\nd\ne\nf\ng\nh\n' > f.txt
+echo 1 > g.txt
+git add .
+git commit -q -m "Base"
+echo 2 > g.txt
+git commit -q -am "Two"
+echo 3 > g.txt
+git commit -q -am "Three"
+git rebase -i --root
+  | reword Base
+  | pick Two
+  | squash Three
+  ---
+  | First commit
+  ---
+  | Two and three
+git log --oneline
+git reflog -8
+git rebase -i --root
+git rebase --root --exec 'cat g.txt'
+git switch -q -c side HEAD~1
+sed -i 's/a/A/' f.txt
+git commit -q -am "Side"
+git switch -q main
+sed -i 's/h/H/' f.txt
+git merge --autostash side
+git merge --autostash side --no-commit
+git status -s
+git stash -q
+git merge --autostash side --no-commit
+git stash pop
+git commit -m "Joined"
+git status -s
+git stash
+git reset -q --hard HEAD~1
+sed -i 's/b/B/' f.txt
+git commit -q -am "Clash"
+echo x >> g.txt
+git merge --autostash side
+printf 'A\nB\nc\nd\ne\nf\ng\nh\n' > f.txt
+git add f.txt
+git status -s
+git commit --no-edit
+git status -s
+git reset -q --hard HEAD~1
+echo x >> g.txt
+git merge --autostash side
+git merge --abort
+git status -s
+git checkout -q -- g.txt
+git switch -q side
+echo y >> g.txt
+git merge --autostash main~1
+git rebase --autostash main
+git status -s
+git reset -q --hard
+git rebase main
+git rebase --stat main~1
+git config rebase.stat true
+git rebase main~1
+git rebase --no-stat main~2
+=== amending the first commit
+git init -q desk
+cd desk
+echo 1 > g.txt
+git add .
+git commit -q -m "Base"
+echo 2 > g.txt
+echo n > n.txt
+git add g.txt
+git commit --amend
+git commit --amend --dry-run
+git commit --amend --no-edit
+=== autostash with a conflict
+git init -q desk
+cd desk
+printf 'a\nb\nc\nd\ne\nf\ng\nh\n' > f.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+sed -i 's/a/A/' f.txt
+git commit -q -am "Side"
+git switch -q main
+sed -i 's/h/H/' f.txt
+git commit -q -am "Main"
+git switch -q side
+sed -i 's/h/Q/' f.txt
+git rebase --autostash main
+git status -s
+git stash list
+cat f.txt
+git checkout -f
+git stash drop
+git log --raw --oneline -2
+=== picks without a commit
+git init -q desk
+cd desk
+echo 1 > a.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+echo 2 > b.txt
+git add .
+git commit -q -m "Add b"
+echo 3 > c.txt
+git add .
+git commit -q -m "Add c"
+git switch -q main
+git cherry-pick -n side~1 side
+git commit
+git reset -q --hard HEAD~1
+git cherry-pick -n side~1
+git cherry-pick -n side
+git commit
+git reset -q --hard HEAD~1
+git cherry-pick -n -x side~1
+git commit -a
+git reset -q --hard HEAD~1
+git merge side
+git revert -n HEAD
+git revert -n HEAD~1
+git commit
+git reset -q --hard HEAD~1
+git revert -n HEAD~2..HEAD
+git status
+git commit

@@ -1,0 +1,129 @@
+=== stash
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+echo x >> fees.py
+git stash
+git stash list
+git status
+git stash show
+git stash show -p
+git stash pop
+echo y >> README.md
+git add README.md
+echo new > new.txt
+git stash push -m "wip fees" -u
+git status -s
+git stash list
+git log --oneline --graph --all
+git stash apply
+git status -s
+git stash drop
+git reset -q --hard
+git clean -fd
+echo z >> fees.py
+git stash
+sed -i 's/0.0005/0.0009/' fees.py
+echo q >> fees.py
+git commit -q -am "Other"
+git stash pop
+git status
+git diff
+git checkout --theirs fees.py
+git add fees.py
+git stash drop stash@{0}
+git stash pop
+git stash drop
+git stash clear
+git stash foo
+git stash branch new
+echo z >> fees.py
+git add fees.py
+git stash
+git stash branch new
+git status -s
+git stash show stash@{3}
+=== what a stash is made of
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+echo x >> fees.py
+git stash
+git stash list
+git status
+git stash show
+git cat-file -p stash
+git cat-file -p stash^2
+git ls-tree stash
+git ls-tree stash^2
+git cat-file -p stash^2^{tree}
+git log --format='%H %T %P%n%B' -g stash
+=== more about stash
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > f.txt
+echo 1 > g.txt
+git add .
+git commit -q -m "Base"
+printf 'a\nX\nc\n' > f.txt
+echo new > n.txt
+git stash -u
+printf 'a\nY\nc\n' > f.txt
+git stash pop
+git add f.txt
+git stash pop
+git commit -q -m "Y"
+git stash pop
+git stash pop
+git stash
+git stash apply
+git add f.txt
+git status -s
+git stash apply
+git reset -q --hard
+git status -s
+echo other > n.txt
+git stash apply
+git clean -qfd
+git stash apply --index
+git reset -q --hard
+git clean -qfd
+echo 2 > g.txt
+git add g.txt
+printf 'a\nY\nc\nd\n' > f.txt
+git stash
+git stash apply
+git reset -q --hard
+git stash apply --index
+git reset -q --hard
+echo 3 > g.txt
+git commit -q -am "three"
+git stash apply
+git reset -q --hard
+git stash apply --index
+git status -s
+git stash list
+git revert --abort
+git cherry-pick --abort
+git merge --squash main
+git checkout HEAD
+git checkout main
+git reflog -3

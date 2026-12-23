@@ -1,0 +1,355 @@
+=== a first conflict
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+git merge feature
+git status
+git diff
+git status -s
+cat fees.py
+git merge feature
+git commit -m x
+git switch feature
+git checkout feature
+git merge --abort
+git status -s
+git merge feature --no-edit -X ours
+git log --oneline --graph
+git show
+git reset --hard HEAD~1
+git merge feature
+sed -i -e '/^<<<<<<<\|^=======\|^>>>>>>>/d' -e '/0.003/d' fees.py
+git add fees.py
+git status
+git commit
+git show
+git log --oneline --graph --all
+git reflog
+=== ways to merge
+git init -q desk
+cd desk
+printf 'def fee(x):\n    return x * 0.001\n\n\ndef slip(x):\n    return x * 0.0005\n' > fees.py
+echo '# desk' > README.md
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+sed -i 's/0.001/0.002/' fees.py
+git commit -q -am "Raise fee"
+git switch -q main
+sed -i 's/0.001/0.003/' fees.py
+git commit -q -am "Raise fee on main"
+echo x >> fees.py
+git merge feature
+git restore fees.py
+echo x >> README.md
+git add README.md
+git merge feature
+git status -s
+git reset -q --hard
+git switch -q feature
+echo new > new.txt
+git add new.txt
+git commit -q -m "Add new"
+git switch -q main
+echo mine > new.txt
+git merge feature
+rm new.txt
+git merge --squash feature
+git status
+git reset --hard
+git switch -q -c up HEAD~1
+git merge feature
+git reset --hard ORIG_HEAD
+echo x >> fees.py
+git merge feature
+git restore .
+git merge --no-ff feature
+git log --oneline --graph
+git merge main
+git merge --no-commit main
+git merge main feature
+git merge --ff-only main
+git merge nothing
+git merge
+git merge --abort
+git merge --continue
+git checkout -q --detach
+git merge main -m "Hello"
+git status
+git merge --quit
+git status
+=== deleted and renamed files
+git init -q desk
+cd desk
+mkdir data src
+printf '1\n2\n3\n4\n5\n6\n7\n8\n' > data/a.csv
+printf 'x\ny\nz\nw\nv\n' > src/calc.py
+printf 'one\n' > gone.txt
+printf 'keep\n' > keep.txt
+printf 'bin\0ary\n' > pic.bin
+git add .
+git commit -q -m "First"
+git switch -q -c feature
+git mv src/calc.py src/maths.py
+echo two >> gone.txt
+printf 'bin\0two\n' > pic.bin
+echo theirs > both.txt
+echo c > data/c.csv
+sed -i 's/^8$/eight/' data/a.csv
+git add .
+git commit -q -m "On feature"
+git switch -q main
+git mv data raw
+sed -i 's/^x$/X/' src/calc.py
+sed -i 's/^1$/one/' raw/a.csv
+git rm -q gone.txt
+printf 'bin\0three\n' > pic.bin
+echo ours > both.txt
+git add .
+git commit -q -m "On main"
+git merge feature
+git status
+git status -s
+git ls-files -s
+cat both.txt
+git diff
+git merge --abort
+git log --oneline --stat
+git diff main feature --stat
+git diff main...feature --stat
+git merge -s ours feature
+git show --stat
+git diff HEAD~1 HEAD
+=== what a merge changed
+git init -q desk
+cd desk
+printf 'a\nb\nc\n' > f.txt
+echo 1 > g.txt
+echo k > k.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+printf 'a\nX\nc\n' > f.txt
+echo new > n.txt
+git mv k.txt k2.txt
+git add .
+git commit -q -am "Side"
+git switch -q main
+printf 'a\nY\nc\n' > f.txt
+echo 2 > g.txt
+git commit -q -am "Main"
+git merge side
+printf 'a\nX\nY\nc\n' > f.txt
+git commit -qam "Merged"
+git log -1 --name-status
+git log -1 -c --name-status
+git log -1 --cc --name-only --oneline
+git log -1 --cc --stat --oneline
+git show --stat
+git show --name-only
+git show --numstat
+git show --shortstat
+git show --summary
+git show --raw
+git show -m --name-status
+git show -m --stat --oneline
+git log -1 -m -p --oneline
+git log -1 -m --stat
+git log -1 --first-parent -p --oneline
+git show --first-parent --stat --oneline
+git show -c --oneline
+git show --cc --oneline
+git show --diff-merges=off --oneline
+git log -2 --graph -m --stat --oneline
+git show --oneline HEAD^2 HEAD
+git show --remerge-diff --oneline
+git cherry-pick main
+git status
+git switch side
+git switch main
+git checkout main
+git status
+git cherry-pick HEAD
+git checkout side
+git status
+git merge --squash main
+git reset --hard
+git commit --allow-empty
+git merge --squash main
+git switch main
+git commit --allow-empty --no-edit
+git revert -n HEAD~1
+git revert -n -m 1 HEAD
+git status
+git checkout HEAD
+git status
+git reset -q --hard
+git revert -n -m 1 HEAD
+git stash
+git status
+git checkout -b z
+git commit --allow-empty --no-edit
+=== merges in the log
+git init -q desk
+cd desk
+mkdir src
+printf 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n' > src/fees.py
+printf 'a\nb\nc\n' > f.txt
+echo gone > del.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+git mv src/fees.py src/costs.py
+printf 'a\nX\nc\n' > f.txt
+sed -i 's/gone/gone away/' del.txt
+git commit -q -am "Move fees"
+git switch -q main
+sed -i 's/two/TWO/' src/fees.py
+printf 'a\nY\nc\n' > f.txt
+git rm -q del.txt
+git commit -q -am "Change fees"
+git merge side
+git diff
+printf 'a\nY\nc\n' > f.txt
+git diff
+printf 'a\nX\nY\nc\n' > f.txt
+sed -i 's/TWO/zwei/' src/costs.py
+git add .
+git commit -q -m "Merge side into main"
+git show
+git show --name-status
+git show --raw
+git show --stat
+git show -c
+git show -m
+git log -m -p --graph
+git log --graph -m --stat
+git log --cc --oneline
+git log -c --oneline -2
+git show --remerge-diff
+git show --remerge-diff --stat --oneline
+git log --remerge-diff --oneline -1
+git show --remerge-diff --name-status --oneline
+git log --remerge-diff --oneline -1 -- f.txt
+git log -p -1
+git log -p -1 --diff-merges=on
+git log -p -1 --diff-merges=first-parent --oneline
+git log --diff-merges=remerge --oneline -1 -p
+git log --cc -S zwei --oneline
+git log -S zwei --oneline
+git log -m -S zwei --oneline
+git log --first-parent -p --oneline -1
+git diff HEAD^1 HEAD --stat
+git switch -q -c again HEAD^1
+git merge --squash side
+git reset -q --hard
+git commit --allow-empty
+git merge -q -m "Clean" -X theirs side
+git show --remerge-diff --oneline
+git show --cc --stat --oneline
+git show --oneline
+=== merges with several parents to compare
+git init -q desk
+cd desk
+printf 'a\nb\nc\nd\ne\nf\ng\n' > f.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+sed -i 's/a/A/' f.txt
+git commit -q -am "Side"
+git switch -q main
+sed -i 's/g/G/' f.txt
+git commit -q -am "Main"
+git merge -q side
+git reset -q --hard HEAD~1
+git merge -q -m x side
+git reset -q --hard HEAD~1
+sed -i 's/A/AA/;s/a/AB/' f.txt
+git commit -q -am "Clash"
+git merge -q -m x side
+git checkout
+git status -s
+git commit -qam done
+git log -m --stat --oneline --skip 1 -2
+git log -m --stat --oneline -1
+git log -m --stat --oneline --reverse
+=== an open merge in the diff
+git init -q desk
+cd desk
+printf 'a\nb\nend' > f.txt
+printf 'a\nb\nend' > g.txt
+git add .
+git commit -q -m "Base"
+git switch -q -c side
+printf 'a\nb\nend\nmore' > f.txt
+printf 'a\nb\nend side' > g.txt
+git commit -q -am "Side"
+git switch -q main
+printf 'a\nb\nend2' > f.txt
+printf 'a\nb\nend main\n' > g.txt
+git commit -q -am "Main"
+git merge side
+git diff
+printf 'a\nb\nend3' > f.txt
+printf 'a\nb\nend4\n' > g.txt
+git diff
+git commit -q -am done
+git show
+=== aborting with newer changes
+git init -q desk
+cd desk
+printf 'a\nb\nc\nd\n' > a.txt
+echo 1 > b.txt
+git add .
+git commit -q -m "Base"
+echo 2 > b.txt
+git add b.txt
+echo 3 > b.txt
+git reset --merge
+git reset --merge HEAD
+git reset --merge master
+git status -s
+git reset -q --hard
+git switch -q -c side
+sed -i 's/a/A/' a.txt
+git commit -q -am "Side"
+git switch -q main
+sed -i 's/a/M/' a.txt
+git commit -q -am "Main"
+git merge side
+echo 5 > b.txt
+git add b.txt
+echo 6 > b.txt
+git merge --abort
+git status -s
+git checkout b.txt
+git merge --abort
+git status -s
+git cherry-pick side
+echo 5 > b.txt
+git add b.txt
+echo 6 > b.txt
+git cherry-pick --abort
+git status
+git cherry-pick --skip
+git checkout b.txt
+git cherry-pick --abort
+git status -s
+git cherry-pick side~1 side
+echo 5 > b.txt
+git add b.txt
+echo 6 > b.txt
+git cherry-pick --abort
+git revert HEAD~1
+git revert --abort
+git cherry-pick --quit
+git status
