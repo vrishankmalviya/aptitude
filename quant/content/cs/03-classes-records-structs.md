@@ -228,12 +228,12 @@ part: Records: data with a value
 
 Write a record `Quote` with `Symbol` (string), `Bid` and `Ask` (decimal), and three properties: `Mid` is the middle, `Spread` is ask minus bid, and `IsCrossed` is true if the bid is above the ask.
 
-```cs starter
+```cs head
 public record Quote(string Symbol, decimal Bid, decimal Ask)
 {
-    public decimal Mid => 0m;
-    public decimal Spread => 0m;
-    public bool IsCrossed => false;
+    public decimal Mid => ...;
+    public decimal Spread => ...;
+    public bool IsCrossed => ...;
 }
 ```
 ```cs tests
@@ -334,20 +334,14 @@ Write a class `Position` with `Buy(quantity, price)` and `Sell(quantity, price)`
 - Selling more than you hold throws an `InvalidOperationException`.
 - When the position is 0, the average price is 0.
 
-```cs starter
+```cs head
 public class Position
 {
     public int Quantity { get; private set; }
     public decimal AveragePrice { get; private set; }
     public decimal RealizedPnl { get; private set; }
-
-    public void Buy(int quantity, decimal price)
-    {
-    }
-
-    public void Sell(int quantity, decimal price)
-    {
-    }
+    public void Buy(int quantity, decimal price) { ... }
+    public void Sell(int quantity, decimal price) { ... }
 }
 ```
 ```cs tests
@@ -500,13 +494,13 @@ Write a `readonly record struct Price(long Ticks)` for a market where one tick i
 - the operator `price + n`, which moves the price by `n` ticks
 - the operator `price - price`, which gives the distance in ticks as a `long`
 
-```cs starter
+```cs head
 public readonly record struct Price(long Ticks)
 {
-    public static Price From(decimal value) => new Price(0);
-    public decimal ToDecimal() => 0m;
-    public static Price operator +(Price p, int n) => p;
-    public static long operator -(Price a, Price b) => 0;
+    public static Price From(decimal value) { ... }
+    public decimal ToDecimal() { ... }
+    public static Price operator +(Price p, int n) { ... }
+    public static long operator -(Price a, Price b) { ... }
 }
 ```
 ```cs tests
@@ -579,11 +573,8 @@ Write `Exposure(side, quantity, price)`: positive for a buy, negative for a sell
 ```cs given
 public enum Side { None, Buy, Sell }
 ```
-```cs starter
+```cs head
 decimal Exposure(Side side, int quantity, decimal price)
-{
-    return quantity * price;
-}
 ```
 ```cs tests
 Exposure(Side.Buy, 100, 10.5m) == 1050m

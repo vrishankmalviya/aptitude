@@ -321,10 +321,6 @@ A contract says for each column which type it has and which values are allowed. 
 
 After that add `"x: unknown"` for each key of the row that the contract does not know, in the order of the row.
 
-```py starter
-def problems(row, contract):
-    return []
-```
 ```py tests
 contract = {"symbol": {"type": str}, "qty": {"type": int, "min": 1}, "price": {"type": float, "min": 0.01, "max": 100000}, "note": {"type": str, "optional": True}}
 problems({"symbol": "AAPL", "qty": 100, "price": 190.5}, contract) == []
@@ -381,16 +377,14 @@ Some rules need the quote before. Write a class `Guard(jump)`. `check(time, bid,
 
 Only good quotes are remembered.
 
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Guard {
 public:
-    explicit Guard(double jump) : jump_(jump) {}
-    std::string check(long time, double bid, double ask) { return ""; }
-
-private:
-    double jump_;
+    explicit Guard(double jump);
+    std::string check(long time, double bid, double ask);
 };
 ```
 ```cpp tests
@@ -408,14 +402,6 @@ g.check(103, 109, 113) == "jump"
 g.check(102, 108, 110) == ""  // the refused quote at 103 was not remembered
 g.check(104, 97.9, 98.1) == "jump"
 g.check(104, 98.5, 98.7) == ""
-```
-```py starter
-class Guard:
-    def __init__(self, jump):
-        self.jump = jump
-
-    def check(self, time, bid, ask):
-        return ""
 ```
 ```py tests
 nan, inf = float("nan"), float("inf")
@@ -446,7 +432,6 @@ After the good quote 99 / 101 the middle is 100. A quote of 109 / 113 has the mi
 ### Code
 ```cpp
 #include <cmath>
-#include <string>
 
 class Guard {
 public:
@@ -504,11 +489,8 @@ Every evening a file arrives: a dict from the name of a column to a list of valu
 - For all other columns compute three measures: `"rows"` is the length of the list, `"missing"` is the share of `None`, and `"median"` is the median of the values that are there (skip this one if today has none).
 - A measure is a surprise if its distance from the **usual** value is larger than 5 times the **usual distance**. The usual value is the median of this measure over the history. The usual distance is the median of the distances of the history from the usual value, but at least 1 percent of the usual value and at least 0.001.
 
-```py starter
+```py given
 from statistics import median
-
-def surprises(history, today):
-    return []
 ```
 ```py tests
 import random
@@ -542,8 +524,6 @@ Why medians and not mean and standard deviation? The history itself contains bad
 
 ### Code
 ```py
-from statistics import median
-
 def measures(values):
     there = [v for v in values if v is not None]
     out = {"rows": len(values), "missing": 1 - len(there) / len(values) if values else 1.0}

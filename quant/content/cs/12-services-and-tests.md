@@ -247,7 +247,7 @@ For the libraries behind your libraries, set `RestorePackagesWithLockFile` in th
 medium | 8 | dependency injection
 part: Hand in what a class needs
 
-`Hedger` makes its own price source and its own broker, so no test can check it. Change it: it gets an `IPrices` and an `IBroker` in the constructor, in this order. The rule stays the same: if the position times the price is above 10,000 or below -10,000, send an order that brings the position to zero, and return `true`. Otherwise send nothing and return `false`.
+`Hedger` below makes its own price source and its own broker, so no test can check it. Write the class anew: it gets an `IPrices` and an `IBroker` in the constructor, in this order. The rule stays the same: if the position times the price is above 10,000 or below -10,000, send an order that brings the position to zero, and return `true`. Otherwise send nothing and return `false`.
 
 ```cs given
 public interface IPrices { decimal Of(string symbol); }
@@ -257,7 +257,7 @@ public class RealBroker : IBroker { public void Send(string symbol, int quantity
 public class FixedPrice(decimal price) : IPrices { public decimal Of(string symbol) => price; }
 public class Recorder : IBroker { public List<(string, int)> Sent { get; } = []; public void Send(string symbol, int quantity) => Sent.Add((symbol, quantity)); }
 ```
-```cs starter
+```cs now
 public class Hedger
 {
     private readonly RealPrices prices = new();
@@ -328,21 +328,12 @@ public class Clock : IClock { public static int Made; public Clock() { Made++; }
 public class Book(IClock clock) { public IClock Clock => clock; }
 public class OtherClock : IClock { }
 ```
-```cs starter
+```cs head
 public class Services
 {
-    public void AddSingleton<T>(Func<Services, T> make) where T : class
-    {
-    }
-
-    public void AddTransient<T>(Func<Services, T> make) where T : class
-    {
-    }
-
-    public T Get<T>() where T : class
-    {
-        throw new InvalidOperationException();
-    }
+    public void AddSingleton<T>(Func<Services, T> make) where T : class { ... }
+    public void AddTransient<T>(Func<Services, T> make) where T : class { ... }
+    public T Get<T>() where T : class { ... }
 }
 ```
 ```cs tests
@@ -431,17 +422,11 @@ Settings come as texts. Write `Load(values)`, which returns the `Risk` settings 
 - `Symbols`: texts separated by commas, at least one that is not empty. Spaces around them do not count.
 
 ```cs given
+using System.Globalization;
 public record Risk(int MaxOrder, decimal MaxLoss, string[] Symbols);
 ```
-```cs starter
-using System.Globalization;
-
+```cs head
 Risk Load(Dictionary<string, string> values)
-{
-    int.TryParse(values["MaxOrder"], out int maxOrder);
-    decimal.TryParse(values["MaxLoss"], out decimal maxLoss);
-    return new Risk(maxOrder, maxLoss, values["Symbols"].Split(','));
-}
 ```
 ```cs tests
 Dictionary<string, string> With(string? order, string? loss, string? symbols) => new[] { ("MaxOrder", order), ("MaxLoss", loss), ("Symbols", symbols) }.Where(x => x.Item2 != null).ToDictionary(x => x.Item1, x => x.Item2!);
@@ -469,8 +454,6 @@ What does `TryParse` leave in the variable if the text is not a number? Would yo
 
 ### Code
 ```cs
-using System.Globalization;
-
 Risk Load(Dictionary<string, string> values)
 {
     var broken = new List<string>();
@@ -530,16 +513,10 @@ public class ManualClock : TimeProvider
     public void Advance(int ms) => now += TimeSpan.FromMilliseconds(ms);
 }
 ```
-```cs starter
+```cs head
 public class OrderLimiter(TimeProvider clock, int max)
 {
-    private int sent;
-
-    public bool TryTake()
-    {
-        sent++;
-        return sent <= max;
-    }
+    public bool TryTake() { ... }
 }
 ```
 ```cs tests
@@ -592,11 +569,8 @@ part: Tests
 
 Now you are the tester. The rule: a fee is 0.005 per share, at least 1.00, at most 50.00. An order of 0 shares costs nothing. `Passes(fee)` gets a method that claims to follow this rule. Return `true` only if it is right. The checks will give you one right version and five with different bugs.
 
-```cs starter
+```cs head
 bool Passes(Func<int, decimal> fee)
-{
-    return fee(1000) == 5m;
-}
 ```
 ```cs tests
 Passes(q => q == 0 ? 0m : Math.Clamp(q * 0.005m, 1m, 50m)) == true  // the right one

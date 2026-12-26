@@ -200,15 +200,6 @@ part: One row is enough
 
 Write `best_plan(projects, money)`: each project is `(cost, value)` and can be done once. Return the largest total value for a total cost of at most `money`. Costs are whole numbers larger than 0. Use only one row of memory.
 
-```py starter
-def best_plan(projects, money):
-    total = 0
-    for cost, value in sorted(projects, key=lambda p: p[1] / p[0], reverse=True):
-        if cost <= money:
-            money -= cost
-            total += value
-    return total
-```
 ```py tests
 best_plan([(5, 60), (4, 40), (6, 70), (3, 50)], 10) == 120
 best_plan([(5, 60), (4, 40), (6, 70), (3, 50)], 2) == 0
@@ -217,13 +208,12 @@ best_plan([], 5) == 0
 best_plan([(6, 30), (5, 24), (5, 24)], 10) == 48  # the best value per dollar is a trap
 within(1.5, lambda: best_plan([(i % 50 + 1, i) for i in range(100)], 2000))
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-int best_plan(const std::vector<std::pair<int, int>>& projects, int money) {
-    return 0;
-}
+```
+```cpp head
+int best_plan(const std::vector<std::pair<int, int>>& projects, int money)
 ```
 ```cpp tests
 std::vector<std::pair<int, int>> p{{5, 60}, {4, 40}, {6, 70}, {3, 50}};
@@ -233,11 +223,8 @@ best_plan({{2, 10}}, 9) == 10
 best_plan({}, 5) == 0
 best_plan({{6, 30}, {5, 24}, {5, 24}}, 10) == 48
 ```
-```cs starter
+```cs head
 int BestPlan(List<(int cost, int value)> projects, int money)
-{
-    return 0;
-}
 ```
 ```cs tests
 List<(int, int)> p = [(5, 60), (4, 40), (6, 70), (3, 50)];
@@ -268,8 +255,6 @@ def best_plan(projects, money):
 ```
 ```cpp
 #include <algorithm>
-#include <utility>
-#include <vector>
 
 int best_plan(const std::vector<std::pair<int, int>>& projects, int money) {
     std::vector<int> best(money + 1, 0);
@@ -336,13 +321,6 @@ part: Go back for the choices
 
 Write `split(sizes)`: the smallest possible difference between two accounts when each trade goes to one of them. The sum of all sizes is at most 100,000. This is the exact answer to the question that the greedy method gets wrong.
 
-```py starter
-def split(sizes):
-    gap = 0
-    for s in sorted(sizes, reverse=True):
-        gap = abs(gap - s)
-    return gap
-```
 ```py tests
 split([8, 7, 6, 5, 4]) == 0
 split([3, 3, 2, 2, 2]) == 0
@@ -352,12 +330,11 @@ split([]) == 0
 split([1, 1, 10]) == 8
 within(1.5, lambda: split([(i * 37) % 200 + 1 for i in range(200)]))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int split(const std::vector<int>& sizes) {
-    return 0;
-}
+```
+```cpp head
+int split(const std::vector<int>& sizes)
 ```
 ```cpp tests
 split({8, 7, 6, 5, 4}) == 0
@@ -368,11 +345,8 @@ split({}) == 0
 split({1, 1, 10}) == 8
 split({7, 11, 13}) == 5
 ```
-```cs starter
+```cs head
 int Split(int[] sizes)
-{
-    return 0;
-}
 ```
 ```cs tests
 Split([8, 7, 6, 5, 4]) == 0
@@ -404,7 +378,6 @@ def split(sizes):
 #include <algorithm>
 #include <cstdlib>
 #include <numeric>
-#include <vector>
 
 int split(const std::vector<int>& sizes) {
     int total = std::accumulate(sizes.begin(), sizes.end(), 0), best = total;
@@ -462,10 +435,6 @@ part: Two texts, one table
 
 Write `keep(old, new)`: the longest list of lines that are in both files in the same order, gaps allowed. These are the lines that a tool like `diff` shows as unchanged. If there are several longest lists, any one is fine.
 
-```py starter
-def keep(old, new):
-    return [x for x in old if x in new]
-```
 ```py tests
 keep(["load", "clean", "save"], ["load", "check", "clean", "save"]) == ["load", "clean", "save"]
 keep(["a", "b", "c"], ["c", "a", "b"]) == ["a", "b"]
@@ -475,13 +444,12 @@ keep(["x", "x", "y"], ["x", "y", "x"]) in (["x", "y"], ["x", "x"])
 len(keep(list("BUSBSUBS"), list("UBBSSUBB"))) == 5
 within(2.0, lambda: keep(list(range(700)), list(range(700, 0, -1))))
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-std::vector<std::string> keep(const std::vector<std::string>& before, const std::vector<std::string>& after) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::string> keep(const std::vector<std::string>& before, const std::vector<std::string>& after)
 ```
 ```cpp tests
 keep({"load", "clean", "save"}, {"load", "check", "clean", "save"}) == {"load", "clean", "save"}
@@ -490,11 +458,8 @@ keep({"a"}, {"b"}).empty()
 keep({}, {"b"}).empty()
 keep({"B", "U", "S", "B", "S", "U", "B", "S"}, {"U", "B", "B", "S", "S", "U", "B", "B"}).size() == 5u
 ```
-```cs starter
+```cs head
 List<string> Keep(string[] before, string[] after)
-{
-    return [];
-}
 ```
 ```cs tests
 Keep(["load", "clean", "save"], ["load", "check", "clean", "save"]) == ["load", "clean", "save"]
@@ -534,8 +499,6 @@ def keep(old, new):
 ```
 ```cpp
 #include <algorithm>
-#include <string>
-#include <vector>
 
 std::vector<std::string> keep(const std::vector<std::string>& before, const std::vector<std::string>& after) {
     size_t n = before.size(), m = after.size();
@@ -623,13 +586,6 @@ part: A stretch from i to j
 
 A chain of matrices is multiplied: `dims = [10, 30, 5, 60]` means a 10 x 30, a 30 x 5 and a 5 x 60 matrix. Multiplying p x q with q x r costs p * q * r steps. The result does not depend on where you begin, but the cost does. Write `cheapest(dims)`: the smallest total cost. There is at least one matrix.
 
-```py starter
-def cheapest(dims):
-    cost = 0
-    for k in range(1, len(dims) - 1):
-        cost += dims[0] * dims[k] * dims[k + 1]
-    return cost
-```
 ```py tests
 cheapest([10, 30, 5, 60]) == 4500
 cheapest([60, 5, 30, 10]) == 4500
@@ -638,12 +594,11 @@ cheapest([2, 3, 4]) == 24
 cheapest([40, 20, 30, 10, 30]) == 26000
 cheapest([30, 35, 15, 5, 10, 20, 25]) == 15125
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long cheapest(const std::vector<long long>& dims) {
-    return 0;
-}
+```
+```cpp head
+long long cheapest(const std::vector<long long>& dims)
 ```
 ```cpp tests
 cheapest({10, 30, 5, 60}) == 4500
@@ -653,11 +608,8 @@ cheapest({2, 3, 4}) == 24
 cheapest({40, 20, 30, 10, 30}) == 26000
 cheapest({30, 35, 15, 5, 10, 20, 25}) == 15125
 ```
-```cs starter
+```cs head
 long Cheapest(long[] dims)
-{
-    return 0;
-}
 ```
 ```cs tests
 Cheapest([10, 30, 5, 60]) == 4500L
@@ -691,7 +643,6 @@ def cheapest(dims):
 ```cpp
 #include <algorithm>
 #include <limits>
-#include <vector>
 
 long long cheapest(const std::vector<long long>& dims) {
     size_t n = dims.size();

@@ -62,7 +62,7 @@ function fences(src) { // every runnable block with the place of its "out" block
   return out;
 }
 async function main() {
-  const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], scripts = [], answers = [], ids = new Set(); let questions = 0, half = 0;
+  const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], scripts = [], answers = [], ids = new Set(); let questions = 0;
   const fail = (where, why) => fails.push(`${where}\n    ${String(why).replace(/\n/g, '\n    ')}`);
   const files = TRACKS.flatMap((t) => { const d = path.join(root, 'content', t.id); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ track: t.id, file: f, at: path.join(d, f) })) : []; }).filter((f) => !names.length || names.some((n) => `${f.track}/${f.file}`.includes(n)));
   /* A git question: the answer passes, also when every hash is another one because time went on, and doing nothing does not. */
@@ -97,7 +97,7 @@ async function main() {
       const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l]; if (q.lang === 'git' || q.code.git) shells(q, passes, fails2, need);
       if (['choice', 'match', 'word'].includes(q.kind) || q.steps) { // answered with a tap: nothing runs, so the shape is all there is to check
-        need(!q.tests[q.lang] && !q.starter[q.lang], 'has code to test but is answered with a tap'); const same = (l) => new Set(l).size !== l.length, longest = (l) => Math.max(...l.map((x) => x.length));
+        need(!q.tests[q.lang], 'has code to test but is answered with a tap'); const same = (l) => new Set(l).size !== l.length, longest = (l) => Math.max(...l.map((x) => x.length));
         if (q.kind === 'choice') { const c = q.choices || [], yes = c.filter((x) => x.ok), no = c.filter((x) => !x.ok); need(c.length > 2 && c.length < 8, 'needs three to seven choices'); need(yes.length && no.length, 'needs a right and a wrong choice'); need(!same(c.map((x) => x.text)), 'the same choice twice'); if (yes.length === 1 && no.length) need(yes[0].text.length <= longest(no.map((x) => x.text)) * 1.25 + 8, 'the right choice stands out, it is much longer than the others'); }
         if (q.kind === 'match') { const p = q.pairs || [], labels = q.labels ? q.labels.split('|').map((l) => l.trim()) : [...new Set(p.map((x) => x.label))]; need(p.length > 3 && p.length < 11, 'needs four to ten lines'); need(!same(p.map((x) => x.text)), 'the same line twice'); need(new Set(p.map((x) => x.label)).size > 1, 'every line has the same group'); for (const x of p) need(labels.includes(x.label), `"${x.label}" is not one of the labels`); }
         if (q.kind === 'word') need(q.answer, 'no "answer:"'); if (q.steps) { need(q.kind === 'order', 'steps need "kind: order"'); need(q.steps.length > 3 && !same(q.steps), 'needs at least four different steps'); } continue;
@@ -107,11 +107,11 @@ async function main() {
         const t = parseThreads(q.threads || ''), known = new Set([...t.shared.map(([k]) => k), 'true', 'false', 'null', 'if', 'else', 'Math', 'deadlock']), names = (s) => [...s.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/(?<![.\w])[a-z_]\w*/gi)].map((x) => x[0]); need(t.goal, 'no goal'); need(t.threads.length === 2, 'needs two threads');
         for (const x of [t.broken, ...t.threads.flatMap((y) => y.steps.flatMap((z) => [z.guard, z.code]))]) for (const n of names(x)) need(known.has(n), `"${n}" is not declared as shared`); for (const y of t.threads) for (const z of y.steps) need(!/\[[^\]]*[=<>][^\]]*\]\s*$/.test(z.says), `a condition belongs in front of the step or into its code: ${z.says}`); continue; }
       if (q.kind === 'number') { const l = Object.keys(q.code)[0]; need(q.answer !== undefined && Number.isFinite(Number(q.answer)), 'no "answer:" number'); need(l, 'no code that works the answer out'); if (l) add({ from: q.id, do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given }, then: (r) => { const v = Number(/(-?[\d.]+(?:e-?\d+)?)\D*$/i.exec(r.text || '')?.[1]); if (r.fail || r.error || !(Math.abs(v - Number(q.answer)) <= Number(q.tolerance || 0) + 1e-12)) fail(q.id, `answer says ${q.answer}, the code prints ${r.text || r.fail}`); } }); continue; }
-      need(Object.keys(q.code).length, 'no model answer'); if (q.kind === 'code' && q.starter[q.lang] && !['py', 'cpp', 'cs'].includes(q.lang)) half++;
+      need(Object.keys(q.code).length, 'no model answer');
       for (const l of Object.keys(q.code)) {
         need(graded(l) || q.kind === 'bug', `no ${l} tests`); if (!graded(l)) continue; passes(l, q.code[l], 'The model answer'); (q.alt[l] || []).forEach((a) => passes(l, a, 'The other answer'));
         if (l === 'git') continue; if (/sql/.test(l) && !q.verify && !q.output) add({ from: q.id, do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given, setup: q.setup }, then: (r) => { if (/\(no rows\)\s*$/.test(r.text)) fail(q.id, 'the right answer finds nothing in the rows the reader sees'); } });
-        if (q.kind !== 'code' || !['py', 'cpp', 'cs'].includes(l)) continue; if (q.starter[l]) { half++; fails2(l, q.starter[l], 'The starter'); continue; }
+        if (q.kind !== 'code' || !['py', 'cpp', 'cs'].includes(l)) continue;
         add({ from: q.id, do: 'check', lang: l, code: '', q: slim(l), then: (r) => { if (r.ok) fail(`${q.id} (${LANGS[l]})`, 'an empty answer passes every check'); } }); if (q.now[l]) fails2(l, q.now[l], 'The code of today');
         const told = [...q.ask.map((b) => b.text || b.code || ''), q.head[l], q.given[l], q.after[l], q.now[l]].join('\n'), lost = unsaid(q, l, told); need(!lost.length, `${LANGS[l]}: the checks use ${lost.join(', ')}, but the question never says that name`);
       }
@@ -123,12 +123,12 @@ async function main() {
   await runAll(tasks, flag('--fresh'), flag('-v')); await compareWithGit(scripts, fail, flag('--fresh')); if (flag('--weak')) await weak(answers);
   const lost = tasks.filter((t) => !t.answered); if (lost.length) fail('the checker itself', `${lost.length} tasks were never run`);
   for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text, tag } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = [`\`\`\`out${tag ? ` ${tag}` : ''}`, ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
-  for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${half ? `${half} editors with half an answer in them, ` : ''}${fails.length} problems`); process.exit(fails.length ? 1 : 0);
+  for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${fails.length} problems`); process.exit(fails.length ? 1 : 0);
 }
 /* Names that the answer makes up and the checks rely on. The editor is empty at the start, so the question has to say them. */
 function unsaid(q, l, told) {
-  const own = new Set([...q.code[l].matchAll(l === 'py' ? /^\s*(?:async )?(?:def|class) (\w+)|^(\w+)(?:: [^=\n]+)? = /gm : /\b(?:struct|class|enum|record|interface|using) (\w+)|\b(\w+)(?=\([^;{}]*\)\s*(?:const|noexcept|override)?\s*(?:=>|\{|:))/gm)].map((m) => m[1] || m[2]));
-  const used = new Set(q.tests[l].replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/.*|(?<=def )\w+/g, ' ').match(/[A-Za-z_]\w*/g)), said = new Set(told.match(/[A-Za-z_]\w*/g)); return [...own].filter((n) => n.length > 1 && !n.startsWith('__') && used.has(n) && !said.has(n) && !/^(if|for|while|switch|catch|return|main|sizeof)$/.test(n));
+  const own = new Set([...q.code[l].matchAll(l === 'py' ? /^\s*(?:async )?(?:def|class) (\w+)|^(\w+)(?:: [^=\n]+)? = /gm : /\b(?:struct|class|enum|record|interface|using) (\w+)|(?<![.>:])\b(\w+)(?=\([^;{}]*\)\s*(?:const|noexcept|override)?\s*(?:=>|\{|:))/gm)].map((m) => m[1] || m[2]));
+  const used = new Set(q.tests[l].replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/.*|(?<=def )\w+/g, ' ').match(/[A-Za-z_]\w*/g)), said = new Set(told.match(/[A-Za-z_]\w*/g)); return [...own].filter((n) => n.length > 1 && !n.startsWith('__') && used.has(n) && !said.has(n) && !/^(if|for|while|switch|catch|return|main|sizeof|new|GetHashCode|ToString)$/.test(n));
 }
 /* The same scripts in the real git. What it said is kept, so only new scripts are played again. */
 async function compareWithGit(scripts, fail, fresh) {

@@ -333,14 +333,6 @@ The messages of a feed are numbered 1, 2, 3 and so on. On the way they can arriv
 - `on_message(nr, text)` returns the list of texts that can be handled **now**, in the right order. A message that comes too early is kept. A message that was already handled or is already kept is ignored.
 - `missing()` returns the numbers you are waiting for: all that lie below a kept message and have not arrived.
 
-```py starter
-class Sequencer:
-    def on_message(self, nr, text):
-        return [text]
-
-    def missing(self):
-        return []
-```
 ```py tests
 s = Sequencer()
 s.on_message(1, "a") == ["a"]
@@ -355,14 +347,15 @@ s.on_message(5, "e") == []
 s.on_message(4, "d") == ["d", "e", "f"]
 s.missing() == []
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
+```
+```cpp head
 class Sequencer {
 public:
-    std::vector<std::string> on_message(long nr, const std::string& text) { return {text}; }
-    std::vector<long> missing() const { return {}; }
+    std::vector<std::string> on_message(long nr, const std::string& text);
+    std::vector<long> missing() const;
 };
 ```
 ```cpp tests
@@ -411,8 +404,6 @@ class Sequencer:
 ```
 ```cpp
 #include <map>
-#include <string>
-#include <vector>
 
 class Sequencer {
 public:
@@ -503,10 +494,6 @@ def signed(entry):
     """One line of the journal, without the line break."""
     text = json.dumps(entry)
     return f"{zlib.crc32(text.encode()):08x} {text}"
-```
-```py starter
-def open_orders(journal):
-    return []
 ```
 ```py tests
 def file(*entries): return "".join(signed({"do": d, "id": i}) + "\n" for d, i in entries)

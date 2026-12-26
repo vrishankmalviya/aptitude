@@ -165,15 +165,10 @@ part: Values, copies and boxes
 
 Write a generic `Swap` that exchanges two variables of the caller, and `MinMax`, which returns the smallest and the largest number of an array as a tuple. An empty array is an `ArgumentException`. Do not sort.
 
-```cs starter
+```cs head
 void Swap<T>(ref T a, ref T b)
-{
-}
 
 (int min, int max) MinMax(int[] values)
-{
-    return (0, 0);
-}
 ```
 ```cs tests
 int x = 1, y = 2;
@@ -256,16 +251,10 @@ part: When does it run
 
 Write the extension method `Filter`, which works like `Where`. Two demands: it is deferred, so nothing is read before somebody asks. But a null argument must throw an `ArgumentNullException` **at once**, when `Filter` is called, not later.
 
-```cs starter
+```cs head
 public static class My
 {
-    public static IEnumerable<T> Filter<T>(this IEnumerable<T> source, Func<T, bool> keep)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(keep);
-        foreach (T x in source)
-            if (keep(x)) yield return x;
-    }
+    public static IEnumerable<T> Filter<T>(this IEnumerable<T> source, Func<T, bool> keep) { ... }
 }
 ```
 ```cs tests
@@ -281,7 +270,7 @@ Throws<ArgumentNullException>(() => { ((IEnumerable<int>)null!).Filter(x => true
 ```
 
 ### Question
-The starter checks the arguments in the first two lines. When do these lines run in a method with `yield`?
+Suppose you check the arguments in the first two lines of a method with `yield`. When do these lines run?
 
 ### Logic
 1. A method with `yield` runs nothing at all until the first element is asked for. The checks are deferred as well.
@@ -352,13 +341,12 @@ part: Equal or the same
 
 Write the class `Symbol` with a `Name` and a `Venue`. Two symbols are equal if both fit, **without** regard to upper and lower case. Write it so that `==`, `!=`, `Equals`, `HashSet` and `Dictionary` all agree, and comparing with null works. Do not use a record.
 
-```cs starter
+```cs head
 public class Symbol(string name, string venue) : IEquatable<Symbol>
 {
-    public string Name => name;
-    public string Venue => venue;
-
-    public bool Equals(Symbol? other) => ReferenceEquals(this, other);
+    public string Name => ...;
+    public string Venue => ...;
+    public bool Equals(Symbol? other) { ... }
 }
 ```
 ```cs tests
@@ -421,20 +409,13 @@ Many callers ask for the same slow value at the same time. Write `AsyncCache<T>(
 
 It must be right with many threads.
 
-```cs starter
+```cs given
 using System.Collections.Concurrent;
-
+```
+```cs head
 public class AsyncCache<T>(Func<string, Task<T>> load)
 {
-    private readonly ConcurrentDictionary<string, T> values = new();
-
-    public async Task<T> Get(string key)
-    {
-        if (values.TryGetValue(key, out T? value)) return value;
-        value = await load(key);
-        values[key] = value;
-        return value;
-    }
+    public async Task<T> Get(string key) { ... }
 }
 ```
 ```cs tests
@@ -466,8 +447,6 @@ What is the earliest thing you can put into the dictionary, before the value exi
 
 ### Code
 ```cs
-using System.Collections.Concurrent;
-
 public class AsyncCache<T>(Func<string, Task<T>> load)
 {
     private readonly ConcurrentDictionary<string, Lazy<Task<T>>> tasks = new();

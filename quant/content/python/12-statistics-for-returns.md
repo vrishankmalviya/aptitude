@@ -175,11 +175,8 @@ easy | 7 | Sharpe ratio, volatility
 
 Write `sharpe(returns, risk_free=0.0, periods=252)`. `risk_free` is a **yearly** rate. Take it off each period's return as `risk_free / periods`. Use the sample standard deviation. Return `nan` when the volatility is zero or there are fewer than two returns.
 
-```py starter
+```py given
 import numpy as np
-
-def sharpe(returns, risk_free=0.0, periods=252):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -200,8 +197,6 @@ For the second check, 12 percent per year is 1 percent per month. The excess ret
 
 ### Code
 ```py
-import numpy as np
-
 def sharpe(returns, risk_free=0.0, periods=252):
     excess = np.asarray(returns, dtype=float) - risk_free / periods
     if len(excess) < 2:
@@ -239,11 +234,8 @@ medium | 10 | beta, hedging
 
 `stock` and `market` are lists of returns for the same days. Write `hedge(stock, market, position)` that returns a tuple: the beta of the stock, the dollar amount of the index to hold so that the market risk of `position` dollars of stock cancels out, and the share of the stock's variance that remains after the hedge.
 
-```py starter
+```py given
 import numpy as np
-
-def hedge(stock, market, position):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -265,8 +257,6 @@ A stock that always moves twice as much as the market has a beta of 2. To cancel
 
 ### Code
 ```py
-import numpy as np
-
 def hedge(stock, market, position):
     s, m = np.asarray(stock, dtype=float), np.asarray(market, dtype=float)
     beta = np.cov(s, m)[0, 1] / m.var(ddof=1)
@@ -318,10 +308,6 @@ medium | 11 | EWMA, risk
 
 Risk systems often weigh recent days more. With a decay `lam`, the variance forecast after each day is `lam * old + (1 - lam) * r²`. The first forecast is the square of the first return. Write `ewma_vol(returns, lam=0.94)` that returns a list with the daily volatility (the square root) after each day.
 
-```py starter
-def ewma_vol(returns, lam=0.94):
-    ...
-```
 ```py tests
 ewma_vol([0.01, 0.01, 0.01]) == [0.01, 0.01, 0.01]
 near(ewma_vol([0.01, 0.05])[1], (0.94 * 0.01**2 + 0.06 * 0.05**2) ** 0.5, 1e-12)  # a shock moves it at once
@@ -354,11 +340,8 @@ hard | 16 | bootstrap, simulation, interview
 
 Write `sharpe_range(returns, block, draws, seed)`. It estimates how much a yearly Sharpe ratio could vary. For each draw, build a series as long as the original from blocks of `block` consecutive days, with random starting days, and cut it to the right length. Compute the yearly Sharpe ratio of each draw (252 days, `ddof=1`). Return the 5th and 95th percentile. Use `np.random.default_rng(seed)`. Blocks may wrap around from the last day to the first.
 
-```py starter
+```py given
 import numpy as np
-
-def sharpe_range(returns, block, draws, seed):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -388,8 +371,6 @@ If good days come in runs, then drawing single days breaks the runs apart and ma
 
 ### Code
 ```py
-import numpy as np
-
 def sharpe_range(returns, block, draws, seed):
     r = np.asarray(returns, dtype=float)
     n, rng = len(r), np.random.default_rng(seed)

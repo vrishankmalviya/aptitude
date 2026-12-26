@@ -221,10 +221,6 @@ easy | 6 | functions, arithmetic
 
 Write `cost_bps(qty, price, fee)` that returns the fee as basis points of the traded value. Return `0.0` when nothing was traded.
 
-```py starter
-def cost_bps(qty, price, fee):
-    ...
-```
 ```py tests
 cost_bps(100, 50.0, 2.5) == 5.0
 cost_bps(200, 100.0, 1.0) == 0.5
@@ -295,10 +291,6 @@ medium | 10 | loops, running state
 
 Write `losing_streak(pnls)` that returns the longest run of days in a row with a loss. A day of exactly zero ends the run.
 
-```py starter
-def losing_streak(pnls):
-    ...
-```
 ```py tests
 losing_streak([5, -1, -2, 3, -4]) == 2
 losing_streak([-1, -1, -1]) == 3  # the run reaches the last day
@@ -370,10 +362,6 @@ hard | 15 | floats, rounding, interview
 
 Exchanges only accept prices on a grid called the tick. Write `to_tick(price, tick, side)`: a `"BUY"` rounds down and a `"SELL"` rounds up, so the order is never worse than asked for. A price already on the grid must not move. Return a float rounded to 10 decimals.
 
-```py starter
-def to_tick(price, tick, side):
-    ...
-```
 ```py tests
 to_tick(190.03, 0.05, "BUY") == 190.0
 to_tick(190.03, 0.05, "SELL") == 190.05
@@ -428,10 +416,6 @@ A trader's fills arrive as `(qty, price)`, with a negative quantity for a sell. 
 - Crossing through zero realises the whole old position, then starts a new one at the fill price.
 - When flat, the average is `0.0`.
 
-```py starter
-def position(fills):
-    ...
-```
 ```py tests
 position([(100, 10.0), (100, 12.0)]) == (200, 11.0, 0.0)
 position([(100, 10.0), (-40, 11.0)]) == (60, 10.0, 40.0)

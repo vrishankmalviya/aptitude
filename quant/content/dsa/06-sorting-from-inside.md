@@ -176,11 +176,6 @@ part: Divide and merge
 
 Each machine writes its own sorted list of timestamps. Write `merge_all(lists)`: one sorted list of everything. Do it like merge sort: merge two lists at a time in rounds, until one is left. Do not simply add one list after the other to the result, and do not use a ready sort.
 
-```py starter
-def merge_all(lists):
-    result = []
-    return result
-```
 ```py tests
 merge_all([[1, 5], [2, 3], [4]]) == [1, 2, 3, 4, 5]
 merge_all([]) == []
@@ -190,12 +185,11 @@ many = [[i, i + 5000] for i in range(5000)]
 within(1.5, lambda: merge_all(many))
 merge_all(many) == list(range(10000))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> merge_all(std::vector<std::vector<int>> lists) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> merge_all(std::vector<std::vector<int>> lists)
 ```
 ```cpp tests
 merge_all({{1, 5}, {2, 3}, {4}}) == {1, 2, 3, 4, 5}
@@ -209,11 +203,8 @@ auto r = merge_all(many);
 r.size() == 10000u
 std::ranges::is_sorted(r)
 ```
-```cs starter
+```cs head
 List<int> MergeAll(List<List<int>> lists)
-{
-    return [];
-}
 ```
 ```cs tests
 MergeAll([[1, 5], [2, 3], [4]]) == [1, 2, 3, 4, 5]
@@ -256,7 +247,6 @@ def merge_all(lists):
 ```cpp
 #include <algorithm>
 #include <iterator>
-#include <vector>
 
 std::vector<int> merge_all(std::vector<std::vector<int>> lists) {
     while (lists.size() > 1) {
@@ -306,10 +296,6 @@ part: Split around a value
 
 `sides` contains only -1 (sell), 0 (cancelled) and 1 (buy). Write `arrange(sides)`: sort it **in place**, in one single pass, without counting and without a ready sort. This is the split step of quicksort for data with many equal values.
 
-```py starter
-def arrange(sides):
-    pass
-```
 ```py tests
 a = [1, 0, -1, 1, -1, 0, 0]
 _ = arrange(a)
@@ -327,11 +313,11 @@ e = [1, -1, 0] * 20000
 within(0.5, lambda: arrange(e))
 e == [-1] * 20000 + [0] * 20000 + [1] * 20000
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-void arrange(std::vector<int>& sides) {
-}
+```
+```cpp head
+void arrange(std::vector<int>& sides)
 ```
 ```cpp tests
 std::vector<int> a{1, 0, -1, 1, -1, 0, 0};
@@ -347,10 +333,8 @@ std::vector<int> d;
 arrange(d);
 d.empty()
 ```
-```cs starter
+```cs head
 void Arrange(int[] sides)
-{
-}
 ```
 ```cs tests
 int[] a = [1, 0, -1, 1, -1, 0, 0];
@@ -393,7 +377,6 @@ def arrange(sides):
 ```
 ```cpp
 #include <utility>
-#include <vector>
 
 void arrange(std::vector<int>& sides) {
     int low = 0, i = 0, high = static_cast<int>(sides.size()) - 1;
@@ -457,10 +440,6 @@ part: Only the element at place k
 
 Write `smallest(a, k)`: the value that would be at place `k` (starting with 0) if the list were sorted. Do not sort. On average it should take O(n), also for data that is sorted already. The list may be changed.
 
-```py starter
-def smallest(a, k):
-    return a[k]
-```
 ```py tests
 smallest([12, 7, 95, 8, 9], 0) == 7
 smallest([12, 7, 95, 8, 9], 2) == 9
@@ -470,12 +449,11 @@ smallest([5], 0) == 5
 smallest(list(range(100000, 0, -1)), 99000) == 99001
 within(1.5, lambda: smallest(list(range(100000)), 50000))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int smallest(std::vector<int>& a, int k) {
-    return a[k];
-}
+```
+```cpp head
+int smallest(std::vector<int>& a, int k)
 ```
 ```cpp tests
 std::vector<int> a{12, 7, 95, 8, 9}, b = a, c = a, d{3, 3, 3}, e{5};
@@ -489,11 +467,8 @@ std::iota(f.rbegin(), f.rend(), 1);
 within(200, [&] { smallest(f, 99000); })
 smallest(f, 99000) == 99001
 ```
-```cs starter
+```cs head
 int Smallest(int[] a, int k)
-{
-    return a[k];
-}
 ```
 ```cs tests
 Smallest([12, 7, 95, 8, 9], 0) == 7
@@ -539,7 +514,6 @@ def smallest(a, k):
 ```cpp
 #include <random>
 #include <utility>
-#include <vector>
 
 int smallest(std::vector<int>& a, int k) {
     static std::mt19937 rng(7);
@@ -612,10 +586,6 @@ part: Count, do not compare
 
 Order sizes are whole numbers from 1 to 1000. Write `sort_sizes(sizes)`: a new sorted list, without comparing two sizes with each other and without a ready sort.
 
-```py starter
-def sort_sizes(sizes):
-    return list(sizes)
-```
 ```py tests
 sort_sizes([5, 1000, 1, 5]) == [1, 5, 5, 1000]
 sort_sizes([]) == []
@@ -624,12 +594,11 @@ many = [(i * 37) % 1000 + 1 for i in range(200000)]
 sort_sizes(many) == sorted(many)
 within(0.6, lambda: sort_sizes(many))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> sort_sizes(const std::vector<int>& sizes) {
-    return sizes;
-}
+```
+```cpp head
+std::vector<int> sort_sizes(const std::vector<int>& sizes)
 ```
 ```cpp tests
 sort_sizes({5, 1000, 1, 5}) == {1, 5, 5, 1000}
@@ -641,11 +610,8 @@ auto r = sort_sizes(many);
 r.size() == many.size()
 std::ranges::is_sorted(r)
 ```
-```cs starter
+```cs head
 int[] SortSizes(int[] sizes)
-{
-    return [.. sizes];
-}
 ```
 ```cs tests
 SortSizes([5, 1000, 1, 5]) == [1, 5, 5, 1000]
@@ -675,8 +641,6 @@ def sort_sizes(sizes):
     return result
 ```
 ```cpp
-#include <vector>
-
 std::vector<int> sort_sizes(const std::vector<int>& sizes) {
     std::vector<int> count(1001, 0), result;
     for (int s : sizes) ++count[s];
@@ -760,28 +724,19 @@ part: What your language does
 
 Write `ranking(rows)`: each row is `(name, score, trades)`. Order: higher score first. With equal score, more trades first. With equal trades, the name from A to Z. Return the names.
 
-```py starter
-def ranking(rows):
-    return [name for name, score, trades in sorted(rows)]
-```
 ```py tests
 ranking([("trend", 5, 10), ("mean", 7, 3), ("carry", 5, 12)]) == ["mean", "carry", "trend"]
 ranking([("b", 1, 1), ("a", 1, 1), ("c", 1, 2)]) == ["c", "a", "b"]
 ranking([]) == []
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <string>
 #include <vector>
-
 struct Row { std::string name; int score, trades; };
-
-std::vector<std::string> ranking(std::vector<Row> rows) {
-    std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.name < b.name; });
-    std::vector<std::string> names;
-    for (const Row& r : rows) names.push_back(r.name);
-    return names;
-}
+```
+```cpp head
+std::vector<std::string> ranking(std::vector<Row> rows)
 ```
 ```cpp tests
 ranking({{"trend", 5, 10}, {"mean", 7, 3}, {"carry", 5, 12}}) == {"mean", "carry", "trend"}
@@ -790,11 +745,8 @@ ranking({}).empty()
 std::vector<Row> same(100, Row{"x", 1, 1});
 ranking(same).size() == 100u
 ```
-```cs starter
+```cs head
 List<string> Ranking(List<(string name, int score, int trades)> rows)
-{
-    return [.. rows.Select(r => r.name).Order()];
-}
 ```
 ```cs tests
 Ranking([("trend", 5, 10), ("mean", 7, 3), ("carry", 5, 12)]) == ["mean", "carry", "trend"]
@@ -817,12 +769,7 @@ def ranking(rows):
     return [name for name, score, trades in ordered]
 ```
 ```cpp
-#include <algorithm>
-#include <string>
 #include <tuple>
-#include <vector>
-
-struct Row { std::string name; int score, trades; };
 
 std::vector<std::string> ranking(std::vector<Row> rows) {
     std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {

@@ -158,10 +158,6 @@ easy | 6 | greatest common divisor
 
 All your orders were made of whole lots, but nobody knows the size of a lot any more. Write `largest_lot(quantities)`, which returns the largest number that divides all quantities. Ignore the sign. Zeros do not restrict anything. For an empty list, or only zeros, return 0.
 
-```py starter
-def largest_lot(quantities):
-    return min(quantities)
-```
 ```py tests
 largest_lot([700, 450, 300]) == 50
 largest_lot([-200, 300]) == 100
@@ -171,13 +167,12 @@ largest_lot([]) == 0
 largest_lot([0, 0]) == 0
 largest_lot([12]) == 12
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-int largest_lot(const std::vector<int>& quantities) {
-    return quantities.empty() ? 0 : *std::min_element(quantities.begin(), quantities.end());
-}
+```
+```cpp head
+int largest_lot(const std::vector<int>& quantities)
 ```
 ```cpp tests
 largest_lot({700, 450, 300}) == 50
@@ -210,7 +205,6 @@ def largest_lot(quantities):
 ```
 ```cpp
 #include <numeric>
-#include <vector>
 
 int largest_lot(const std::vector<int>& quantities) {
     int lot = 0;
@@ -225,10 +219,6 @@ easy | 7 | bit flags
 
 A message carries several facts in one number: bit 0 stands for the first name, bit 1 for the second, and so on. Write `decode(value, names)`, which returns the names whose bits are on, in the order of `names`. Bits without a name are ignored.
 
-```py starter
-def decode(value, names):
-    return []
-```
 ```py tests
 N = ["halted", "auction", "odd lot", "late"];
 decode(10, N) == ["auction", "late"]
@@ -237,14 +227,13 @@ decode(15, N) == N
 decode(16, N) == []  # a bit without a name
 decode(17, N) == ["halted"]
 ```
-```cpp starter
+```cpp given
 #include <cstdint>
 #include <string>
 #include <vector>
-
-std::vector<std::string> decode(std::uint32_t value, const std::vector<std::string>& names) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::string> decode(std::uint32_t value, const std::vector<std::string>& names)
 ```
 ```cpp tests
 const std::vector<std::string> N{"halted", "auction", "odd lot", "late"};
@@ -269,10 +258,6 @@ def decode(value, names):
     return [name for i, name in enumerate(names) if value >> i & 1]
 ```
 ```cpp
-#include <cstdint>
-#include <string>
-#include <vector>
-
 std::vector<std::string> decode(std::uint32_t value, const std::vector<std::string>& names) {
     std::vector<std::string> out;
     for (std::size_t i = 0; i < names.size() && i < 32; ++i)
@@ -288,12 +273,6 @@ uses: \^
 
 Every order id appears twice in the log, once when it was sent and once when it was confirmed. One id appears only once. Write `unconfirmed(ids)`, which finds it in one pass and with a single number of memory.
 
-```py starter
-def unconfirmed(ids):
-    for i in ids:
-        if ids.count(i) == 1:
-            return i
-```
 ```py tests
 unconfirmed([7, 3, 9, 3, 7]) == 9
 unconfirmed([5]) == 5
@@ -301,15 +280,12 @@ unconfirmed([1, 2, 1]) == 2
 unconfirmed([0, 4, 4]) == 0
 unconfirmed(list(range(1000)) + list(range(999))) == 999
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-int unconfirmed(const std::vector<int>& ids) {
-    for (int i : ids)
-        if (std::count(ids.begin(), ids.end(), i) == 1) return i;
-    return 0;
-}
+```
+```cpp head
+int unconfirmed(const std::vector<int>& ids)
 ```
 ```cpp tests
 unconfirmed({7, 3, 9, 3, 7}) == 9
@@ -319,7 +295,7 @@ unconfirmed({0, 4, 4}) == 0
 ```
 
 ### Question
-In 7, 3, 9, 3, 7 only the 9 has no partner. The starter counts each id by going through the whole list, and a set would need memory for half of them.
+In 7, 3, 9, 3, 7 only the 9 has no partner. Counting each id means going through the whole list again and again, and a set would need memory for half of them.
 
 ### Logic
 1. XOR of a number with itself is 0, and XOR with 0 changes nothing.
@@ -335,8 +311,6 @@ def unconfirmed(ids):
     return rest
 ```
 ```cpp
-#include <vector>
-
 int unconfirmed(const std::vector<int>& ids) {
     int rest = 0;
     for (int i : ids) rest ^= i;
@@ -351,13 +325,6 @@ avoid: \bpow\b
 
 Write `power(base, exponent, modulus)`, which returns the remainder of `base` to the power of `exponent` when divided by `modulus`. The exponent can be as large as a billion billions. The modulus is between 1 and 2 billion.
 
-```py starter
-def power(base, exponent, modulus):
-    result = 1
-    for _ in range(min(exponent, 1000)):
-        result = result * base % modulus
-    return result
-```
 ```py tests
 power(2, 10, 1000) == 24
 power(3, 0, 7) == 1
@@ -366,12 +333,8 @@ power(7, 10 ** 18, 1000000007) == power(7, 10 ** 18 % 1000000006, 1000000007)
 power(2, 1000000006, 1000000007) == 1
 power(1999999999, 2, 2000000000) == 1
 ```
-```cpp starter
-long long power(long long base, long long exponent, long long modulus) {
-    long long result = 1;
-    for (long long i = 0; i < exponent && i < 1000; ++i) result = result * base % modulus;
-    return result;
-}
+```cpp head
+long long power(long long base, long long exponent, long long modulus)
 ```
 ```cpp tests
 power(2, 10, 1000) == 24
@@ -422,14 +385,6 @@ medium | 9 | sieve, primes
 
 Write `count_primes(n)`, which returns how many primes there are from 2 up to and including `n`.
 
-```py starter
-def count_primes(n):
-    count = 0
-    for x in range(2, n + 1):
-        if all(x % d for d in range(2, x)):
-            count += 1
-    return count
-```
 ```py tests
 count_primes(10) == 4  # 2, 3, 5, 7
 count_primes(2) == 1
@@ -439,16 +394,8 @@ count_primes(100) == 25
 within(0.3, lambda: count_primes(12000))
 count_primes(12000) == 1438
 ```
-```cpp starter
-int count_primes(int n) {
-    int count = 0;
-    for (int x = 2; x <= n; ++x) {
-        bool prime = true;
-        for (int d = 2; d < x && prime; ++d) prime = x % d != 0;
-        count += prime;
-    }
-    return count;
-}
+```cpp head
+int count_primes(int n)
 ```
 ```cpp tests
 count_primes(10) == 4  // 2, 3, 5, 7
@@ -461,7 +408,7 @@ count_primes(100000) == 9592
 ```
 
 ### Question
-Up to 10 there are four: 2, 3, 5 and 7. The starter tries every possible divisor of every number.
+Up to 10 there are four: 2, 3, 5 and 7. Trying every possible divisor of every number takes far too long.
 
 ### Logic
 1. Write down all numbers from 0 to `n` and mark them as prime, except 0 and 1.
@@ -507,13 +454,6 @@ avoid: sqrt, \*\*, \bpow\b, double, float
 
 Write `whole_root(n)`, which returns the largest whole number whose square is not larger than `n`, for `n` from 0 up to a billion billions. Use whole numbers only: a `double` has 16 digits, and here you need up to 18.
 
-```py starter
-def whole_root(n):
-    r = 0
-    while (r + 1) * (r + 1) <= n and r < 100000:
-        r += 1
-    return r
-```
 ```py tests
 whole_root(0) == 0
 whole_root(1) == 1
@@ -523,12 +463,8 @@ whole_root(999999999999999999) == 999999999  # one below a square
 whole_root(1000000000000000000) == 1000000000
 whole_root(999999998000000001) == 999999999
 ```
-```cpp starter
-long long whole_root(long long n) {
-    long long r = 0;
-    while ((r + 1) * (r + 1) <= n && r < 100000) ++r;
-    return r;
-}
+```cpp head
+long long whole_root(long long n)
 ```
 ```cpp tests
 whole_root(0) == 0

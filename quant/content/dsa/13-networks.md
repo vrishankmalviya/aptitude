@@ -234,10 +234,6 @@ part: Groups that grow together
 
 There are `n` accounts, numbered from 0. Links arrive one by one. Write `groups(n, links)`: after each link, the number of separate groups.
 
-```py starter
-def groups(n, links):
-    return []
-```
 ```py tests
 groups(5, [(0, 1), (2, 3), (1, 0), (1, 3), (4, 4)]) == [4, 3, 3, 2, 2]
 groups(3, []) == []
@@ -247,13 +243,12 @@ groups(30000, line)[-1] == 1
 within(1.0, lambda: groups(30000, line))
 within(1.0, lambda: groups(30000, line[::-1]))
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& links) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& links)
 ```
 ```cpp tests
 groups(5, {{0, 1}, {2, 3}, {1, 0}, {1, 3}, {4, 4}}) == {4, 3, 3, 2, 2}
@@ -265,11 +260,8 @@ back.assign(line.rbegin(), line.rend());
 groups(100000, line).back() == 1
 within(200, [&] { groups(100000, line); groups(100000, back); })
 ```
-```cs starter
+```cs head
 int[] Groups(int n, List<(int a, int b)> links)
-{
-    return [];
-}
 ```
 ```cs tests
 Groups(5, [(0, 1), (2, 3), (1, 0), (1, 3), (4, 4)]) == [4, 3, 3, 2, 2]
@@ -314,8 +306,6 @@ def groups(n, links):
 ```
 ```cpp
 #include <numeric>
-#include <utility>
-#include <vector>
 
 std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& links) {
     std::vector<int> boss(n), size(n, 1), result;
@@ -423,10 +413,6 @@ part: Connect everything as cheaply as possible
 
 `distance` is a list of `(d, a, b)`: stocks `a` and `b` (numbers from 0 to `n - 1`) have the distance `d`. Write `clusters(n, distance, k)`: connect the closest stocks first, and stop when only `k` groups are left. Return for each stock the smallest number in its group. `k` groups can always be reached.
 
-```py starter
-def clusters(n, distance, k):
-    return list(range(n))
-```
 ```py tests
 near = [(9, 0, 3), (1, 0, 1), (2, 3, 4), (8, 1, 2), (3, 2, 3)]
 clusters(5, near, 5) == [0, 1, 2, 3, 4]
@@ -436,14 +422,12 @@ clusters(5, near, 1) == [0, 0, 0, 0, 0]
 clusters(3, [(1, 2, 1), (2, 1, 2), (5, 0, 2)], 2) == [0, 1, 1]
 clusters(3, [(1, 2, 1), (2, 1, 2), (5, 0, 2)], 1) == [0, 0, 0]  # the second line is inside a group
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
 struct Line { double d; int a, b; };
-
-std::vector<int> clusters(int n, std::vector<Line> distance, int k) {
-    return std::vector<int>(n, 0);
-}
+```
+```cpp head
+std::vector<int> clusters(int n, std::vector<Line> distance, int k)
 ```
 ```cpp tests
 std::vector<Line> near{{9, 0, 3}, {1, 0, 1}, {2, 3, 4}, {8, 1, 2}, {3, 2, 3}};
@@ -454,11 +438,8 @@ clusters(5, near, 1) == {0, 0, 0, 0, 0}
 clusters(3, {{1, 2, 1}, {2, 1, 2}, {5, 0, 2}}, 2) == {0, 1, 1}
 clusters(3, {{1, 2, 1}, {2, 1, 2}, {5, 0, 2}}, 1) == {0, 0, 0}
 ```
-```cs starter
+```cs head
 int[] Clusters(int n, List<(double d, int a, int b)> distance, int k)
-{
-    return new int[n];
-}
 ```
 ```cs tests
 List<(double, int, int)> near = [(9, 0, 3), (1, 0, 1), (2, 3, 4), (8, 1, 2), (3, 2, 3)];
@@ -502,9 +483,6 @@ def clusters(n, distance, k):
 ```cpp
 #include <algorithm>
 #include <numeric>
-#include <vector>
-
-struct Line { double d; int a, b; };
 
 std::vector<int> clusters(int n, std::vector<Line> distance, int k) {
     std::vector<int> boss(n);
@@ -580,10 +558,6 @@ part: The route, not only its length
 
 `lines` is a table from a place to its neighbours with the delay in microseconds. Write `route(lines, start, goal)`: the list of places on the fastest way, with start and goal. If there is no way, return an empty list. With equally fast ways, any one is fine.
 
-```py starter
-def route(lines, start, goal):
-    return [start, goal]
-```
 ```py tests
 lines = {"desk": {"hubA": 5, "hubB": 2}, "hubB": {"hubA": 1, "nyse": 9}, "hubA": {"nyse": 4}, "nyse": {}}
 route(lines, "desk", "nyse") == ["desk", "hubB", "hubA", "nyse"]
@@ -596,16 +570,14 @@ grid = {(r, c): {(r + 1, c): 1 + (r * c) % 7, (r, c + 1): 1 + (r + c) % 5} for r
 grid |= {(60, c): {} for c in range(61)} | {(r, 60): {} for r in range(60)}
 len(route(grid, (0, 0), (59, 59))) == 119
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
 #include <vector>
-
 using Lines = std::map<std::string, std::map<std::string, int>>;
-
-std::vector<std::string> route(const Lines& lines, const std::string& start, const std::string& goal) {
-    return {start, goal};
-}
+```
+```cpp head
+std::vector<std::string> route(const Lines& lines, const std::string& start, const std::string& goal)
 ```
 ```cpp tests
 Lines lines{{"desk", {{"hubA", 5}, {"hubB", 2}}}, {"hubB", {{"hubA", 1}, {"nyse", 9}}}, {"hubA", {{"nyse", 4}}}, {"nyse", {}}};
@@ -615,11 +587,8 @@ route(lines, "nyse", "desk").empty()
 route(lines, "hubA", "nyse") == {"hubA", "nyse"}
 route({{"a", {{"b", 1}}}, {"b", {{"a", 1}, {"c", 5}}}, {"c", {}}}, "a", "c") == {"a", "b", "c"}
 ```
-```cs starter
+```cs head
 List<string> Route(Dictionary<string, Dictionary<string, int>> lines, string start, string goal)
-{
-    return [start, goal];
-}
 ```
 ```cs tests
 Dictionary<string, Dictionary<string, int>> lines = new() { ["desk"] = new() { ["hubA"] = 5, ["hubB"] = 2 }, ["hubB"] = new() { ["hubA"] = 1, ["nyse"] = 9 }, ["hubA"] = new() { ["nyse"] = 4 }, ["nyse"] = [] };
@@ -665,13 +634,8 @@ def route(lines, start, goal):
 ```cpp
 #include <algorithm>
 #include <functional>
-#include <map>
 #include <queue>
-#include <string>
 #include <utility>
-#include <vector>
-
-using Lines = std::map<std::string, std::map<std::string, int>>;
 
 std::vector<std::string> route(const Lines& lines, const std::string& start, const std::string& goal) {
     using Entry = std::pair<int, std::string>;
@@ -733,10 +697,6 @@ part: The route, not only its length
 
 A large order goes through a chain of brokers. Each connection has a limit, and the order cannot be larger than the smallest limit on its way. Write `widest(limits, start, goal)`: the largest order that can get through on one route, or 0 if there is none. `limits` is a table from a broker to its neighbours with the limits. Start and goal are different.
 
-```py starter
-def widest(limits, start, goal):
-    return limits[start].get(goal, 0)
-```
 ```py tests
 limits = {"a": {"b": 10, "c": 50}, "c": {"b": 40, "d": 5}, "b": {"d": 30}, "d": {}}
 widest(limits, "a", "d") == 30  # a, c, b, d
@@ -744,15 +704,13 @@ widest(limits, "a", "b") == 40
 widest(limits, "d", "a") == 0
 widest({"a": {"b": 7}, "b": {"a": 9}}, "a", "b") == 7
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
-
 using Limits = std::map<std::string, std::map<std::string, int>>;
-
-int widest(const Limits& limits, const std::string& start, const std::string& goal) {
-    return 0;
-}
+```
+```cpp head
+int widest(const Limits& limits, const std::string& start, const std::string& goal)
 ```
 ```cpp tests
 Limits limits{{"a", {{"b", 10}, {"c", 50}}}, {"c", {{"b", 40}, {"d", 5}}}, {"b", {{"d", 30}}}, {"d", {}}};
@@ -761,11 +719,8 @@ widest(limits, "a", "b") == 40
 widest(limits, "d", "a") == 0
 widest({{"a", {{"b", 7}}}, {"b", {{"a", 9}}}}, "a", "b") == 7
 ```
-```cs starter
+```cs head
 int Widest(Dictionary<string, Dictionary<string, int>> limits, string start, string goal)
-{
-    return 0;
-}
 ```
 ```cs tests
 Dictionary<string, Dictionary<string, int>> limits = new() { ["a"] = new() { ["b"] = 10, ["c"] = 50 }, ["c"] = new() { ["b"] = 40, ["d"] = 5 }, ["b"] = new() { ["d"] = 30 }, ["d"] = [] };
@@ -805,13 +760,9 @@ def widest(limits, start, goal):
 ```cpp
 #include <algorithm>
 #include <limits>
-#include <map>
 #include <queue>
 #include <set>
-#include <string>
 #include <utility>
-
-using Limits = std::map<std::string, std::map<std::string, int>>;
 
 int widest(const Limits& limits, const std::string& start, const std::string& goal) {
     std::set<std::string> done;
@@ -852,10 +803,6 @@ part: Limited steps, negative costs
 
 `rates` is a list of `(from, to, rate)`: one unit of `from` gives `rate` units of `to`. Write `best_rate(rates, a, b, k)`: how many units of `b` you can get for one unit of `a` with at most `k` conversions, or 0 if it is not possible. `a` and `b` are different.
 
-```py starter
-def best_rate(rates, a, b, k):
-    return max((r for x, y, r in rates if (x, y) == (a, b)), default=0)
-```
 ```py tests
 rates = [("USD", "EUR", 0.5), ("USD", "GBP", 0.5), ("GBP", "EUR", 1.25), ("EUR", "CHF", 2.0), ("GBP", "CHF", 2.0)]
 [best_rate(rates, "USD", "EUR", k) for k in (0, 1, 2, 3)] == [0, 0.5, 0.625, 0.625]
@@ -863,15 +810,13 @@ rates = [("USD", "EUR", 0.5), ("USD", "GBP", 0.5), ("GBP", "EUR", 1.25), ("EUR",
 best_rate(rates, "CHF", "USD", 9) == 0
 best_rate([("A", "B", 2.0), ("B", "A", 1.0)], "A", "B", 5) == 8  # round and round
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
 struct Rate { std::string from, to; double rate; };
-
-double best_rate(const std::vector<Rate>& rates, const std::string& a, const std::string& b, int k) {
-    return 0;
-}
+```
+```cpp head
+double best_rate(const std::vector<Rate>& rates, const std::string& a, const std::string& b, int k)
 ```
 ```cpp tests
 std::vector<Rate> rates{{"USD", "EUR", 0.5}, {"USD", "GBP", 0.5}, {"GBP", "EUR", 1.25}, {"EUR", "CHF", 2.0}, {"GBP", "CHF", 2.0}};
@@ -884,11 +829,8 @@ best_rate(rates, "USD", "CHF", 3) == 1.25
 best_rate(rates, "CHF", "USD", 9) == 0.0
 best_rate({{"A", "B", 2.0}, {"B", "A", 1.0}}, "A", "B", 5) == 8.0
 ```
-```cs starter
+```cs head
 double BestRate(List<(string from, string to, double rate)> rates, string a, string b, int k)
-{
-    return 0;
-}
 ```
 ```cs tests
 List<(string, string, double)> rates = [("USD", "EUR", 0.5), ("USD", "GBP", 0.5), ("GBP", "EUR", 1.25), ("EUR", "CHF", 2.0), ("GBP", "CHF", 2.0)];
@@ -925,10 +867,6 @@ def best_rate(rates, a, b, k):
 ```cpp
 #include <algorithm>
 #include <map>
-#include <string>
-#include <vector>
-
-struct Rate { std::string from, to; double rate; };
 
 double best_rate(const std::vector<Rate>& rates, const std::string& a, const std::string& b, int k) {
     std::map<std::string, double> amount{{a, 1.0}};

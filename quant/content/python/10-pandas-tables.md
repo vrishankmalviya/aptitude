@@ -223,11 +223,8 @@ easy | 7 | groupby
 
 `fills` has the columns `symbol`, `side`, `qty` and `price`. Write `turnover(fills)` that returns a Series with the traded money (`qty * price`) per symbol, largest first.
 
-```py starter
+```py given
 import pandas as pd
-
-def turnover(fills):
-    ...
 ```
 ```py tests
 import pandas as pd
@@ -249,8 +246,6 @@ Working on a separate Series, without adding a column to `fills`, leaves the cal
 
 ### Code
 ```py
-import pandas as pd
-
 def turnover(fills):
     money = fills["qty"] * fills["price"]
     return money.groupby(fills["symbol"]).sum().sort_values(ascending=False)
@@ -342,11 +337,8 @@ medium | 11 | outer join, reconciliation
 
 `ours` and `theirs` both have the columns `symbol` and `qty`. Write `breaks(ours, theirs)` that returns a table with `symbol`, `ours`, `theirs` and `diff` (ours minus theirs) for all symbols where the two differ. A missing symbol counts as 0. Sort by symbol, number the rows from 0, and return whole numbers.
 
-```py starter
+```py given
 import pandas as pd
-
-def breaks(ours, theirs):
-    ...
 ```
 ```py tests
 import pandas as pd
@@ -369,8 +361,6 @@ You did this with dictionaries before. In pandas it is a join that keeps rows fr
 
 ### Code
 ```py
-import pandas as pd
-
 def breaks(ours, theirs):
     a = ours.rename(columns={"qty": "ours"})
     b = theirs.rename(columns={"qty": "theirs"})
@@ -386,11 +376,8 @@ medium | 10 | transform
 
 `scores` has the columns `symbol`, `sector` and `score`. Write `sector_neutral(scores)` that adds a column `weight`: the score minus the mean score of its sector, divided by the sum of absolute values of that difference over **all** symbols. The weights then add up to 0 in every sector and to 1 in absolute terms. Return the full table with rows in the same order.
 
-```py starter
+```py given
 import pandas as pd
-
-def sector_neutral(scores):
-    ...
 ```
 ```py tests
 import pandas as pd
@@ -414,8 +401,6 @@ Tech has scores 3 and 1 with a mean of 2, so the differences are +1 and -1. Ener
 
 ### Code
 ```py
-import pandas as pd
-
 def sector_neutral(scores):
     excess = scores["score"] - scores.groupby("sector")["score"].transform("mean")
     return scores.assign(weight=excess / excess.abs().sum())
@@ -434,11 +419,8 @@ avoid: \bfor\b, \bwhile\b, iterrows, apply
 
 Do not loop over rows or groups.
 
-```py starter
+```py given
 import pandas as pd
-
-def summary(fills):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -465,8 +447,6 @@ AAPL was bought 100 at 190 and 300 at 192. The average is (19,000 + 57,600) / 40
 
 ### Code
 ```py
-import pandas as pd
-
 def summary(fills):
     money = fills.assign(money=fills["qty"] * fills["price"])
     sums = money.groupby(["symbol", "side"])[["qty", "money"]].sum().unstack("side")

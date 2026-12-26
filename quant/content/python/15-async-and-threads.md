@@ -208,11 +208,8 @@ easy | 8 | asyncio, gather
 
 `fetch(venue)` is an async function that returns the ask price at a venue. Write the async function `best_ask(fetch, venues)` that asks all venues **at the same time** and returns `(price, venue)` with the lowest price. On equal prices the venue that comes first in the list wins.
 
-```py starter
+```py given
 import asyncio
-
-async def best_ask(fetch, venues):
-    ...
 ```
 ```py tests
 import asyncio
@@ -237,8 +234,6 @@ P and Q both offer 190.02, and P comes first in the list `["N", "P", "Q"]`. All 
 
 ### Code
 ```py
-import asyncio
-
 async def best_ask(fetch, venues):
     prices = await asyncio.gather(*(fetch(v) for v in venues))
     return min(zip(prices, venues), key=lambda pair: pair[0])
@@ -295,11 +290,8 @@ medium | 11 | timeout, fallback
 
 Write the async function `price_with_backup(primary, backup, limit)`. `primary` and `backup` are async functions without arguments. Return `(price, "primary")` when the primary answers within `limit` seconds. If it takes longer or raises `ConnectionError`, return `(price, "backup")`. Any other error from the primary goes through.
 
-```py starter
+```py given
 import asyncio
-
-async def price_with_backup(primary, backup, limit):
-    ...
 ```
 ```py tests
 import asyncio
@@ -328,8 +320,6 @@ There are three endings for the primary: an answer in time, no answer in time, o
 
 ### Code
 ```py
-import asyncio
-
 async def price_with_backup(primary, backup, limit):
     try:
         async with asyncio.timeout(limit):
@@ -393,11 +383,8 @@ medium | 13 | semaphore, rate limits
 
 A data vendor allows only `limit` open requests. Write the async function `fetch_all(fetch, symbols, limit)` that returns the results in the order of `symbols` with never more than `limit` calls running at once. A new call should start as soon as a slot is free.
 
-```py starter
+```py given
 import asyncio
-
-async def fetch_all(fetch, symbols, limit):
-    ...
 ```
 ```py tests
 import asyncio
@@ -430,8 +417,6 @@ Cutting the list into groups of `limit` is simpler but slower: each group waits 
 
 ### Code
 ```py
-import asyncio
-
 async def fetch_all(fetch, symbols, limit):
     slots = asyncio.Semaphore(limit)
 
@@ -448,11 +433,8 @@ hard | 17 | queues, shutdown, interview
 
 Write the async function `process(items, handle, workers)`. Start `workers` tasks that take items from one queue and call `await handle(item)`. When all items are done, stop the workers and return a dictionary with `done` (number of handled items) and `failed` (a list of the items whose handling raised an exception, sorted). One failing item must not stop the others, and no worker task may still be running when the function returns.
 
-```py starter
+```py given
 import asyncio
-
-async def process(items, handle, workers):
-    ...
 ```
 ```py tests
 import asyncio
@@ -482,8 +464,6 @@ Use a unique object as the stop signal. `None` could be a real item.
 
 ### Code
 ```py
-import asyncio
-
 async def process(items, handle, workers):
     queue, stop = asyncio.Queue(), object()
     result = {"done": 0, "failed": []}

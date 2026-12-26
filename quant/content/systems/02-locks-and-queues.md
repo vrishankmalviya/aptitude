@@ -191,10 +191,6 @@ easy | 8 | simulation, latency
 
 One worker handles messages in the order of arrival. Message `i` arrives at `arrivals[i]` (sorted) and needs `work[i]` time. Write `waits(arrivals, work)`, which returns for each message how long it waits before the worker begins with it.
 
-```py starter
-def waits(arrivals, work):
-    return [0] * len(arrivals)
-```
 ```py tests
 waits([0, 1, 2], [5, 1, 1]) == [0, 4, 4]
 waits([0, 10, 20], [5, 5, 5]) == [0, 0, 0]
@@ -203,12 +199,11 @@ waits([3], [100]) == [0]
 waits([], []) == []
 waits([0, 1, 50, 51], [10, 10, 10, 10]) == [0, 9, 0, 9]  # the queue can run empty
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<long> waits(const std::vector<long>& arrivals, const std::vector<long>& work) {
-    return std::vector<long>(arrivals.size(), 0);
-}
+```
+```cpp head
+std::vector<long> waits(const std::vector<long>& arrivals, const std::vector<long>& work)
 ```
 ```cpp tests
 waits({0, 1, 2}, {5, 1, 1}) == {0, 4, 4}
@@ -240,7 +235,6 @@ def waits(arrivals, work):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 std::vector<long> waits(const std::vector<long>& arrivals, const std::vector<long>& work) {
     std::vector<long> out;
@@ -323,17 +317,6 @@ A strategy is slower than the feed. Old prices of a symbol are worthless once a 
 - `put(symbol, price)` stores a price. If the symbol is already waiting, only its price is replaced, and it **keeps its place** in the line.
 - `take()` removes and returns the symbol that has waited longest, with its newest price. If nothing is waiting, it returns nothing.
 
-```py starter
-class Latest:
-    def __init__(self):
-        self.queue = []
-
-    def put(self, symbol, price):
-        self.queue.append((symbol, price))
-
-    def take(self):
-        return self.queue.pop(0) if self.queue else None
-```
 ```py tests
 q = Latest()
 q.put("AAPL", 190.0); q.put("MSFT", 410.0); q.put("AAPL", 190.5)
@@ -350,24 +333,17 @@ def burst():
     return n
 burst() == 50
 ```
-```cpp starter
+```cpp given
 #include <optional>
 #include <queue>
 #include <string>
 #include <utility>
-
+```
+```cpp head
 class Latest {
 public:
-    void put(const std::string& symbol, double price) { queue_.emplace(symbol, price); }
-    std::optional<std::pair<std::string, double>> take() {
-        if (queue_.empty()) return std::nullopt;
-        auto first = queue_.front();
-        queue_.pop();
-        return first;
-    }
-
-private:
-    std::queue<std::pair<std::string, double>> queue_;
+    void put(const std::string& symbol, double price);
+    std::optional<std::pair<std::string, double>> take();
 };
 ```
 ```cpp tests
@@ -413,11 +389,7 @@ class Latest:
         return symbol, self.waiting.pop(symbol)
 ```
 ```cpp
-#include <optional>
-#include <queue>
-#include <string>
 #include <unordered_map>
-#include <utility>
 
 class Latest {
 public:
@@ -552,10 +524,6 @@ medium | 11 | deadlock detection, cycles
 
 `waits` is a table of sessions: `waits[a] = b` means that session `a` waits for session `b`. A session that waits for nobody is not in the table as a key. Write `stuck(waits)`, which returns, sorted, all sessions that are **part of a circle**. Sessions that only wait for somebody in a circle are not part of it.
 
-```py starter
-def stuck(waits):
-    return sorted(waits)
-```
 ```py tests
 stuck({1: 2, 2: 1, 3: 1}) == [1, 2]  # 3 waits, but the circle does not need it
 stuck({1: 2, 2: 3}) == []
@@ -564,13 +532,12 @@ stuck({1: 2, 2: 3, 3: 1, 4: 5, 5: 4, 6: 4}) == [1, 2, 3, 4, 5]
 stuck({}) == []
 stuck({i: i + 1 for i in range(50_000)}) == []  # one long line
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <vector>
-
-std::vector<int> stuck(const std::map<int, int>& waits) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> stuck(const std::map<int, int>& waits)
 ```
 ```cpp tests
 stuck({{1, 2}, {2, 1}, {3, 1}}) == {1, 2}  // 3 waits, but the circle does not need it
@@ -609,9 +576,7 @@ def stuck(waits):
 ```
 ```cpp
 #include <algorithm>
-#include <map>
 #include <set>
-#include <vector>
 
 std::vector<int> stuck(const std::map<int, int>& waits) {
     std::set<int> seen;
@@ -648,20 +613,6 @@ Write a class `Channel(size)` for asyncio tasks:
 ```py given
 class Closed(Exception):
     pass
-```
-```py starter
-class Channel:
-    def __init__(self, size):
-        self.size, self.items = size, []
-
-    async def put(self, item):
-        self.items.append(item)
-
-    async def get(self):
-        return self.items.pop(0)
-
-    async def close(self):
-        pass
 ```
 ```py tests
 import asyncio

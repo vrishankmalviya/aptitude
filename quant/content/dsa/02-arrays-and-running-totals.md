@@ -142,10 +142,6 @@ part: One block of memory
 
 Write `rotate(a, k)`: move the last `k` elements to the front, and change the array itself. `[1, 2, 3, 4, 5]` with `k = 2` becomes `[4, 5, 1, 2, 3]`. `k` can be larger than the length. Use only a fixed number of extra variables, no second array.
 
-```py starter
-def rotate(a, k):
-    pass
-```
 ```py tests
 a = [1, 2, 3, 4, 5]
 _ = rotate(a, 2)
@@ -161,11 +157,11 @@ c = list(range(100000))
 within(1.0, lambda: rotate(c, 50000))
 c[0] == 50000
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-void rotate(std::vector<int>& a, int k) {
-}
+```
+```cpp head
+void rotate(std::vector<int>& a, int k)
 ```
 ```cpp tests
 std::vector<int> a{1, 2, 3, 4, 5};
@@ -183,10 +179,8 @@ std::iota(c.begin(), c.end(), 0);
 within(100, [&] { rotate(c, 50000); })
 c[0] == 50000
 ```
-```cs starter
+```cs head
 void Rotate(int[] a, int k)
-{
-}
 ```
 ```cs tests
 int[] a = [1, 2, 3, 4, 5];
@@ -230,7 +224,6 @@ def rotate(a, k):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 void rotate(std::vector<int>& a, int k) {
     if (a.empty()) return;
@@ -291,13 +284,10 @@ part: Totals in advance
 
 Write a class that gets the prices and sizes of all trades of a day once, and then answers many questions: `between(i, j)` is the VWAP of the trades from `i` up to, but not including, `j`: sum of price * size divided by sum of size. If the size is 0 in this stretch, return 0.
 
-```py starter
+```py head
 class Vwap:
     def __init__(self, prices, sizes):
-        pass
-
     def between(self, i, j):
-        return 0
 ```
 ```py tests
 v = Vwap([10, 12, 11, 20], [100, 300, 100, 0])
@@ -310,13 +300,14 @@ big = Vwap([10, 20] * 50000, [1, 3] * 50000)
 big.between(0, 100000) == 17.5
 within(1.0, lambda: [big.between(i, 100000) for i in range(0, 20000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Vwap {
 public:
-    Vwap(const std::vector<long long>& prices, const std::vector<long long>& sizes) {}
-    double between(size_t i, size_t j) const { return 0; }
+    Vwap(const std::vector<long long>& prices, const std::vector<long long>& sizes);
+    double between(size_t i, size_t j) const;
 };
 ```
 ```cpp tests
@@ -332,10 +323,10 @@ Vwap big(p, s);
 big.between(0, 100000) == 17.5
 within(200, [&] { double x = 0; for (int i = 0; i < 20000; ++i) x += big.between(i, 100000); })
 ```
-```cs starter
+```cs head
 public class Vwap(long[] prices, long[] sizes)
 {
-    public double Between(int i, int j) => 0;
+    public double Between(int i, int j) { ... }
 }
 ```
 ```cs tests
@@ -372,8 +363,6 @@ class Vwap:
         return (self.value[j] - self.value[i]) / size if size else 0
 ```
 ```cpp
-#include <vector>
-
 class Vwap {
     std::vector<long long> value{0}, size{0};
 
@@ -460,14 +449,6 @@ part: Write down only the changes
 
 Write `peak(days, orders)`. Each order is `(first, last, shares)` and holds its shares from day `first` to day `last`, both included. Return the largest total position of any day. There are up to 100,000 days and 100,000 orders. Shares can be negative.
 
-```py starter
-def peak(days, orders):
-    position = [0] * days
-    for first, last, shares in orders:
-        for d in range(first, last + 1):
-            position[d] += shares
-    return max(position)
-```
 ```py tests
 peak(5, [(0, 2, 100), (2, 4, 50)]) == 150
 peak(5, [(0, 1, 100), (2, 4, 50)]) == 100
@@ -476,16 +457,13 @@ peak(1, [(0, 0, 7)]) == 7
 peak(4, []) == 0
 within(1.0, lambda: peak(3000, [(0, 2999, 1)] * 20000))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
 struct Order { int first, last; long long shares; };
-
-long long peak(int days, const std::vector<Order>& orders) {
-    std::vector<long long> position(days, 0);
-    return *std::max_element(position.begin(), position.end());
-}
+```
+```cpp head
+long long peak(int days, const std::vector<Order>& orders)
 ```
 ```cpp tests
 peak(5, {{0, 2, 100}, {2, 4, 50}}) == 150
@@ -496,12 +474,8 @@ peak(4, {}) == 0
 std::vector<Order> many(100000, Order{0, 99999, 1});
 within(200, [&] { peak(100000, many); })
 ```
-```cs starter
+```cs head
 long Peak(int days, List<(int first, int last, long shares)> orders)
-{
-    var position = new long[days];
-    return position.Max();
-}
 ```
 ```cs tests
 Peak(5, [(0, 2, 100), (2, 4, 50)]) == 150L
@@ -536,11 +510,6 @@ def peak(days, orders):
     return best
 ```
 ```cpp
-#include <algorithm>
-#include <vector>
-
-struct Order { int first, last; long long shares; };
-
 long long peak(int days, const std::vector<Order>& orders) {
     std::vector<long long> change(days + 1, 0);
     for (const Order& o : orders) {
@@ -605,10 +574,6 @@ part: Totals of a table
 
 A heat map shows the traded volume per price level (rows) and minute (columns). Write `hottest(grid, h, w)`: the largest total volume in any box with `h` rows and `w` columns. The box must fit into the grid, and it does. The grid can have 300 * 300 cells.
 
-```py starter
-def hottest(grid, h, w):
-    return 0
-```
 ```py tests
 hottest([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 2, 2) == 28
 hottest([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 1, 3) == 24
@@ -618,12 +583,11 @@ hottest([[1, 2], [3, 4]], 2, 2) == 10
 big = [[(r * 31 + c * 17) % 101 for c in range(300)] for r in range(300)]
 within(2.0, lambda: hottest(big, 150, 150))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long hottest(const std::vector<std::vector<int>>& grid, int h, int w) {
-    return 0;
-}
+```
+```cpp head
+long long hottest(const std::vector<std::vector<int>>& grid, int h, int w)
 ```
 ```cpp tests
 std::vector<std::vector<int>> g{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
@@ -635,11 +599,8 @@ hottest({{1, 2}, {3, 4}}, 2, 2) == 10
 std::vector<std::vector<int>> big(300, std::vector<int>(300, 1));
 within(200, [&] { hottest(big, 150, 150); })
 ```
-```cs starter
+```cs head
 long Hottest(int[][] grid, int h, int w)
-{
-    return 0;
-}
 ```
 ```cs tests
 int[][] g = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
@@ -675,7 +636,6 @@ def hottest(grid, h, w):
 ```cpp
 #include <algorithm>
 #include <limits>
-#include <vector>
 
 long long hottest(const std::vector<std::vector<int>>& grid, int h, int w) {
     int rows = static_cast<int>(grid.size()), cols = static_cast<int>(grid[0].size());

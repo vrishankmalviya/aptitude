@@ -215,15 +215,12 @@ Two things are missing. Write the class `TieredFee`: up to 1,000 shares cost 0.0
 public interface IFeeModel { decimal Fee(int quantity, decimal price); }
 public class FlatFee(decimal amount) : IFeeModel { public decimal Fee(int quantity, decimal price) => amount; }
 ```
-```cs starter
+```cs head
 decimal Cheapest(List<IFeeModel> models, int quantity, decimal price)
-{
-    return 0m;
-}
 
 public class TieredFee : IFeeModel
 {
-    public decimal Fee(int quantity, decimal price) => 0m;
+    public decimal Fee(int quantity, decimal price) { ... }
 }
 ```
 ```cs tests
@@ -355,11 +352,8 @@ part: Methods as values
 
 Write `Pnl(prices, signal)`. For each day `i` except the last, `signal(prices, i)` says how many shares to hold from the close of day `i` to the close of day `i + 1`. Return the total profit. The signal gets all prices and the index, and it is its own duty not to look ahead.
 
-```cs starter
+```cs head
 decimal Pnl(decimal[] prices, Func<decimal[], int, int> signal)
-{
-    return 0m;
-}
 ```
 ```cs tests
 decimal[] p = [100m, 102m, 101m, 105m];
@@ -428,18 +422,12 @@ Write `RingBuffer<T>`: it keeps the newest `capacity` values and forgets older o
 - `Count` is the number of values it holds.
 - `buffer[0]` is the newest value, `buffer[1]` the one before, and so on. An index outside of `0` to `Count - 1` throws an `ArgumentOutOfRangeException`.
 
-```cs starter
+```cs head
 public class RingBuffer<T>(int capacity)
 {
-    private readonly T[] items = new T[capacity];
-
     public int Count { get; private set; }
-
-    public void Add(T value)
-    {
-    }
-
-    public T this[int age] => items[0];
+    public void Add(T value) { ... }
+    public T this[int age] => ...;
 }
 ```
 ```cs tests
@@ -501,9 +489,9 @@ public class RingBuffer<T>(int capacity)
 easy | 6 | events
 part: Events
 
-`Publish` raises the event for every message. Most messages repeat the old price. Change the class so that `PriceChanged` is raised only when the price of this symbol is new or different from the last one.
+`Publish` below raises the event for every message. Most messages repeat the old price. Write the class `Feed` anew, so that `PriceChanged` is raised only when the price of this symbol is new or different from the last one.
 
-```cs starter
+```cs now
 public class Feed
 {
     public event Action<string, decimal>? PriceChanged;

@@ -153,10 +153,6 @@ easy | 8 | recursion, trees
 
 A fund has money of its own and shares in other funds, given with the fraction it owns. Write `fund_value(fund)`, which returns its own money plus, for each part, the fraction times the value of that fund.
 
-```py starter
-def fund_value(fund):
-    return fund["own"]
-```
 ```py tests
 fund_value({"own": 100, "parts": []}) == 100
 fund_value({"own": 10, "parts": [(0.5, {"own": 100, "parts": []})]}) == 60
@@ -171,10 +167,8 @@ struct Fund {
     std::vector<std::pair<double, Fund>> parts;
 };
 ```
-```cpp starter
-double fund_value(const Fund& fund) {
-    return fund.own;
-}
+```cpp head
+double fund_value(const Fund& fund)
 ```
 ```cpp tests
 fund_value(Fund{100, {}}) == 100
@@ -268,10 +262,6 @@ medium | 11 | backtracking, combinations
 
 An order for `qty` lots can be filled with pieces of certain sizes, each as often as you like. Write `ways(qty, sizes)`, which returns all combinations as lists. The pieces in a combination go from small to large, and the combinations are sorted. `sizes` is sorted, and all sizes are different and above 0.
 
-```py starter
-def ways(qty, sizes):
-    return []
-```
 ```py tests
 ways(5, [1, 2]) == [[1, 1, 1, 1, 1], [1, 1, 1, 2], [1, 2, 2]]
 ways(7, [2, 3, 7]) == [[2, 2, 3], [7]]
@@ -280,12 +270,11 @@ ways(0, [1, 2]) == [[]]  # one way: nothing at all
 ways(4, [4, 5]) == [[4]]
 len(ways(60, [5, 10, 20])) == 16
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<std::vector<int>> ways(int qty, const std::vector<int>& sizes) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::vector<int>> ways(int qty, const std::vector<int>& sizes)
 ```
 ```cpp tests
 ways(5, {1, 2}) == {{1, 1, 1, 1, 1}, {1, 1, 1, 2}, {1, 2, 2}}
@@ -326,8 +315,6 @@ def ways(qty, sizes):
     return out
 ```
 ```cpp
-#include <vector>
-
 void go(std::size_t start, int left, const std::vector<int>& sizes, std::vector<int>& chosen, std::vector<std::vector<int>>& out) {
     if (left == 0) { out.push_back(chosen); return; }
     for (std::size_t i = start; i < sizes.size() && sizes[i] <= left; ++i) {
@@ -351,10 +338,6 @@ medium | 10 | backtracking, subsets
 
 `prices` holds different numbers above 0, sorted. Write `exact_baskets(prices, money)`, which returns all baskets that cost exactly `money`, using each price at most once. Each basket is sorted, and so is the list of baskets.
 
-```py starter
-def exact_baskets(prices, money):
-    return []
-```
 ```py tests
 exact_baskets([1, 2, 3, 4], 5) == [[1, 4], [2, 3]]
 exact_baskets([2, 4, 6], 5) == []
@@ -362,12 +345,11 @@ exact_baskets([1, 2, 3], 6) == [[1, 2, 3]]
 exact_baskets([5], 5) == [[5]]
 len(exact_baskets(list(range(1, 21)), 30)) == 263
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<std::vector<int>> exact_baskets(const std::vector<int>& prices, int money) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::vector<int>> exact_baskets(const std::vector<int>& prices, int money)
 ```
 ```cpp tests
 exact_baskets({1, 2, 3, 4}, 5) == {{1, 4}, {2, 3}}
@@ -409,7 +391,6 @@ def exact_baskets(prices, money):
 ```
 ```cpp
 #include <functional>
-#include <vector>
 
 std::vector<std::vector<int>> exact_baskets(const std::vector<int>& prices, int money) {
     std::vector<std::vector<int>> out;
@@ -433,10 +414,6 @@ hard | 18 | backtracking, pruning
 
 At the end of the day the blocks you have traded are given to `k` accounts. Every account must get the same number of shares, and no block may be split. Write `can_allocate(blocks, k)`, which says whether that is possible.
 
-```py starter
-def can_allocate(blocks, k):
-    return sum(blocks) % k == 0
-```
 ```py tests
 can_allocate([4, 3, 2, 3, 5, 2, 1], 4) == True  # 5, 4+1, 3+2, 3+2
 can_allocate([1, 2, 3, 4], 3) == False
@@ -447,13 +424,12 @@ can_allocate([10, 1, 1], 2) == False  # one block is too large
 within(3, lambda: can_allocate([3, 3, 10, 2, 6, 5, 10, 6, 8, 3, 2, 1, 6, 10, 7, 2], 6))
 can_allocate([3, 3, 10, 2, 6, 5, 10, 6, 8, 3, 2, 1, 6, 10, 7, 2], 6) == False
 ```
-```cpp starter
+```cpp given
 #include <numeric>
 #include <vector>
-
-bool can_allocate(std::vector<int> blocks, int k) {
-    return std::accumulate(blocks.begin(), blocks.end(), 0) % k == 0;
-}
+```
+```cpp head
+bool can_allocate(std::vector<int> blocks, int k)
 ```
 ```cpp tests
 can_allocate({4, 3, 2, 3, 5, 2, 1}, 4) == true  // 5, 4+1, 3+2, 3+2
@@ -506,8 +482,6 @@ def can_allocate(blocks, k):
 ```cpp
 #include <algorithm>
 #include <functional>
-#include <numeric>
-#include <vector>
 
 bool can_allocate(std::vector<int> blocks, int k) {
     const int total = std::accumulate(blocks.begin(), blocks.end(), 0);

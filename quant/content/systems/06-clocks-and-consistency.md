@@ -137,10 +137,6 @@ easy | 7 | timestamps, units
 
 A time comes from another system as a whole number since 1 January 1970, but nobody knows in which unit. Write `to_ns(t)`, which returns it in nanoseconds. For all years from 2002 to 2261, seconds have 10 digits, milliseconds 13, microseconds 16 and nanoseconds 19. Anything else is an error: raise `ValueError` in Python, throw `std::invalid_argument` in C++.
 
-```py starter
-def to_ns(t):
-    return t
-```
 ```py tests
 to_ns(1772000000) == 1772000000000000000
 to_ns(1772000000123) == 1772000000123000000
@@ -150,12 +146,11 @@ raises(ValueError, lambda: to_ns(20260309))  # a date written as a number
 raises(ValueError, lambda: to_ns(0))
 raises(ValueError, lambda: to_ns(-1772000000))
 ```
-```cpp starter
+```cpp given
 #include <cstdint>
-
-std::int64_t to_ns(std::int64_t t) {
-    return t;
-}
+```
+```cpp head
+std::int64_t to_ns(std::int64_t t)
 ```
 ```cpp tests
 to_ns(1772000000) == 1772000000000000000
@@ -187,7 +182,6 @@ def to_ns(t):
     raise ValueError(f"not a time in a known unit: {t}")
 ```
 ```cpp
-#include <cstdint>
 #include <stdexcept>
 #include <string>
 
@@ -382,17 +376,6 @@ Trades arrive with the time at which they **happened**, and some arrive late. Wr
 - A trade for a bar that is already finished is not used. It is counted in `too_late`.
 - `flush()` finishes and returns all other bars.
 
-```py starter
-class Bars:
-    def __init__(self, size, lateness):
-        self.size, self.lateness, self.too_late = size, lateness, 0
-
-    def add(self, time, qty):
-        return []
-
-    def flush(self):
-        return []
-```
 ```py tests
 b = Bars(60, 5)
 b.add(10, 100) == []
@@ -418,16 +401,13 @@ c.flush() == [(30, 5)]
 
 using Done = std::vector<std::pair<long, long>>;      // start and total
 ```
-```cpp starter
+```cpp head
 class Bars {
 public:
-    Bars(long size, long lateness) : size_(size), lateness_(lateness) {}
-    Done add(long time, long qty) { return {}; }
-    Done flush() { return {}; }
+    Bars(long size, long lateness);
+    Done add(long time, long qty);
+    Done flush();
     long too_late = 0;
-
-private:
-    long size_, lateness_;
 };
 ```
 ```cpp tests

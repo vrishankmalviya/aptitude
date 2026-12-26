@@ -203,11 +203,12 @@ int main() {
 ## Two orders per line
 medium | 7 | padding, data layout
 
-This struct takes 48 bytes. Change the order of the members so that two orders fit into one cache line of 64 bytes. Keep all names and types.
+The struct `Order` below takes 48 bytes. Write it anew, with its members in another order, so that two orders fit into one cache line of 64 bytes. Keep all names and types.
 
-```cpp starter
+```cpp given
 #include <cstdint>
-
+```
+```cpp now
 struct Order {
     bool is_buy;
     std::int64_t id;
@@ -240,8 +241,6 @@ Add up the sizes: 1 + 8 + 2 + 8 + 1 + 4 + 4 = 28 bytes of data. The other 20 are
 
 ### Code
 ```cpp
-#include <cstdint>
-
 struct Order {
     std::int64_t id;
     double price;
@@ -327,16 +326,17 @@ Storing every latency takes memory. A histogram does not. Write `Histogram` with
 - `add(ns)` counts one value, in constant time and without allocating.
 - `percentile(p)`, with `p` from 0 to 1, finds the first bucket at which at least `p * count` values have been seen, and returns the largest value of that bucket: 0, 1, 3, 7, 15, and so on. Without any values it returns 0.
 
-```cpp starter
+```cpp given
 #include <array>
 #include <bit>
 #include <cstdint>
-
+```
+```cpp head
 class Histogram {
 public:
-    void add(std::uint64_t ns) {}
-    std::uint64_t count() const { return 0; }
-    std::uint64_t percentile(double p) const { return 0; }
+    void add(std::uint64_t ns);
+    std::uint64_t count() const;
+    std::uint64_t percentile(double p) const;
 };
 ```
 ```cpp tests
@@ -369,10 +369,6 @@ allocs_in([] { Histogram x; for (int i = 0; i < 1000; ++i) x.add(i); }) == 0
 
 ### Code
 ```cpp
-#include <array>
-#include <bit>
-#include <cstdint>
-
 class Histogram {
 public:
     void add(std::uint64_t ns) {
@@ -408,19 +404,20 @@ Write `Pool<T, N>` with room for `N` objects inside itself:
 
 All objects are given back before the pool dies.
 
-```cpp starter
+```cpp given
 #include <array>
 #include <cstddef>
 #include <new>
 #include <utility>
-
+```
+```cpp head
 template <class T, std::size_t N>
 class Pool {
 public:
     template <class... Args>
-    T* make(Args&&... args) { return nullptr; }
-    void destroy(T* p) {}
-    std::size_t free() const { return 0; }
+    T* make(Args&&... args);
+    void destroy(T* p);
+    std::size_t free() const;
 };
 ```
 ```cpp tests
@@ -463,11 +460,6 @@ You need to know in constant time which place is free. Searching through a list 
 
 ### Code
 ```cpp
-#include <array>
-#include <cstddef>
-#include <new>
-#include <utility>
-
 template <class T, std::size_t N>
 class Pool {
 public:
@@ -508,16 +500,17 @@ A book keeps its price levels in an array with 4096 places. After the best level
 
 Do not look at the levels one by one.
 
-```cpp starter
+```cpp given
 #include <array>
 #include <bit>
 #include <cstdint>
-
+```
+```cpp head
 class LevelMap {
 public:
-    void set(int i) {}
-    void clear(int i) {}
-    int next(int from) const { return -1; }
+    void set(int i);
+    void clear(int i);
+    int next(int from) const;
 };
 ```
 ```cpp tests
@@ -554,10 +547,6 @@ within(400, [&] { int s = 0; for (int i = 0; i < 200000; ++i) s += far.next(i & 
 
 ### Code
 ```cpp
-#include <array>
-#include <bit>
-#include <cstdint>
-
 class LevelMap {
 public:
     void set(int i) { words_[i / 64] |= 1ull << (i % 64); }
@@ -578,10 +567,6 @@ private:
 };
 ```
 ```cpp alt
-#include <array>
-#include <bit>
-#include <cstdint>
-
 class LevelMap {
 public:
     void set(int i) { words_[i / 64] |= 1ull << (i % 64); top_ |= 1ull << (i / 64); }

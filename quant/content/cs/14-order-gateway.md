@@ -173,23 +173,16 @@ Write the two methods of `Order`:
 ```cs given
 public enum State { New, Accepted, PartlyFilled, Filled, Cancelled, Rejected }
 ```
-```cs starter
+```cs head
 public class Order(long id, int quantity)
 {
-    public long Id => id;
-    public int Quantity => quantity;
-    public State State { get; private set; } = State.New;
+    public long Id => ...;
+    public int Quantity => ...;
+    public State State { get; private set; }
     public int Filled { get; private set; }
     public decimal AveragePrice { get; private set; }
-
-    public void Accept()
-    {
-    }
-
-    public bool Fill(string execId, int quantity, decimal price)
-    {
-        return true;
-    }
+    public void Accept() { ... }
+    public bool Fill(string execId, int quantity, decimal price) { ... }
 }
 ```
 ```cs tests
@@ -328,21 +321,13 @@ public enum Side { Buy, Sell }
 public record Order(long Id, Side Side, decimal Price, int Quantity);
 public record Trade(long BuyId, long SellId, decimal Price, int Quantity);
 ```
-```cs starter
+```cs head
 public class Book
 {
-    public decimal? BestBid => null;
-    public decimal? BestAsk => null;
-
-    public List<Trade> Add(Order order)
-    {
-        return [];
-    }
-
-    public bool Cancel(long id)
-    {
-        return false;
-    }
+    public decimal? BestBid => ...;
+    public decimal? BestAsk => ...;
+    public List<Trade> Add(Order order) { ... }
+    public bool Cancel(long id) { ... }
 }
 ```
 ```cs tests
@@ -451,23 +436,12 @@ Write `Check(symbol, quantity)` of the risk gate. `quantity` is positive for a b
 
 If it returns null, the order counts as open from now on. `OnFill` moves a quantity from open to position. Each symbol has its own numbers.
 
-```cs starter
+```cs head
 public class RiskGate(int maxOrder, int maxPosition)
 {
-    private readonly Dictionary<string, int> position = new();
-
     public bool Off { get; set; }
-
-    public string? Check(string symbol, int quantity)
-    {
-        if (Math.Abs(position.GetValueOrDefault(symbol) + quantity) > maxPosition) return "position";
-        return null;
-    }
-
-    public void OnFill(string symbol, int quantity)
-    {
-        position[symbol] = position.GetValueOrDefault(symbol) + quantity;
-    }
+    public string? Check(string symbol, int quantity) { ... }
+    public void OnFill(string symbol, int quantity) { ... }
 }
 ```
 ```cs tests
@@ -573,23 +547,16 @@ Write `Run(inbox)`, the heart of the gateway. It handles message after message u
 - If `send` throws, call `journal($"FAILED {id}")` and go on with the next message.
 
 ```cs given
+using System.Threading.Channels;
 public abstract record Message;
 public record NewOrder(long Id, string Symbol, int Quantity) : Message;
 public record Fill(string ExecId, long OrderId, int Quantity) : Message;
 ```
-```cs starter
-using System.Threading.Channels;
-
+```cs head
 public class Gateway(Action<string> journal, Func<NewOrder, Task> send)
 {
-    private readonly Dictionary<string, int> positions = new();
-
-    public int Position(string symbol) => positions.GetValueOrDefault(symbol);
-
-    public async Task Run(ChannelReader<Message> inbox)
-    {
-        await Task.CompletedTask;
-    }
+    public int Position(string symbol) { ... }
+    public async Task Run(ChannelReader<Message> inbox) { ... }
 }
 ```
 ```cs tests
@@ -615,8 +582,6 @@ What must the loop remember to know the symbol of a fill? Which exceptions may l
 
 ### Code
 ```cs
-using System.Threading.Channels;
-
 public class Gateway(Action<string> journal, Func<NewOrder, Task> send)
 {
     private readonly Dictionary<string, int> positions = new();
@@ -664,11 +629,8 @@ The process died. Write `Recover(journal)`, which reads the lines and returns:
 
 The lines look like `ORDER 1 AAPL 100`, `ACK 1`, `FAILED 1`, `FILL x1 1 60`. The last line may be cut off in the middle, because the process died while it was written. Every complete line ends with ` .`, so a line without this ending at the end of the journal is ignored. A broken line in the middle is an `InvalidDataException`.
 
-```cs starter
+```cs head
 (Dictionary<string, int> positions, List<long> unsure) Recover(string[] journal)
-{
-    return (new(), []);
-}
 ```
 ```cs tests
 string[] j = ["ORDER 1 AAPL 100 .", "ACK 1 .", "ORDER 2 MSFT 50 .", "FILL x1 1 60 .", "ORDER 3 F 10 .", "FAILED 3 .", "ORDER 5 F 20 .", "FILL x2 2 50 .", "FILL x3 1 -10 .", "ORDER 6 AAPL 7 ."];

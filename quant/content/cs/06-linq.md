@@ -202,11 +202,8 @@ Write `Vwap(trades, symbol)`: the sum of price times quantity divided by the sum
 ```cs given
 public record Trade(string Symbol, int Quantity, decimal Price);
 ```
-```cs starter
+```cs head
 decimal? Vwap(List<Trade> trades, string symbol)
-{
-    return 0m;
-}
 ```
 ```cs tests
 var t = new List<Trade> { new("AAPL", 100, 10m), new("MSFT", 5, 400m), new("AAPL", 300, 12m) };
@@ -329,11 +326,8 @@ Write `Top(trades, n)`: the `n` symbols with the largest volume, as a list of `(
 ```cs given
 public record Trade(string Symbol, int Quantity, decimal Price);
 ```
-```cs starter
+```cs head
 List<(string symbol, int volume)> Top(List<Trade> trades, int n)
-{
-    return [];
-}
 ```
 ```cs tests
 var t = new List<Trade> { new("MSFT", 100, 1m), new("AAPL", -80, 1m), new("AAPL", 50, 1m), new("NVDA", 100, 1m), new("F", 5, 1m) };
@@ -378,11 +372,8 @@ Write `Bars(ticks)`. It builds one bar per minute from ticks that are sorted by 
 public record Tick(DateTime Time, decimal Price, int Size);
 public record Bar(DateTime Start, decimal Open, decimal High, decimal Low, decimal Close, int Volume);
 ```
-```cs starter
+```cs head
 List<Bar> Bars(IEnumerable<Tick> ticks)
-{
-    return [];
-}
 ```
 ```cs tests
 DateTime At(int h, int m, int s) => new DateTime(2026, 3, 2, h, m, s);
@@ -525,11 +516,8 @@ part: When not to use it
 
 Write `MovingAverage(prices, n)` with a loop and `yield return`. It gives the average of the last `n` prices, for the first time when `n` prices have been seen. Keep only `n` prices in memory and do not add them all up again for each step. It has to work with a source that never ends.
 
-```cs starter
+```cs head
 IEnumerable<decimal> MovingAverage(IEnumerable<decimal> prices, int n)
-{
-    yield break;
-}
 ```
 ```cs tests
 MovingAverage([1m, 2m, 3m, 4m, 5m], 3) == [2m, 3m, 4m]

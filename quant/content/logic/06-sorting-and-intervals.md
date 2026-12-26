@@ -103,10 +103,6 @@ easy | 9 | intervals, sorting
 
 Several sources report trading halts as pairs of start and end. Write `merge_halts(halts)`, which joins halts that overlap or touch and returns the result sorted by start.
 
-```py starter
-def merge_halts(halts):
-    return sorted(halts)
-```
 ```py tests
 merge_halts([(13, 14), (9, 10), (10, 11), (13, 16)]) == [(9, 11), (13, 16)]
 merge_halts([(1, 10), (2, 3)]) == [(1, 10)]  # one inside the other
@@ -120,10 +116,8 @@ merge_halts([(1, 2), (4, 5), (2, 4)]) == [(1, 5)]
 
 using Interval = std::pair<int, int>;
 ```
-```cpp starter
-std::vector<Interval> merge_halts(std::vector<Interval> halts) {
-    return halts;
-}
+```cpp head
+std::vector<Interval> merge_halts(std::vector<Interval> halts)
 ```
 ```cpp tests
 merge_halts({{13, 14}, {9, 10}, {10, 11}, {13, 16}}) == {{9, 11}, {13, 16}}
@@ -177,10 +171,6 @@ medium | 9 | intervals, gaps
 
 Each quote is valid from its start until just before its end. Write `gaps(quotes, opening, closing)`, which returns the parts of the day without any valid quote, as pairs sorted by time. Quotes can begin before the opening and end after the closing.
 
-```py starter
-def gaps(quotes, opening, closing):
-    return []
-```
 ```py tests
 gaps([(10, 12), (11, 13), (15, 16)], 9, 17) == [(9, 10), (13, 15), (16, 17)]
 gaps([], 9, 17) == [(9, 17)]
@@ -195,10 +185,8 @@ gaps([(5, 6), (20, 22)], 9, 17) == [(9, 17)]  # both outside
 
 using Interval = std::pair<int, int>;
 ```
-```cpp starter
-std::vector<Interval> gaps(std::vector<Interval> quotes, int opening, int closing) {
-    return {};
-}
+```cpp head
+std::vector<Interval> gaps(std::vector<Interval> quotes, int opening, int closing)
 ```
 ```cpp tests
 gaps({{10, 12}, {11, 13}, {15, 16}}, 9, 17) == {{9, 10}, {13, 15}, {16, 17}}
@@ -255,10 +243,6 @@ medium | 9 | events, running count
 
 Each order is open from its start until just before its end. Write `most_open(orders)`, which returns the largest number of orders that are open at the same time.
 
-```py starter
-def most_open(orders):
-    return len(orders)
-```
 ```py tests
 most_open([(1, 5), (2, 4), (4, 6), (4, 8)]) == 3
 most_open([(1, 2), (2, 3), (3, 4)]) == 1  # each ends when the next begins
@@ -273,10 +257,8 @@ within(1.5, lambda: most_open([(i, i + 50000) for i in range(100000)]))
 
 using Interval = std::pair<int, int>;
 ```
-```cpp starter
-int most_open(const std::vector<Interval>& orders) {
-    return static_cast<int>(orders.size());
-}
+```cpp head
+int most_open(const std::vector<Interval>& orders)
 ```
 ```cpp tests
 most_open({{1, 5}, {2, 4}, {4, 6}, {4, 8}}) == 3
@@ -338,14 +320,6 @@ medium | 9 | greedy, intervals
 
 A machine can run one backtest at a time. Each has a fixed start and end, and one may begin at the moment another ends. Write `most_jobs(jobs)`, which returns how many you can run at most.
 
-```py starter
-def most_jobs(jobs):
-    done, free = 0, 0
-    for start, end in sorted(jobs):
-        if start >= free:
-            done, free = done + 1, end
-    return done
-```
 ```py tests
 most_jobs([(1, 10), (2, 3), (4, 5)]) == 2  # skip the long one
 most_jobs([(1, 3), (2, 4), (3, 5)]) == 2
@@ -358,17 +332,10 @@ most_jobs([(1, 2), (1, 2), (1, 2)]) == 1
 #include <vector>
 
 using Interval = std::pair<int, int>;
-```
-```cpp starter
 #include <algorithm>
-
-int most_jobs(std::vector<Interval> jobs) {
-    std::sort(jobs.begin(), jobs.end());
-    int done = 0, free = 0;
-    for (const auto& [start, end] : jobs)
-        if (start >= free) { ++done; free = end; }
-    return done;
-}
+```
+```cpp head
+int most_jobs(std::vector<Interval> jobs)
 ```
 ```cpp tests
 most_jobs({{1, 10}, {2, 3}, {4, 5}}) == 2  // skip the long one
@@ -379,7 +346,7 @@ most_jobs({{1, 2}, {1, 2}, {1, 2}}) == 1
 ```
 
 ### Question
-The starter takes the job that starts first. With 1 to 10, 2 to 3 and 4 to 5 that blocks the machine the whole time, although two jobs were possible.
+A first idea is to take the job that starts first. With 1 to 10, 2 to 3 and 4 to 5 that blocks the machine the whole time, although two jobs were possible.
 
 ### Logic
 1. After choosing a job, the only thing that matters is when the machine is free again.
@@ -397,7 +364,6 @@ def most_jobs(jobs):
     return done
 ```
 ```cpp
-#include <algorithm>
 #include <climits>
 
 int most_jobs(std::vector<Interval> jobs) {
@@ -415,10 +381,6 @@ hard | 15 | merge sort, counting inversions
 
 Your model ranks stocks, and later you see their real order. Written as numbers, `ranks[i]` is the true rank of the stock that you put at place `i`. Count the pairs that are in the wrong order: write `wrong_pairs(ranks)`, which returns how many pairs `i < j` have `ranks[i] > ranks[j]`. It must be fast for 100,000 stocks.
 
-```py starter
-def wrong_pairs(ranks):
-    return sum(ranks[i] > ranks[j] for i in range(len(ranks)) for j in range(i + 1, len(ranks)))
-```
 ```py tests
 wrong_pairs([1, 2, 3]) == 0
 wrong_pairs([3, 2, 1]) == 3  # every pair is wrong
@@ -429,15 +391,11 @@ wrong_pairs([4, 3, 2, 1, 5]) == 6
 within(0.2, lambda: wrong_pairs(list(range(3000, 0, -1))))
 wrong_pairs(list(range(3000, 0, -1))) == 4498500
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long wrong_pairs(std::vector<int> ranks) {
-    long long count = 0;
-    for (std::size_t i = 0; i < ranks.size(); ++i)
-        for (std::size_t j = i + 1; j < ranks.size(); ++j) count += ranks[i] > ranks[j];
-    return count;
-}
+```
+```cpp head
+long long wrong_pairs(std::vector<int> ranks)
 ```
 ```cpp tests
 wrong_pairs({1, 2, 3}) == 0
@@ -484,7 +442,6 @@ def wrong_pairs(ranks):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 long long count_and_sort(std::vector<int>& a, std::vector<int>& spare, std::size_t from, std::size_t to) {
     if (to - from < 2) return 0;

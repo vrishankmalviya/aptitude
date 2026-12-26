@@ -233,14 +233,6 @@ medium | 10 | state machine, hysteresis
 
 A single bad value should not wake anybody, and a single good one should not end the alarm. Write a class `Alarm(on_after, off_after)`. `feed(bad)` gets one measurement at a time. It returns `"on"` when `on_after` bad ones have come in a row and the alarm was off, `"off"` when `off_after` good ones have come in a row and the alarm was on, and otherwise `None` (Python) or an empty text (C++).
 
-```py starter
-class Alarm:
-    def __init__(self, on_after, off_after):
-        self.on_after, self.off_after = on_after, off_after
-
-    def feed(self, bad):
-        return "on" if bad else "off"
-```
 ```py tests
 a = Alarm(3, 2)
 [a.feed(x) for x in (True, True, False, True, True, True, True)] == [None, None, None, None, None, "on", None]
@@ -250,16 +242,14 @@ b = Alarm(1, 1)
 c = Alarm(2, 5)
 [c.feed(True), c.feed(True)] + [c.feed(False) for _ in range(5)] == [None, "on", None, None, None, None, "off"]
 ```
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Alarm {
 public:
-    Alarm(int on_after, int off_after) : on_after_(on_after), off_after_(off_after) {}
-    std::string feed(bool bad) { return bad ? "on" : "off"; }
-
-private:
-    int on_after_, off_after_;
+    Alarm(int on_after, int off_after);
+    std::string feed(bool bad);
 };
 ```
 ```cpp tests
@@ -301,8 +291,6 @@ class Alarm:
         return "on" if self.on else "off"
 ```
 ```cpp
-#include <string>
-
 class Alarm {
 public:
     Alarm(int on_after, int off_after) : on_after_(on_after), off_after_(off_after) {}

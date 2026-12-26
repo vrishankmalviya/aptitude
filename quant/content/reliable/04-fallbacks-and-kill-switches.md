@@ -214,17 +214,6 @@ Write a class `Breaker(limit, pause)`. Before each call the program asks `allow(
 
 Reports that arrive while it is open and no trial is running are ignored.
 
-```py starter
-class Breaker:
-    def __init__(self, limit, pause):
-        self.limit, self.pause = limit, pause
-
-    def allow(self, now):
-        return True
-
-    def report(self, now, ok):
-        pass
-```
 ```py tests
 b = Breaker(3, 10)
 b.report(1, False); b.report(2, False); b.report(3, True); b.report(4, False); b.report(5, False)
@@ -247,16 +236,12 @@ b.allow(54) == True  # the count started again at 0
 b.report(55, False)
 b.allow(55) == False
 ```
-```cpp starter
+```cpp head
 class Breaker {
 public:
-    Breaker(int limit, long pause) : limit_(limit), pause_(pause) {}
-    bool allow(long now) { return true; }
-    void report(long now, bool ok) {}
-
-private:
-    int limit_;
-    long pause_;
+    Breaker(int limit, long pause);
+    bool allow(long now);
+    void report(long now, bool ok);
 };
 ```
 ```cpp tests
@@ -358,13 +343,14 @@ Write a class `Gate(max_qty, max_value, max_position, band)`. `check(symbol, sid
 4. `"price too far away"` if the distance between `price` and `last` is more than the share `band` of `last`.
 5. `"position too large"` if the position after this order would be above `max_position` or below `-max_position`. The position per symbol starts at 0, and the gate counts each order that it lets through as filled.
 
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Gate {
 public:
-    Gate(int max_qty, double max_value, int max_position, double band) {}
-    std::string check(const std::string& symbol, char side, int qty, double price, double last) { return "ok"; }
+    Gate(int max_qty, double max_value, int max_position, double band);
+    std::string check(const std::string& symbol, char side, int qty, double price, double last);
 };
 ```
 ```cpp tests
@@ -386,14 +372,6 @@ g.check("AAPL", 'B', 100, 190, 190) == "ok"  // exactly at the limit
 g.check("MSFT", 'S', 300, 400, 400) == "ok"  // every symbol counts for itself
 g.check("AAPL", 'S', 700, 190, 190) == "ok"
 g.check("AAPL", 'B', 701, 190, 190) == "position too large"
-```
-```py starter
-class Gate:
-    def __init__(self, max_qty, max_value, max_position, band):
-        pass
-
-    def check(self, symbol, side, qty, price, last):
-        return "ok"
 ```
 ```py tests
 nan = float("nan")
@@ -427,7 +405,6 @@ After two orders for 700 shares each the position is 1,400. Another 101 would ma
 ### Code
 ```cpp
 #include <cmath>
-#include <string>
 #include <unordered_map>
 
 class Gate {
@@ -538,17 +515,6 @@ A trading system has three modes: `"full"`, `"reduce"` (it only makes positions 
 
 An empty list means that nobody knows anything. Treat it as dead.
 
-```py starter
-class Modes:
-    def __init__(self, calm):
-        self.calm = calm
-
-    def minute(self, health):
-        return "full"
-
-    def rearm(self):
-        return False
-```
 ```py tests
 ok, late, dead = ["ok"] * 5, ["ok"] * 4 + ["late"], ["ok"] * 4 + ["dead"]
 m = Modes(3)

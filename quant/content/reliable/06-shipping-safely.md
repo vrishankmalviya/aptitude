@@ -174,10 +174,6 @@ Write `bucket(symbol, release)`, which gives each symbol a number from 0 to 99 t
 - For each byte: first `h = h xor byte`, then `h = h * 16777619`, of which only the lowest 32 bits are kept.
 - The result is `h % 100`.
 
-```py starter
-def bucket(symbol, release):
-    return hash(f"{release}:{symbol}") % 100
-```
 ```py tests
 bucket("AAPL", "fees-v2") == 1
 bucket("AAPL", "sizing-v7") == 87
@@ -186,13 +182,12 @@ bucket("", "") == 53
 bucket("MÜV2", "fees-v2") == 9  # two bytes for one letter
 sorted({bucket(f"S{i}", "r1") for i in range(2000)}) == list(range(100))  # every number comes up
 ```
-```cpp starter
+```cpp given
 #include <functional>
 #include <string>
-
-int bucket(const std::string& symbol, const std::string& release) {
-    return std::hash<std::string>{}(release + ":" + symbol) % 100;
-}
+```
+```cpp head
+int bucket(const std::string& symbol, const std::string& release)
 ```
 ```cpp tests
 bucket("AAPL", "fees-v2") == 1
@@ -221,7 +216,6 @@ def bucket(symbol, release):
 ```
 ```cpp
 #include <cstdint>
-#include <string>
 
 int bucket(const std::string& symbol, const std::string& release) {
     std::uint32_t h = 2166136261u;
@@ -400,11 +394,8 @@ The old version makes a mistake in a share `rate` of its orders. The canary has 
 
 The probability of exactly `k` mistakes in `n` orders is C(n, k) · p^k · (1 - p)^(n - k). `rate` is above 0 and below 0.5. It must also work for 100,000 orders.
 
-```py starter
+```py given
 import math
-
-def verdict(rate, orders, errors):
-    return "wait"
 ```
 ```py tests
 verdict(0.01, 0, 0) == "wait"
@@ -435,8 +426,6 @@ At a rate of 1 percent, 40 orders should have 0.4 mistakes. Three of them would 
 
 ### Code
 ```py
-import math
-
 def at_most(k, n, p):
     """Probability of at most k mistakes in n orders."""
     total = 0.0

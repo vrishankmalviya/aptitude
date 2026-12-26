@@ -183,10 +183,6 @@ tables:
 
 Write `split_days(closes)`, which finds the days on which the price looks like a split. Day `i` counts if the close before divided by the close of the day is within 3 percent of a whole number `k` from 2 to 10. Return `(i, k)`. If it is the other way round, a price that jumps up to about `k` times the old one (a reverse split), return `(i, -k)`.
 
-```py starter
-def split_days(closes):
-    return []
-```
 ```py tests
 split_days([520.0, 528.0, 131.0, 133.0]) == [(2, 4)]
 split_days([10.0, 10.2, 101.0, 99.0]) == [(2, -10)]
@@ -196,13 +192,12 @@ split_days([100.0, 50.5, 25.0, 25.1]) == [(1, 2), (2, 2)]
 split_days([7.0]) == []
 split_days([100.0, 48.0]) == []  # 2.083 is too far from 2
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-std::vector<std::pair<int, int>> split_days(const std::vector<double>& closes) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::pair<int, int>> split_days(const std::vector<double>& closes)
 ```
 ```cpp tests
 split_days({520, 528, 131, 133}) == {{2, 4}}
@@ -239,8 +234,6 @@ def split_days(closes):
 ```
 ```cpp
 #include <cmath>
-#include <utility>
-#include <vector>
 
 std::vector<std::pair<int, int>> split_days(const std::vector<double>& closes) {
     std::vector<std::pair<int, int>> out;
@@ -343,14 +336,6 @@ Live prices need a filter that decides without the future. Write a class `TickFi
 - Any other price is put **on hold**, and nothing passes. As soon as `confirm` prices are on hold, all of them pass, in order: the new level is real.
 - Prices on hold must agree with each other. If a new one is more than `limit` away from the **first** one on hold, the old ones are thrown away, and the new one starts again.
 
-```py starter
-class TickFilter:
-    def __init__(self, limit, confirm):
-        self.limit, self.confirm = limit, confirm
-
-    def on_price(self, p):
-        return [p]
-```
 ```py tests
 f = TickFilter(0.1, 3)
 [f.on_price(p) for p in (100, 101, 10, 102)] == [[100], [101], [], [102]]  # one wrong print
@@ -360,18 +345,15 @@ f.on_price(71) == [71]
 g = TickFilter(0.1, 1)
 [g.on_price(p) for p in (100, 50, 200)] == [[100], [50], [200]]  # confirmed by itself
 ```
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <vector>
-
+```
+```cpp head
 class TickFilter {
 public:
-    TickFilter(double limit, std::size_t confirm) : limit_(limit), confirm_(confirm) {}
-    std::vector<double> on_price(double p) { return {p}; }
-
-private:
-    double limit_;
-    std::size_t confirm_;
+    TickFilter(double limit, std::size_t confirm);
+    std::vector<double> on_price(double p);
 };
 ```
 ```cpp tests
@@ -428,10 +410,8 @@ class TickFilter:
 ```
 ```cpp
 #include <cmath>
-#include <cstddef>
 #include <optional>
 #include <utility>
-#include <vector>
 
 class TickFilter {
 public:

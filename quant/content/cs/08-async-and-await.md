@@ -232,13 +232,8 @@ part: Several at once
 
 Write `LoadAll(symbols, load)`. `load(symbol)` asks a slow server for one price. Start all requests at once and return a dictionary from symbol to price.
 
-```cs starter
+```cs head
 async Task<Dictionary<string, decimal>> LoadAll(string[] symbols, Func<string, Task<decimal>> load)
-{
-    var result = new Dictionary<string, decimal>();
-    foreach (string s in symbols) result[s] = await load(s);
-    return result;
-}
 ```
 ```cs tests
 int now = 0, most = 0;
@@ -251,7 +246,7 @@ await ThrowsAsync<TimeoutException>(() => LoadAll(["A"], async s => { await Task
 ```
 
 ### Question
-The starter gives the right result. Why is it slow, and which line decides this?
+A loop with `result[s] = await load(s)` gives the right result. Why is it slow?
 
 ### Logic
 1. `await` inside the loop waits for each request before the next one starts.
@@ -312,11 +307,8 @@ A server allows only `max` requests at the same time. Write `FetchAll(ids, fetch
 
 A `SemaphoreSlim(n)` is a box with n tickets. `await box.WaitAsync()` takes one and waits if the box is empty. `box.Release()` puts one back.
 
-```cs starter
+```cs head
 async Task<string[]> FetchAll(int[] ids, Func<int, Task<string>> fetch, int max)
-{
-    return await Task.WhenAll(ids.Select(fetch));
-}
 ```
 ```cs tests
 int now = 0, most = 0, started = 0;
@@ -370,11 +362,8 @@ part: Several at once
 
 Write `GetPrice(primary, backup, limit)`. It asks the primary source. If that takes longer than `limit` or throws any exception, it asks the backup and returns its answer. If the backup fails too, its exception goes to the caller.
 
-```cs starter
+```cs head
 async Task<decimal> GetPrice(Func<Task<decimal>> primary, Func<Task<decimal>> backup, TimeSpan limit)
-{
-    return await primary();
-}
 ```
 ```cs tests
 var limit = TimeSpan.FromMilliseconds(40);

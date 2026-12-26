@@ -266,23 +266,17 @@ easy | 7 | running total
 
 `trades` holds the shares of each trade, positive for a buy and negative for a sell. Write `positions(trades)`, which returns the position after each trade.
 
-```py starter
-def positions(trades):
-    result = []
-    return result
-```
 ```py tests
 positions([100, 50, -30]) == [100, 150, 120]
 positions([]) == []
 positions([-10]) == [-10]  # sold first
 positions([5, -5, 5]) == [5, 0, 5]
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> positions(const std::vector<int>& trades) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> positions(const std::vector<int>& trades)
 ```
 ```cpp tests
 positions({100, 50, -30}) == {100, 150, 120}
@@ -311,8 +305,6 @@ def positions(trades):
     return result
 ```
 ```cpp
-#include <vector>
-
 std::vector<int> positions(const std::vector<int>& trades) {
     std::vector<int> result;
     int held = 0;
@@ -330,10 +322,6 @@ medium | 8 | runs, loops
 
 `results` holds the profit of each day. Write `longest_streak(results)`, which returns the largest number of days in a row with a profit above 0.
 
-```py starter
-def longest_streak(results):
-    return 0
-```
 ```py tests
 longest_streak([5, 3, -1, 2, 2, 2]) == 3
 longest_streak([1, 1, 1]) == 3  # the streak ends with the list
@@ -342,12 +330,11 @@ longest_streak([]) == 0
 longest_streak([4, 4, -1, 4]) == 2  # the longest comes first
 longest_streak([1, 0, 1]) == 1  # 0 is not a win
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int longest_streak(const std::vector<int>& results) {
-    return 0;
-}
+```
+```cpp head
+int longest_streak(const std::vector<int>& results)
 ```
 ```cpp tests
 longest_streak({5, 3, -1, 2, 2, 2}) == 3
@@ -384,7 +371,6 @@ def longest_streak(results):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int longest_streak(const std::vector<int>& results) {
     int current = 0, longest = 0;
@@ -402,10 +388,6 @@ medium | 10 | drawdown, running maximum
 
 You could have bought at any price in the list and watched it fall afterwards. Write `worst_fall(prices)`, which returns the largest fall from a price to a **later** price. If prices never fall, return 0.
 
-```py starter
-def worst_fall(prices):
-    return 0
-```
 ```py tests
 worst_fall([100, 120, 90, 110, 80]) == 40
 worst_fall([80, 90, 100]) == 0
@@ -415,12 +397,11 @@ worst_fall([]) == 0
 worst_fall([10, 10, 10]) == 0
 within(1, lambda: worst_fall(list(range(200000, 0, -1))))  # one pass is enough
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int worst_fall(const std::vector<int>& prices) {
-    return 0;
-}
+```
+```cpp head
+int worst_fall(const std::vector<int>& prices)
 ```
 ```cpp tests
 worst_fall({100, 120, 90, 110, 80}) == 40
@@ -457,7 +438,6 @@ def worst_fall(prices):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int worst_fall(const std::vector<int>& prices) {
     int highest = 0, worst = 0;

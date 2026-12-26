@@ -204,19 +204,12 @@ Another trap: at the end of the test the position is still open. If you compare 
 ## Was it really filled
 medium | 12 | limit orders, fills
 
-A limit order waits during one bar. Write `limit_fill(side, limit, qty, bar)`, which returns the price and the number of shares, or nothing. Be strict:
+A limit order waits during one bar. Write `limit_fill(side, limit, qty, bar)`, which returns the price and the number of shares, or nothing. In Python `side` is `"BUY"` or `"SELL"`, `bar` is a dictionary with `open`, `high`, `low` and `volume`, and the answer is a pair or `None`. Be strict:
 
 - A buy order fills at the open if the open is at or below the limit. Otherwise it fills at the limit, but only if the low is **below** the limit. A touch is not enough.
 - For a sell order it is the other way round, with the high.
 - You get at most a tenth of the volume of the bar, rounded down. If that is 0, there is no fill.
 
-```py starter
-def limit_fill(side, limit, qty, bar):
-    """bar is a dict with open, high, low and volume"""
-    if bar["low"] <= limit <= bar["high"]:
-        return limit, qty
-    return None
-```
 ```py tests
 bar = {"open": 100.0, "high": 101.0, "low": 99.0, "volume": 5000};
 limit_fill("BUY", 99.5, 100, bar) == (99.5, 100)
@@ -236,11 +229,8 @@ struct Bar { double open, high, low; long volume; };
 enum class Side { Buy, Sell };
 using Fill = std::optional<std::pair<double, long>>;            // price, shares
 ```
-```cpp starter
-Fill limit_fill(Side side, double limit, long qty, const Bar& bar) {
-    if (bar.low <= limit && limit <= bar.high) return std::pair{limit, qty};
-    return std::nullopt;
-}
+```cpp head
+Fill limit_fill(Side side, double limit, long qty, const Bar& bar)
 ```
 ```cpp tests
 const Bar bar{100, 101, 99, 5000};
@@ -292,12 +282,8 @@ Run your backtest with the strict rule and with the loose one. If the profit is 
 ## The cost of what you did not buy
 medium | 10 | implementation shortfall, slippage
 
-You decide to trade `qty` shares when the price is `decision`. Then you get the fills `(shares, price)`, perhaps not for the whole quantity, and at the end the price is `last`. Write `shortfall(side, qty, decision, fills, last)`: how many dollars worse are you than a trader who got everything at the decision price?
+You decide to trade `qty` shares when the price is `decision`. (In Python `side` is `"BUY"` or `"SELL"`.) Then you get the fills `(shares, price)`, perhaps not for the whole quantity, and at the end the price is `last`. Write `shortfall(side, qty, decision, fills, last)`: how many dollars worse are you than a trader who got everything at the decision price?
 
-```py starter
-def shortfall(side, qty, decision, fills, last):
-    return sum(q * (p - decision) for q, p in fills)
-```
 ```py tests
 near(shortfall("BUY", 1000, 50.0, [(600, 50.1)], 50.4), 220)  # 60 on the fills, 160 for the missing 400
 near(shortfall("BUY", 100, 50.0, [(100, 50.0)], 60.0), 0)
@@ -312,12 +298,8 @@ near(shortfall("SELL", 300, 20.0, [(100, 20.1), (100, 19.9)], 20.0), 0)
 enum class Side { Buy, Sell };
 using Fills = std::vector<std::pair<long, double>>;             // shares, price
 ```
-```cpp starter
-double shortfall(Side side, long qty, double decision, const Fills& fills, double last) {
-    double cost = 0;
-    for (const auto& [q, p] : fills) cost += q * (p - decision);
-    return cost;
-}
+```cpp head
+double shortfall(Side side, long qty, double decision, const Fills& fills, double last)
 ```
 ```cpp tests
 near(shortfall(Side::Buy, 1000, 50, {{600, 50.1}}, 50.4), 220)  // 60 on the fills, 160 for the missing 400
@@ -394,11 +376,6 @@ hard | 13 | impact, optimisation, capacity
 
 Your signal earns `edge` basis points on every dollar, before impact. If you trade `x` shares in a stock with a daily volume of `volume` shares and a daily move of `vol` basis points, every dollar costs `vol * sqrt(x / volume)` basis points. Write `best_size(edge, vol, volume)`, the number of shares, rounded down, that earns the most **money**.
 
-```py starter
-def best_size(edge, vol, volume):
-    # the size at which the impact eats the whole edge
-    return int(volume * (edge / vol) ** 2)
-```
 ```py tests
 best_size(6, 150, 2_000_000) == 1422
 best_size(30, 150, 2_000_000) == 35555  # 5 times the edge, 25 times the size
@@ -406,11 +383,8 @@ best_size(0, 150, 2_000_000) == 0
 best_size(150, 150, 900) == 400
 best_size(10, 200, 50_000_000) == 55555
 ```
-```cpp starter
-long best_size(double edge, double vol, long volume) {
-    // the size at which the impact eats the whole edge
-    return static_cast<long>(volume * (edge / vol) * (edge / vol));
-}
+```cpp head
+long best_size(double edge, double vol, long volume)
 ```
 ```cpp tests
 best_size(6, 150, 2'000'000) == 1422
@@ -421,7 +395,7 @@ best_size(10, 200, 50'000'000) == 55555
 ```
 
 ### Question
-With a tiny trade you keep the whole edge, but on hardly any money. With a huge trade the impact is larger than the edge. The best size lies between. The starter returns the size at which the profit is **zero**.
+With a tiny trade you keep the whole edge, but on hardly any money. With a huge trade the impact is larger than the edge. The best size lies between. Do not mix it up with the size at which the profit is **zero**.
 
 ### Logic
 1. Let `s` be the size as a part of the volume. The profit is proportional to `s * (edge - vol * sqrt(s))`.

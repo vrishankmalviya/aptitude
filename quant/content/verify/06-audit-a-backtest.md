@@ -172,10 +172,6 @@ tables:
 
 Write `without_best(daily, k)`, which returns the total profit without the `k` best days. If there are not more than `k` days, the result is 0.
 
-```py starter
-def without_best(daily, k):
-    return sum(daily)
-```
 ```py tests
 without_best([1, 9, -2, 3, 7], 2) == 2
 without_best([1, 2, 3], 0) == 6
@@ -183,14 +179,13 @@ without_best([1, 2, 3], 3) == 0
 without_best([5], 10) == 0
 without_best([-1, -2, -3], 1) == -5  # the best day can be a loss
 ```
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <numeric>
 #include <vector>
-
-double without_best(std::vector<double> daily, std::size_t k) {
-    return std::accumulate(daily.begin(), daily.end(), 0.0);
-}
+```
+```cpp head
+double without_best(std::vector<double> daily, std::size_t k)
 ```
 ```cpp tests
 without_best({1, 9, -2, 3, 7}, 2) == 2
@@ -215,10 +210,7 @@ def without_best(daily, k):
 ```
 ```cpp
 #include <algorithm>
-#include <cstddef>
 #include <functional>
-#include <numeric>
-#include <vector>
 
 double without_best(std::vector<double> daily, std::size_t k) {
     k = std::min(k, daily.size());
@@ -356,10 +348,6 @@ A backtest is a function `run(delay=0, cost=0.0, flip=False)` that returns the t
 - `"costs"`: with `cost=0.001` the profit is not smaller than without costs.
 - `"flip"`: the profit with `flip=True` is not the exact opposite of the plain run (allow `1e-9`).
 
-```py starter
-def audit(run):
-    return []
-```
 ```py tests
 def honest(delay=0, cost=0.0, flip=False): return (0.10 - 0.02 * delay) * (-1 if flip else 1) - 50 * cost
 def same_close(delay=0, cost=0.0, flip=False): return (0.90 if delay == 0 else 0.01) * (-1 if flip else 1) - 50 * cost
@@ -405,10 +393,6 @@ tables:
 
 The backtest reports its equity for each day. Compute it again from the fills, without looking at its code. `fills` are `(day, symbol, qty, price)` with a negative `qty` for a sale, sorted by day. `closes[day][symbol]` is the close, and days count from 0. Write `first_difference(fills, closes, reported, cash)`, where `cash` is the money at the start. Return the first day on which cash plus positions at the close differs from `reported[day]` by more than 0.01, or -1 if all days agree.
 
-```py starter
-def first_difference(fills, closes, reported, cash):
-    return -1
-```
 ```py tests
 closes = [{"A": 10.0, "B": 5.0}, {"A": 11.0, "B": 5.0}, {"A": 9.0, "B": 6.0}];
 fills = [(0, "A", 100, 10.0), (1, "A", -50, 11.0), (1, "B", 20, 5.0)];
@@ -427,10 +411,8 @@ first_difference([(2, "B", 1, 6.5)], closes, [0.0, 0.0, 0.0], 0.0) == 2  # bough
 struct Fill { int day; std::string symbol; int qty; double price; };
 using Closes = std::vector<std::map<std::string, double>>;      // one map per day
 ```
-```cpp starter
-int first_difference(const std::vector<Fill>& fills, const Closes& closes, const std::vector<double>& reported, double cash) {
-    return -1;
-}
+```cpp head
+int first_difference(const std::vector<Fill>& fills, const Closes& closes, const std::vector<double>& reported, double cash)
 ```
 ```cpp tests
 const Closes closes{{{"A", 10.0}, {"B", 5.0}}, {{"A", 11.0}, {"B", 5.0}}, {{"A", 9.0}, {"B", 6.0}}};

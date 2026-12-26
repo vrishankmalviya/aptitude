@@ -248,14 +248,10 @@ A language model reads the news and was asked to answer with nothing but JSON su
 
 Further keys are ignored.
 
-```py starter
+```py given
 import json
 
 HOLD = ("hold", None, 0.0)
-
-def decision(text, known):
-    answer = json.loads(text)
-    return answer["action"], answer["symbol"], answer["confidence"]
 ```
 ```py tests
 known, hold, frame = {"AAPL", "MSFT"}, ("hold", None, 0.0), "`" * 3
@@ -290,10 +286,6 @@ decision('{"action": "hold", "symbol": "AAPL", "confidence": 0.9}', known) == ho
 
 ### Code
 ```py
-import json
-
-HOLD = ("hold", None, 0.0)
-
 def decision(text, known):
     text = text.strip()
     if text.startswith("```") and text.endswith("```") and "\n" in text:
@@ -430,14 +422,6 @@ Write a class `Leash(model, simple, ranges, gap, most_failures)`. `model` and `s
 
 An answer of the model that passes rule 3 sets the count of failures back to 0. The attribute `counts` is a dict that says how often each reason was returned.
 
-```py starter
-class Leash:
-    def __init__(self, model, simple, ranges, gap, most_failures):
-        self.counts = {}
-
-    def score(self, inputs):
-        return 0.0, "ok"
-```
 ```py tests
 nan, answers, asked = float("nan"), [], []
 def model(x):

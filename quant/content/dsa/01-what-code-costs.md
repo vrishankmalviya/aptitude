@@ -217,10 +217,6 @@ part: Six costs you will meet
 
 Write `rounds(n, k)`. A tournament starts with `n` strategies. In each round only one of `k` survives, rounded up: `n` becomes `n / k` rounded up. Return how many rounds it takes until one is left. `k` is at least 2.
 
-```py starter
-def rounds(n, k):
-    return 0
-```
 ```py tests
 rounds(1, 2) == 0
 rounds(8, 2) == 3
@@ -229,10 +225,8 @@ rounds(1000, 10) == 3
 rounds(1001, 10) == 4
 rounds(1_000_000_000_000, 2) == 40
 ```
-```cpp starter
-long long rounds(long long n, long long k) {
-    return 0;
-}
+```cpp head
+long long rounds(long long n, long long k)
 ```
 ```cpp tests
 rounds(1, 2) == 0
@@ -242,11 +236,8 @@ rounds(1000, 10) == 3
 rounds(1001, 10) == 4
 rounds(1'000'000'000'000, 2) == 40
 ```
-```cs starter
+```cs head
 long Rounds(long n, long k)
-{
-    return 0;
-}
 ```
 ```cs tests
 Rounds(1, 2) == 0L
@@ -303,14 +294,6 @@ part: Costs that hide in one line
 
 Write `common(a, b)`: all symbols that are in both lists, in the order of `a`, each one only once. Both lists can be long, so no hidden loops.
 
-```py starter
-def common(a, b):
-    result = []
-    for s in a:
-        if s in b and s not in result:
-            result.append(s)
-    return result
-```
 ```py tests
 common(["AAPL", "F", "AAPL", "IBM"], ["IBM", "AAPL"]) == ["AAPL", "IBM"]
 common(["A"], ["B"]) == []
@@ -319,17 +302,13 @@ common(["B", "B"], ["B", "B"]) == ["B"]
 many = [str(i) for i in range(8000)]
 within(0.4, lambda: common(many, many))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <string>
 #include <vector>
-
-std::vector<std::string> common(const std::vector<std::string>& a, const std::vector<std::string>& b) {
-    std::vector<std::string> result;
-    for (const auto& s : a)
-        if (std::ranges::contains(b, s) && !std::ranges::contains(result, s)) result.push_back(s);
-    return result;
-}
+```
+```cpp head
+std::vector<std::string> common(const std::vector<std::string>& a, const std::vector<std::string>& b)
 ```
 ```cpp tests
 common({"AAPL", "F", "AAPL", "IBM"}, {"IBM", "AAPL"}) == {"AAPL", "IBM"}
@@ -340,14 +319,8 @@ std::vector<std::string> many;
 for (int i = 0; i < 8000; ++i) { many.push_back(std::to_string(i)); }
 within(150, [&] { common(many, many); })
 ```
-```cs starter
+```cs head
 List<string> Common(List<string> a, List<string> b)
-{
-    var result = new List<string>();
-    foreach (string s in a)
-        if (b.Contains(s) && !result.Contains(s)) result.Add(s);
-    return result;
-}
 ```
 ```cs tests
 Common(["AAPL", "F", "AAPL", "IBM"], ["IBM", "AAPL"]) == ["AAPL", "IBM"]
@@ -359,7 +332,7 @@ Within(400, () => Common(many, many))
 ```
 
 ### Question
-There are two hidden loops in the condition of the starter. What does each of them ask, and which structure answers it at once?
+For each symbol there are two questions: is it in `b`, and is it in the result already? With lists, each of them is a hidden loop. Which structure answers it at once?
 
 ### Logic
 1. "Is it in b?" Put `b` into a set once. Then each question is O(1).
@@ -378,9 +351,7 @@ def common(a, b):
     return result
 ```
 ```cpp
-#include <string>
 #include <unordered_set>
-#include <vector>
 
 std::vector<std::string> common(const std::vector<std::string>& a, const std::vector<std::string>& b) {
     std::unordered_set<std::string> left(b.begin(), b.end());
@@ -452,10 +423,6 @@ Write `copies(n, grow)`. An array starts with room for 1 element. You add `n` el
 
 Try it with "double the size" and "ten more places", and look at the difference.
 
-```py starter
-def copies(n, grow):
-    return 0
-```
 ```py tests
 copies(1, lambda c: c * 2) == 0
 copies(2, lambda c: c * 2) == 1
@@ -464,12 +431,11 @@ copies(100_000, lambda c: c * 2) == 131071
 copies(1000, lambda c: c + 10) == 49600  # nearly 50 copies per element
 copies(0, lambda c: c * 2) == 0
 ```
-```cpp starter
+```cpp given
 #include <functional>
-
-long long copies(long long n, std::function<long long(long long)> grow) {
-    return 0;
-}
+```
+```cpp head
+long long copies(long long n, std::function<long long(long long)> grow)
 ```
 ```cpp tests
 auto twice = [](long long c) { return c * 2; };
@@ -480,11 +446,8 @@ copies(100'000, twice) == 131071
 copies(1000, [](long long c) { return c + 10; }) == 49600
 copies(0, twice) == 0
 ```
-```cs starter
+```cs head
 long Copies(long n, Func<long, long> grow)
-{
-    return 0;
-}
 ```
 ```cs tests
 Copies(1, c => c * 2) == 0L
@@ -515,8 +478,6 @@ def copies(n, grow):
     return total
 ```
 ```cpp
-#include <functional>
-
 long long copies(long long n, std::function<long long(long long)> grow) {
     long long capacity = 1, total = 0;
     for (long long size = 0; size < n; ++size) {
@@ -603,10 +564,6 @@ part: Read the limit first
 
 Write `closest(prices)`: the smallest difference between any two prices of the list. There are at least 2 and up to 200,000 prices, in no order. Comparing all pairs is too slow.
 
-```py starter
-def closest(prices):
-    return 0
-```
 ```py tests
 closest([30, 5, 20, 9]) == 4
 closest([7, 7]) == 0
@@ -616,12 +573,11 @@ many = [(i * 7919) % 1_000_003 * 3 for i in range(200_000)]
 within(1.5, lambda: closest(many))
 closest(many) == 9
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int closest(std::vector<int> prices) {
-    return 0;
-}
+```
+```cpp head
+int closest(std::vector<int> prices)
 ```
 ```cpp tests
 closest({30, 5, 20, 9}) == 4
@@ -633,11 +589,8 @@ for (long long i = 0; i < 200000; ++i) { many.push_back(static_cast<int>(i * 791
 within(500, [&] { closest(many); })
 closest(many) == 9
 ```
-```cs starter
+```cs head
 int Closest(int[] prices)
-{
-    return 0;
-}
 ```
 ```cs tests
 Closest([30, 5, 20, 9]) == 4
@@ -664,7 +617,6 @@ def closest(prices):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int closest(std::vector<int> prices) {
     std::sort(prices.begin(), prices.end());

@@ -268,11 +268,8 @@ part: A first program
 
 Write `Ticket(side, quantity, symbol, price)`. It returns a text like `BUY 1,500 AAPL @ 190.50`: the quantity with commas between the thousands, the price with two decimals.
 
-```cs starter
+```cs head
 string Ticket(string side, int quantity, string symbol, decimal price)
-{
-    return "";
-}
 ```
 ```cs tests
 Ticket("BUY", 1500, "AAPL", 190.5m) == "BUY 1,500 AAPL @ 190.50"
@@ -375,13 +372,10 @@ For negative numbers C# and Python differ. `-9 / 4` is `-2` in C# and `-9 // 4` 
 easy | 6 | methods, decimal, default values
 part: Methods
 
-Write `Commission(quantity, price, rate, minimum)`: the fee is quantity times price times rate, but never less than the minimum. If the caller gives no `rate`, it is 0.0005. If they give no `minimum`, it is 1.00. The starter has the wrong defaults.
+Write `Commission(quantity, price, rate, minimum)`: the fee is quantity times price times rate, but never less than the minimum. If the caller gives no `rate`, it is 0.0005. If they give no `minimum`, it is 1.00.
 
-```cs starter
-decimal Commission(int quantity, decimal price, decimal rate = 0m, decimal minimum = 0m)
-{
-    return 0m;
-}
+```cs head
+decimal Commission(int quantity, decimal price, decimal rate, decimal minimum)
 ```
 ```cs tests
 Commission(1000, 50m, 0.001m, 1m) == 50m
@@ -414,11 +408,8 @@ part: Methods
 
 Write `HighLow(prices)`. It returns the highest and the lowest price as a tuple `(high, low)`. The array has at least one price. Do it with one loop, without `Max()` and `Min()`.
 
-```cs starter
+```cs head
 (double high, double low) HighLow(double[] prices)
-{
-    return (0, 0);
-}
 ```
 ```cs tests
 HighLow([101.0, 99.5, 103.2, 100.0]) == (103.2, 99.5)
@@ -457,11 +448,8 @@ part: Decisions and loops
 
 Write `CountUpDays(closes)`: on how many days was the close higher than on the day before?
 
-```cs starter
+```cs head
 int CountUpDays(double[] closes)
-{
-    return 0;
-}
 ```
 ```cs tests
 CountUpDays([100.0, 101.0, 100.5, 102.0]) == 2
@@ -505,11 +493,8 @@ Write `SpreadKind(bid, ask)`. It returns
 - `"tight"` if the spread is at most 0.02
 - `"wide"` otherwise
 
-```cs starter
+```cs head
 string SpreadKind(decimal bid, decimal ask)
-{
-    return "";
-}
 ```
 ```cs tests
 SpreadKind(100.00m, 100.01m) == "tight"

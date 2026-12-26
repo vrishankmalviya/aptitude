@@ -177,11 +177,8 @@ avoid: \bfor\b, \bwhile\b
 
 Write `log_returns(prices)` that takes a list or array of prices and returns an array with `ln(p[t] / p[t-1])`. Do not write a loop.
 
-```py starter
+```py given
 import numpy as np
-
-def log_returns(prices):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -200,8 +197,6 @@ Divide each price by the one before it and take the natural logarithm. From thre
 
 ### Code
 ```py
-import numpy as np
-
 def log_returns(prices):
     return np.diff(np.log(np.asarray(prices, dtype=float)))
 ```
@@ -248,11 +243,8 @@ avoid: \bfor\b, \bwhile\b
 
 Write `drawdowns(returns)` that takes daily simple returns and returns an array with the drawdown on each day, as a number that is zero or negative. The account starts at 1.0, and that starting value counts as the first peak. No loops.
 
-```py starter
+```py given
 import numpy as np
-
-def drawdowns(returns):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -271,8 +263,6 @@ On the third day of the first example the account is worth 1.10 × 0.80 × 1.05 
 
 ### Code
 ```py
-import numpy as np
-
 def drawdowns(returns):
     equity = np.cumprod(1 + np.asarray(returns, dtype=float))
     peak = np.maximum(np.maximum.accumulate(equity), 1.0)
@@ -323,11 +313,8 @@ medium | 10 | matrices, covariance
 
 Write `portfolio_vol(returns, weights)`. `returns` has one row per day and one column per asset. Return the yearly volatility of the portfolio: the square root of `w · C · w`, where `C` is the sample covariance matrix of daily returns, times the square root of 252.
 
-```py starter
+```py given
 import numpy as np
-
-def portfolio_vol(returns, weights):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -349,8 +336,6 @@ Two assets that move in opposite directions cancel each other. The covariance ma
 
 ### Code
 ```py
-import numpy as np
-
 def portfolio_vol(returns, weights):
     w = np.asarray(weights, dtype=float)
     cov = np.cov(np.asarray(returns, dtype=float), rowvar=False)
@@ -364,11 +349,8 @@ avoid: \bfor\b, \bwhile\b, pandas, convolve
 
 Write `rolling_mean(x, n)` that returns an array as long as `x`. Position `i` holds the mean of the last `n` values up to and including `i`. The first `n - 1` positions are `nan`. Use no loop and no pandas, and make the time independent of `n`.
 
-```py starter
+```py given
 import numpy as np
-
-def rolling_mean(x, n):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -390,8 +372,6 @@ For a window of 3, position 2 holds the mean of the values at 0, 1 and 2. Before
 
 ### Code
 ```py
-import numpy as np
-
 def rolling_mean(x, n):
     x = np.asarray(x, dtype=float)
     out = np.full(len(x), np.nan)

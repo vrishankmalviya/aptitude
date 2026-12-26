@@ -122,10 +122,6 @@ easy | 6 | sets, duplicates
 
 Order ids should be unique. Write `first_repeat(ids)`, which returns the first id that has already appeared before, or nothing if all are different (`None` in Python, `std::nullopt` in C++).
 
-```py starter
-def first_repeat(ids):
-    return None
-```
 ```py tests
 first_repeat([7, 3, 9, 3, 7]) == 3  # the 3 repeats before the 7 does
 first_repeat([1, 2, 3]) == None
@@ -133,13 +129,12 @@ first_repeat([]) == None
 first_repeat([5, 5]) == 5
 within(1, lambda: first_repeat(list(range(300000))))
 ```
-```cpp starter
+```cpp given
 #include <optional>
 #include <vector>
-
-std::optional<int> first_repeat(const std::vector<int>& ids) {
-    return std::nullopt;
-}
+```
+```cpp head
+std::optional<int> first_repeat(const std::vector<int>& ids)
 ```
 ```cpp tests
 first_repeat({7, 3, 9, 3, 7}) == 3  // the 3 repeats before the 7 does
@@ -171,9 +166,7 @@ def first_repeat(ids):
     return None
 ```
 ```cpp
-#include <optional>
 #include <unordered_set>
-#include <vector>
 
 std::optional<int> first_repeat(const std::vector<int>& ids) {
     std::unordered_set<int> seen;
@@ -189,23 +182,18 @@ easy | 7 | counting, ties
 
 Write `busiest(symbols)`, which returns the symbol that appears most often. If several are equally frequent, return the one that comes first in the alphabet. The list is never empty.
 
-```py starter
-def busiest(symbols):
-    return symbols[0]
-```
 ```py tests
 busiest(["AAPL", "MSFT", "AAPL"]) == "AAPL"
 busiest(["XOM", "MSFT", "XOM", "MSFT"]) == "MSFT"  # a tie
 busiest(["GLD"]) == "GLD"
 busiest(["B", "C", "A"]) == "A"
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-std::string busiest(const std::vector<std::string>& symbols) {
-    return symbols[0];
-}
+```
+```cpp head
+std::string busiest(const std::vector<std::string>& symbols)
 ```
 ```cpp tests
 busiest({"AAPL", "MSFT", "AAPL"}) == "AAPL"
@@ -234,8 +222,6 @@ def busiest(symbols):
 ```
 ```cpp
 #include <map>
-#include <string>
-#include <vector>
 
 std::string busiest(const std::vector<std::string>& symbols) {
     std::map<std::string, int> counts;
@@ -254,10 +240,6 @@ medium | 8 | hash maps, pairs
 
 Write `cancelling_pairs(trades)`, which returns the number of pairs of different trades whose sizes add up to 0. The number can be large, so do not list the pairs.
 
-```py starter
-def cancelling_pairs(trades):
-    return 0
-```
 ```py tests
 cancelling_pairs([5, -5, 3]) == 1
 cancelling_pairs([5, -5, 5, -5, 3]) == 4  # each 5 with each -5
@@ -266,12 +248,11 @@ cancelling_pairs([1, 2, 3]) == 0
 cancelling_pairs([]) == 0
 cancelling_pairs([1] * 50000 + [-1] * 50000) == 2500000000
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long cancelling_pairs(const std::vector<int>& trades) {
-    return 0;
-}
+```
+```cpp head
+long long cancelling_pairs(const std::vector<int>& trades)
 ```
 ```cpp tests
 cancelling_pairs({5, -5, 3}) == 1
@@ -306,7 +287,6 @@ def cancelling_pairs(trades):
 ```
 ```cpp
 #include <unordered_map>
-#include <vector>
 
 long long cancelling_pairs(const std::vector<int>& trades) {
     std::unordered_map<int, long long> seen;
@@ -325,10 +305,6 @@ medium | 8 | grouping, keys
 
 Each basket is a list of symbols. Two baskets are the same if they hold the same symbols the same number of times, in any order. Write `largest_group(baskets)`, which returns how many baskets are in the largest group of equal ones. For no baskets at all return 0.
 
-```py starter
-def largest_group(baskets):
-    return 0
-```
 ```py tests
 largest_group([["A", "B"], ["C"], ["B", "A"]]) == 2
 largest_group([["A", "A"], ["A"]]) == 1  # not the same: the A counts twice
@@ -336,13 +312,12 @@ largest_group([["AB"], ["A", "B"]]) == 1
 largest_group([[], ["A"], []]) == 2
 largest_group([]) == 0
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-int largest_group(const std::vector<std::vector<std::string>>& baskets) {
-    return 0;
-}
+```
+```cpp head
+int largest_group(const std::vector<std::vector<std::string>>& baskets)
 ```
 ```cpp tests
 largest_group({{"A", "B"}, {"C"}, {"B", "A"}}) == 2
@@ -374,8 +349,6 @@ def largest_group(baskets):
 ```cpp
 #include <algorithm>
 #include <map>
-#include <string>
-#include <vector>
 
 int largest_group(const std::vector<std::vector<std::string>>& baskets) {
     std::map<std::vector<std::string>, int> counts;
@@ -394,17 +367,6 @@ hard | 12 | running totals, hash maps
 
 `daily` holds the profit of each day, which can be negative. Write `stretches(daily, target)`, which returns the number of stretches of one or more days in a row that add up to exactly `target`. Do it in one pass.
 
-```py starter
-def stretches(daily, target):
-    count = 0
-    for start in range(len(daily)):
-        total = 0
-        for d in daily[start:]:
-            total += d
-            if total == target:
-                count += 1
-    return count
-```
 ```py tests
 stretches([3, 4, -2, 3, 1], 5) == 2  # 3+4-2 and 4-2+3
 stretches([1, 1, 1], 2) == 2
@@ -414,18 +376,11 @@ stretches([1, 2], 9) == 0
 stretches([], 0) == 0
 within(0.5, lambda: stretches([1, -1] * 4000, 0))  # a few weeks of minute data
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long stretches(const std::vector<int>& daily, long long target) {
-    long long count = 0;
-    for (std::size_t start = 0; start < daily.size(); ++start) {
-        long long total = 0;
-        for (std::size_t i = start; i < daily.size(); ++i)
-            if ((total += daily[i]) == target) ++count;
-    }
-    return count;
-}
+```
+```cpp head
+long long stretches(const std::vector<int>& daily, long long target)
 ```
 ```cpp tests
 stretches({3, 4, -2, 3, 1}, 5) == 2  // 3+4-2 and 4-2+3
@@ -440,7 +395,7 @@ within(80, [&] { stretches(many, 0); })
 ```
 
 ### Question
-In 3, 4, -2, 3, 1 with target 5 there are two: 3 + 4 - 2 and 4 - 2 + 3. The starter gives the right number, but it looks at every start with every end. For 8,000 minutes that is 32 million sums.
+In 3, 4, -2, 3, 1 with target 5 there are two: 3 + 4 - 2 and 4 - 2 + 3. Two loops give the right number, but they look at every start with every end. For 8,000 minutes that is 32 million sums.
 
 ### Logic
 1. Keep the running total. The sum of a stretch is the total at its end minus the total just before its start.
@@ -462,7 +417,6 @@ def stretches(daily, target):
 ```
 ```cpp
 #include <unordered_map>
-#include <vector>
 
 long long stretches(const std::vector<int>& daily, long long target) {
     std::unordered_map<long long, long long> seen{{0, 1}};
@@ -482,10 +436,6 @@ hard | 12 | sets, sequences
 
 The ids arrive in any order, and some may be missing. Write `longest_chain(ids)`, which returns the length of the longest chain of ids that follow each other without a gap, such as 1, 2, 3, 4. It must take O(n), so do not sort.
 
-```py starter
-def longest_chain(ids):
-    return 0
-```
 ```py tests
 longest_chain([100, 4, 200, 1, 3, 2]) == 4  # 1, 2, 3, 4
 longest_chain([5]) == 1
@@ -495,12 +445,11 @@ longest_chain([-1, 0, 1]) == 3
 longest_chain([10, 30, 20]) == 1
 within(1.5, lambda: longest_chain(list(range(200000))))  # one long chain
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int longest_chain(const std::vector<int>& ids) {
-    return 0;
-}
+```
+```cpp head
+int longest_chain(const std::vector<int>& ids)
 ```
 ```cpp tests
 longest_chain({100, 4, 200, 1, 3, 2}) == 4  // 1, 2, 3, 4
@@ -540,7 +489,6 @@ def longest_chain(ids):
 ```cpp
 #include <algorithm>
 #include <unordered_set>
-#include <vector>
 
 int longest_chain(const std::vector<int>& ids) {
     const std::unordered_set<int> have(ids.begin(), ids.end());

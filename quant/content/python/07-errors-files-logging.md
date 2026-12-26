@@ -201,10 +201,6 @@ easy | 8 | exceptions
 
 Write `load_prices(rows)` for rows such as `"AAPL,190.25"`. Return `(prices, bad)`: a dictionary from symbol to float, and a list with the line numbers (from 1) that could not be read.
 
-```py starter
-def load_prices(rows):
-    ...
-```
 ```py tests
 load_prices(["AAPL,190.25", "MSFT,412"]) == ({"AAPL": 190.25, "MSFT": 412.0}, [])
 load_prices(["AAPL,190.25", "MSFT", "XOM,abc", "JPM,201.3"]) == ({"AAPL": 190.25, "JPM": 201.3}, [2, 3])
@@ -322,12 +318,8 @@ medium | 12 | context manager, rollback
 
 Write a context manager `rollback(book)` for a dictionary. Changes made inside the block stay if the block finishes. If an error is raised, the dictionary goes back to its old content and the error passes through. It must stay the **same** dictionary object, because others hold it too.
 
-```py starter
+```py given
 from contextlib import contextmanager
-
-@contextmanager
-def rollback(book):
-    yield
 ```
 ```py tests
 book = {"AAPL": 100}
@@ -356,8 +348,6 @@ It works like a transaction in a database. Either all changes inside the block c
 
 ### Code
 ```py
-from contextlib import contextmanager
-
 @contextmanager
 def rollback(book):
     saved = dict(book)
@@ -375,12 +365,8 @@ medium | 10 | files, atomic writes
 
 Write `save(path, data)` that stores `data` as JSON so that a reader sees either the complete old file or the complete new one. If `data` cannot be written as JSON, the old file must survive and no temporary file may be left behind.
 
-```py starter
+```py given
 import json
-
-def save(path, data):
-    with open(path, "w") as f:
-        json.dump(data, f)
 ```
 ```py tests
 import json, os
@@ -403,7 +389,6 @@ Opening a file with `"w"` empties it right away. If anything fails after that, t
 
 ### Code
 ```py
-import json
 import os
 
 def save(path, data):
@@ -427,10 +412,6 @@ avoid: \.read\(, readlines
 
 A file has a header line `time,symbol,price,qty` and then one trade per line, perhaps billions. Write `vwap_by_symbol(path)` that returns a dictionary from symbol to the volume-weighted average price. Skip blank lines. For any other line that cannot be read, raise `ValueError` with the line number in the message (the header is line 1). Do not load the whole file.
 
-```py starter
-def vwap_by_symbol(path):
-    ...
-```
 ```py tests
 with open("t.csv", "w") as f: f.write("time,symbol,price,qty\n1,AAPL,190,100\n2,AAPL,192,300\n\n3,XOM,105,10\n")
 vwap_by_symbol("t.csv") == {"AAPL": 191.5, "XOM": 105.0}

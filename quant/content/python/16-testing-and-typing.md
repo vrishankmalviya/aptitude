@@ -166,10 +166,6 @@ medium | 13 | test design
 
 `spread_bps(bid, ask)` should return the spread divided by the mid price in basis points. When a price is missing (`None`), when it is not above zero, or when the bid is above the ask, it should return `None`. A locked market (bid equals ask) has a spread of 0. Write `check(fn)`. It gets an implementation and returns `True` if the implementation is right, and `False` if it is wrong. Your checks will be tried on a correct version and on six broken ones. An implementation that raises an error is wrong too.
 
-```py starter
-def check(fn):
-    return fn(99, 101) == 200
-```
 ```py tests
 def good(b, a):
     if b is None or a is None or b <= 0 or a <= 0 or b > a: return None
@@ -190,7 +186,7 @@ check(zero_bid) == False  # accepts a bid of 0
 ```
 
 ### Question
-You are the examiner. Find inputs on which a right and a wrong version give different answers. In the starter, `fn(99, 101) == 200` finds only some of the faults.
+You are the examiner. Find inputs on which a right and a wrong version give different answers. `fn(99, 101) == 200` alone finds only some of the faults.
 
 ### Logic
 Go through the description sentence by sentence and write one check for each rule:
@@ -261,14 +257,6 @@ medium | 13 | clock, dependency injection
 
 An exchange accepts at most `n` messages in any period of `window` seconds. Write a class `RateLimiter(n, window, clock)` with a method `allow()`. It returns `True` and counts the message if it may be sent now, and `False` otherwise. `clock()` returns the time in seconds. A message sent exactly `window` seconds ago no longer counts. Refused messages do not count.
 
-```py starter
-class RateLimiter:
-    def __init__(self, n, window, clock):
-        ...
-
-    def allow(self):
-        ...
-```
 ```py tests
 now = 0.0
 r = RateLimiter(2, 1.0, lambda: now)
@@ -325,10 +313,6 @@ def parse(text):
     qty, price = rest.split("@")
     return symbol, int(qty), float(price)
 ```
-```py starter
-def render(symbol, qty, price):
-    return f"{symbol} {qty}@{price:.2f}"
-```
 ```py tests
 render("AAPL", 100, 190.25) == "AAPL 100@190.25"
 def survives(*order): return parse(render(*order)) == order
@@ -340,7 +324,7 @@ all(survives("X", random.randint(-9999, 9999), random.uniform(0, 1e6)) for _ in 
 ```
 
 ### Question
-The starter prints two decimals. For which prices does the text then no longer hold the price that went in?
+Suppose you print two decimals. For which prices does the text then no longer hold the price that went in?
 
 ### Logic
 `:.2f` rounds, so 105.125 comes back as 105.12 or 105.13. You need a text that identifies the float exactly. Python's `repr` gives the shortest text that reads back as the same number, and an f-string without a format does the same.
@@ -355,9 +339,9 @@ The random check would have found this in the first ten tries, without anybody t
 ## Find the slow line
 hard | 14 | profiling, big O
 
-This works, but with a full day of trades it takes forever. It returns, for every trade, the highest price seen **before** it for the same symbol, or `None` for the first trade of a symbol. Make it fast without changing the result.
+`previous_high(trades)` below works, but with a full day of trades it takes forever. `trades` is a list of `(symbol, price)` in the order of time. The function returns, for every trade, the highest price seen **before** it for the same symbol, or `None` for the first trade of a symbol. Write a fast version with the same result.
 
-```py starter
+```py now
 def previous_high(trades):
     """trades is a list of (symbol, price) in time order."""
     out = []

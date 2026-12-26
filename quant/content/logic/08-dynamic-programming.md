@@ -122,14 +122,6 @@ easy | 8 | counting ways, dynamic programming
 
 You fill an order of `n` lots with pieces of 1, 2 or 3 lots, one after the other. Write `count_ways(n)`, which returns in how many different sequences this can be done.
 
-```py starter
-def count_ways(n):
-    if n < 0:
-        return 0
-    if n == 0:
-        return 1
-    return count_ways(n - 1) + count_ways(n - 2) + count_ways(n - 3)
-```
 ```py tests
 count_ways(1) == 1
 count_ways(3) == 4  # 1+1+1, 1+2, 2+1, 3
@@ -138,12 +130,8 @@ count_ways(0) == 1
 within(0.1, lambda: count_ways(24))
 count_ways(24) == 1389537
 ```
-```cpp starter
-long long count_ways(int n) {
-    if (n < 0) return 0;
-    if (n == 0) return 1;
-    return count_ways(n - 1) + count_ways(n - 2) + count_ways(n - 3);
-}
+```cpp head
+long long count_ways(int n)
 ```
 ```cpp tests
 count_ways(1) == 1
@@ -155,7 +143,7 @@ count_ways(30) == 53798080
 ```
 
 ### Question
-For 3 lots: 1 + 1 + 1, 1 + 2, 2 + 1, 3. The starter is right, but it asks for the same small numbers millions of times.
+For 3 lots: 1 + 1 + 1, 1 + 2, 2 + 1, 3. A function that only calls itself is right, but it asks for the same small numbers millions of times.
 
 ### Logic
 1. The last piece was 1, 2 or 3 lots. So the number of ways for `n` is the sum of the ways for `n - 1`, `n - 2` and `n - 3`.
@@ -183,17 +171,13 @@ long long count_ways(int n) {
     return c;
 }
 ```
-Putting `@cache` above the Python starter also passes all checks. It is a perfectly good first answer. Then say what it costs: memory for `n` numbers and a recursion of depth `n`.
+In Python, a function that calls itself, with `@cache` above it, also passes all checks. It is a perfectly good first answer. Then say what it costs: memory for `n` numbers and a recursion of depth `n`.
 
 ## The best stretch of days
 easy | 8 | maximum subarray
 
 `daily` holds the profit of each day. Write `best_stretch(daily)`, which returns the largest total of one or more days in a row. There is at least one day.
 
-```py starter
-def best_stretch(daily):
-    return max(daily)
-```
 ```py tests
 best_stretch([2, -5, 4, -1, 3, -6, 2]) == 6  # 4 - 1 + 3
 best_stretch([-3, -1, -2]) == -1  # one day at least
@@ -202,13 +186,12 @@ best_stretch([5]) == 5
 best_stretch([5, -9, 6]) == 6
 within(1, lambda: best_stretch([1, -1] * 100000))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-long long best_stretch(const std::vector<int>& daily) {
-    return *std::max_element(daily.begin(), daily.end());
-}
+```
+```cpp head
+long long best_stretch(const std::vector<int>& daily)
 ```
 ```cpp tests
 best_stretch({2, -5, 4, -1, 3, -6, 2}) == 6  // 4 - 1 + 3
@@ -239,9 +222,6 @@ def best_stretch(daily):
     return best
 ```
 ```cpp
-#include <algorithm>
-#include <vector>
-
 long long best_stretch(const std::vector<int>& daily) {
     long long ending = daily[0], best = daily[0];
     for (std::size_t i = 1; i < daily.size(); ++i) {
@@ -258,14 +238,6 @@ medium | 10 | coin change, dynamic programming
 
 An order must be filled exactly, with pieces of certain sizes, each as often as you like. Write `fewest_fills(qty, sizes)`, which returns the smallest number of pieces, or -1 if it cannot be done.
 
-```py starter
-def fewest_fills(qty, sizes):
-    count = 0
-    for s in sorted(sizes, reverse=True):
-        count += qty // s
-        qty %= s
-    return count if qty == 0 else -1
-```
 ```py tests
 fewest_fills(10, [1, 5, 8]) == 2  # 5 + 5, not 8 + 1 + 1
 fewest_fills(7, [2, 4]) == -1
@@ -274,19 +246,12 @@ fewest_fills(12, [5, 4]) == 3  # 4 + 4 + 4
 fewest_fills(1, [2]) == -1
 within(1.5, lambda: fewest_fills(20000, [3, 7, 11, 50]))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-int fewest_fills(int qty, std::vector<int> sizes) {
-    std::sort(sizes.rbegin(), sizes.rend());
-    int count = 0;
-    for (int s : sizes) {
-        count += qty / s;
-        qty %= s;
-    }
-    return qty == 0 ? count : -1;
-}
+```
+```cpp head
+int fewest_fills(int qty, std::vector<int> sizes)
 ```
 ```cpp tests
 fewest_fills(10, {1, 5, 8}) == 2  // 5 + 5, not 8 + 1 + 1
@@ -298,7 +263,7 @@ within(400, [] { fewest_fills(200000, {3, 7, 11, 50}); })
 ```
 
 ### Question
-The starter always takes the largest piece that fits. For 10 with 1, 5 and 8 that gives 8 + 1 + 1. For 12 with 5 and 4 it takes 5 + 5 and then cannot go on.
+A first idea is to take the largest piece that fits, again and again. For 10 with 1, 5 and 8 that gives 8 + 1 + 1. For 12 with 5 and 4 it takes 5 + 5 and then cannot go on.
 
 ### Logic
 1. State: the fewest pieces for exactly `q` shares.
@@ -319,9 +284,6 @@ def fewest_fills(qty, sizes):
     return best[qty] if best[qty] != impossible else -1
 ```
 ```cpp
-#include <algorithm>
-#include <vector>
-
 int fewest_fills(int qty, std::vector<int> sizes) {
     const int impossible = qty + 1;
     std::vector<int> best(qty + 1, impossible);
@@ -339,10 +301,6 @@ medium | 11 | states, dynamic programming, fees
 
 You can buy and sell one share as often as you want, but you hold at most one at a time, and every sell costs a fee. Write `best_profit(prices, fee)`, which returns the largest total profit.
 
-```py starter
-def best_profit(prices, fee):
-    return 0
-```
 ```py tests
 best_profit([1, 3, 2, 8, 4, 9], 2) == 8  # 1 to 8 and 4 to 9, minus two fees
 best_profit([1, 3, 2, 8, 4, 9], 100) == 0
@@ -352,12 +310,11 @@ best_profit([], 1) == 0
 best_profit([1, 3, 1, 3], 1) == 2
 best_profit([1, 5, 4, 8], 3) == 4  # one long trade beats two short ones
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int best_profit(const std::vector<int>& prices, int fee) {
-    return 0;
-}
+```
+```cpp head
+int best_profit(const std::vector<int>& prices, int fee)
 ```
 ```cpp tests
 best_profit({1, 3, 2, 8, 4, 9}, 2) == 8  // 1 to 8 and 4 to 9, minus two fees
@@ -389,7 +346,6 @@ def best_profit(prices, fee):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int best_profit(const std::vector<int>& prices, int fee) {
     if (prices.empty()) return 0;
@@ -409,10 +365,6 @@ hard | 14 | states, dynamic programming
 
 Now you may buy and sell at most `k` times in total, holding at most one share at a time, without fees. Write `best_with(prices, k)`, which returns the largest total profit.
 
-```py starter
-def best_with(prices, k):
-    return 0
-```
 ```py tests
 best_with([3, 3, 5, 0, 0, 3, 1, 4], 2) == 6  # 0 to 3 and 1 to 4
 best_with([1, 2, 3, 4, 5], 2) == 4  # one trade is enough
@@ -423,12 +375,11 @@ best_with([1, 5], 0) == 0
 best_with([], 2) == 0
 within(1.5, lambda: best_with([i % 10 for i in range(1000)], 100))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int best_with(const std::vector<int>& prices, int k) {
-    return 0;
-}
+```
+```cpp head
+int best_with(const std::vector<int>& prices, int k)
 ```
 ```cpp tests
 best_with({3, 3, 5, 0, 0, 3, 1, 4}, 2) == 6  // 0 to 3 and 1 to 4
@@ -467,7 +418,6 @@ def best_with(prices, k):
 ```cpp
 #include <algorithm>
 #include <limits>
-#include <vector>
 
 int best_with(const std::vector<int>& prices, int k) {
     std::vector<int> flat(k + 1, 0), holding(k + 1, std::numeric_limits<int>::min() / 2);
@@ -486,10 +436,6 @@ hard | 15 | edit distance, dynamic programming
 
 Two data sources spell company names differently. Write `distance(a, b)`, which returns the smallest number of single changes that turn `a` into `b`. A change inserts a letter, deletes a letter, or replaces one letter by another.
 
-```py starter
-def distance(a, b):
-    return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b))
-```
 ```py tests
 distance("kitten", "sitting") == 3
 distance("ALPHABET", "ALPHBET") == 1  # one letter is missing
@@ -499,15 +445,12 @@ distance("AB", "BA") == 2
 distance("BERKSHIRE", "BERKSHIER") == 2
 within(1.5, lambda: distance("AB" * 200, "BA" * 200))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <string_view>
-
-int distance(std::string_view a, std::string_view b) {
-    int d = static_cast<int>(std::max(a.size(), b.size()) - std::min(a.size(), b.size()));
-    for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i) d += a[i] != b[i];
-    return d;
-}
+```
+```cpp head
+int distance(std::string_view a, std::string_view b)
 ```
 ```cpp tests
 distance("kitten", "sitting") == 3
@@ -521,7 +464,7 @@ within(600, [&] { distance(x, y); })
 ```
 
 ### Question
-From "kitten" to "sitting": k becomes s, e becomes i, and a g is added. Three changes. The starter compares place by place, so one missing letter makes everything behind it look wrong.
+From "kitten" to "sitting": k becomes s, e becomes i, and a g is added. Three changes. If you compare place by place, one missing letter makes everything behind it look wrong.
 
 ### Logic
 1. State: the distance between the first `i` letters of `a` and the first `j` letters of `b`.
@@ -545,9 +488,7 @@ def distance(a, b):
     return before[-1]
 ```
 ```cpp
-#include <algorithm>
 #include <numeric>
-#include <string_view>
 #include <vector>
 
 int distance(std::string_view a, std::string_view b) {

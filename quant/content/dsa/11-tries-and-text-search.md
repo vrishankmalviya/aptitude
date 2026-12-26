@@ -175,13 +175,10 @@ part: A tree of letters
 
 Write a class with `add(symbol, volume)` and `suggest(prefix)`: the symbol with the largest volume among all that start with `prefix`, or an empty text. All symbols and all volumes are different, and each symbol is added once. `suggest` may take only as many steps as the prefix has letters.
 
-```py starter
+```py head
 class Suggest:
     def add(self, symbol, volume):
-        pass
-
     def suggest(self, prefix):
-        return ""
 ```
 ```py tests
 s = Suggest()
@@ -191,13 +188,14 @@ s.suggest("") == "META"
 s.add("MSC", 99)
 [s.suggest(p) for p in ("M", "MSC", "MSCI", "MSF")] == ["MSC", "MSC", "MSCI", "MSFT"]
 ```
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Suggest {
 public:
-    void add(const std::string& symbol, int volume) {}
-    std::string suggest(const std::string& prefix) const { return ""; }
+    void add(const std::string& symbol, int volume);
+    std::string suggest(const std::string& prefix) const;
 };
 ```
 ```cpp tests
@@ -215,11 +213,11 @@ s.suggest("M") == "MSC"
 s.suggest("MSCI") == "MSCI"
 s.suggest("MSF") == "MSFT"
 ```
-```cs starter
+```cs head
 public class Suggest
 {
-    public void Add(string symbol, int volume) { }
-    public string Best(string prefix) => "";    // this is suggest
+    public void Add(string symbol, int volume) { ... }
+    public string Best(string prefix) { ... }
 }
 ```
 ```cs tests
@@ -270,7 +268,6 @@ class Suggest:
 ```cpp
 #include <map>
 #include <memory>
-#include <string>
 
 class Suggest {
     struct Node {
@@ -351,11 +348,6 @@ part: The longest rule that fits
 
 `rules` is a table from a prefix to a fee. Write `fee(rules, code)`: the fee of the longest prefix of `code` that has a rule, or -1. There can be many rules, but a code has at most 12 letters. You do not need a trie for this, but do not go through all the rules.
 
-```py starter
-def fee(rules, code):
-    best = max((p for p in rules if code.startswith(p)), key=len, default=None)
-    return -1 if best is None else rules[best]
-```
 ```py tests
 rules = {"ES": 5, "ESZ": 4, "ESZ6": 3, "N": 9}
 [fee(rules, c) for c in ("ESZ6", "ESZ6C", "ESZ7", "ESH7", "NQ", "CL", "E")] == [3, 3, 4, 5, 9, -1, -1]
@@ -365,13 +357,12 @@ fee({}, "CL") == -1
 many = {f"{i:05}": i for i in range(20000)}
 within(0.1, lambda: [fee(many, f"{i:05}XYZ") for i in range(400)])
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <unordered_map>
-
-int fee(const std::unordered_map<std::string, int>& rules, const std::string& code) {
-    return -1;
-}
+```
+```cpp head
+int fee(const std::unordered_map<std::string, int>& rules, const std::string& code)
 ```
 ```cpp tests
 std::unordered_map<std::string, int> rules{{"ES", 5}, {"ESZ", 4}, {"ESZ6", 3}, {"N", 9}};
@@ -386,11 +377,8 @@ fee({{"", 1}}, "CL") == 1
 fee({{"", 1}, {"CL", 2}}, "CL") == 2
 fee({}, "CL") == -1
 ```
-```cs starter
+```cs head
 int Fee(Dictionary<string, int> rules, string code)
-{
-    return -1;
-}
 ```
 ```cs tests
 var rules = new Dictionary<string, int> { ["ES"] = 5, ["ESZ"] = 4, ["ESZ6"] = 3, ["N"] = 9 };
@@ -423,9 +411,6 @@ def fee(rules, code):
     return -1
 ```
 ```cpp
-#include <string>
-#include <unordered_map>
-
 int fee(const std::unordered_map<std::string, int>& rules, const std::string& code) {
     for (std::string prefix = code;; prefix.pop_back()) {
         if (auto it = rules.find(prefix); it != rules.end()) return it->second;
@@ -479,14 +464,6 @@ part: Do not go back
 
 Each tick is up (`U`) or down (`D`). Write a class `Pattern(p)` with `next(tick)`: it gets one tick of a stream and returns true if the last ticks, this one included, are exactly the pattern. Occurrences can overlap. You may not store the stream, only the pattern, its table and one number. In C++ and C# the method is called `feed` and `Feed`.
 
-```py starter
-class Pattern:
-    def __init__(self, p):
-        self.p = p
-
-    def next(self, tick):
-        return False
-```
 ```py tests
 def hits(p, stream): m = Pattern(p); return [i for i, t in enumerate(stream) if m.next(t)]
 hits("UDU", "UDUDUUDU") == [2, 4, 7]
@@ -498,13 +475,14 @@ hits("UDD", "UUUU") == []
 import itertools
 all(hits(p, s) == [i for i in range(len(s)) if s[: i + 1].endswith(p)] for p in ("UDUU", "UUDUU", "UDUDU") for s in map("".join, itertools.product("UD", repeat=9)))
 ```
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Pattern {
 public:
-    explicit Pattern(const std::string& p) {}
-    bool feed(char tick) { return false; }
+    explicit Pattern(const std::string& p);
+    bool feed(char tick);
 };
 ```
 ```cpp tests
@@ -517,10 +495,10 @@ hits("UUD", "UUUUDUUD") == {4, 7}
 hits("UDD", "UUUU").empty()
 hits("UUDUU", "UUDUUDUUUDUU") == {4, 7, 11}
 ```
-```cs starter
+```cs head
 public class Pattern(string p)
 {
-    public bool Feed(char tick) => false;
+    public bool Feed(char tick) { ... }
 }
 ```
 ```cs tests
@@ -567,7 +545,6 @@ class Pattern:
         return True
 ```
 ```cpp
-#include <string>
 #include <vector>
 
 class Pattern {
@@ -652,10 +629,6 @@ part: Compare texts as numbers
 
 A log was partly written twice. Write `repeated(text, m)`: the first place in the text where a piece of `m` letters begins that was already there earlier, or -1. The two pieces may overlap. The text can have 100,000 letters and `m` can be 10,000, so do not compare all pieces letter by letter.
 
-```py starter
-def repeated(text, m):
-    return -1
-```
 ```py tests
 repeated("BUYSELLBUY", 3) == 7
 repeated("BUYSELLBUY", 4) == -1
@@ -670,12 +643,11 @@ repeated(long, 4000) == -1
 within(1.5, lambda: repeated(long + "-" + long[100:4100], 4000))
 repeated(long + "-" + long[100:4100], 4000) == 30001
 ```
-```cpp starter
+```cpp given
 #include <string>
-
-int repeated(const std::string& text, int m) {
-    return -1;
-}
+```
+```cpp head
+int repeated(const std::string& text, int m)
 ```
 ```cpp tests
 repeated("BUYSELLBUY", 3) == 7
@@ -692,11 +664,8 @@ text += "-" + text.substr(100, 4000);
 within(150, [&] { repeated(text, 4000); })
 repeated(text, 4000) == 30001
 ```
-```cs starter
+```cs head
 int Repeated(string text, int m)
-{
-    return -1;
-}
 ```
 ```cs tests
 Repeated("BUYSELLBUY", 3) == 7
@@ -740,7 +709,6 @@ def repeated(text, m):
     return -1
 ```
 ```cpp
-#include <string>
 #include <string_view>
 #include <unordered_map>
 

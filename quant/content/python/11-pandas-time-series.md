@@ -176,11 +176,8 @@ easy | 7 | resample, bars
 
 `ticks` is a DataFrame with a sorted time index and the columns `price` and `size`. Write `bars(ticks, rule)` that returns `open`, `high`, `low`, `close` and `volume` per interval, for example with `rule="1h"`. Leave out intervals without a trade.
 
-```py starter
+```py given
 import pandas as pd
-
-def bars(ticks, rule):
-    ...
 ```
 ```py tests
 import pandas as pd
@@ -202,8 +199,6 @@ Every hour in which something traded becomes one row. Quiet hours do not appear.
 
 ### Code
 ```py
-import pandas as pd
-
 def bars(ticks, rule):
     out = ticks["price"].resample(rule).ohlc()
     out["volume"] = ticks["size"].resample(rule).sum()
@@ -257,11 +252,8 @@ medium | 12 | merge_asof, execution
 
 `trades` has `time`, `symbol`, `side` (`1` for a buy, `-1` for a sell) and `price`. `quotes` has `time`, `symbol`, `bid` and `ask`. Neither is sorted. Write `slippage(trades, quotes)` that returns a Series with, for each trade **in its original order**, `side * (price - mid) / mid` in basis points. Mid is the middle of the last quote at or before the trade. Use `NaN` when that quote is older than 2 seconds or does not exist.
 
-```py starter
+```py given
 import pandas as pd
-
-def slippage(trades, quotes):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -286,8 +278,6 @@ The first trade buys A at 100.10 at 09:30:01.5. The last quote before it is from
 
 ### Code
 ```py
-import pandas as pd
-
 def slippage(trades, quotes):
     left = trades.reset_index(drop=True).rename_axis("row").reset_index().sort_values("time")
     m = pd.merge_asof(left, quotes.sort_values("time"), on="time", by="symbol", tolerance=pd.Timedelta("2s"))
@@ -302,11 +292,8 @@ medium | 9 | resample, returns
 
 `close` is a Series of daily closes with a time index. Write `monthly_returns(close)` that returns the return of each month from the last close of the previous month. The first month has no earlier month, so it is measured from the first close in the data.
 
-```py starter
+```py given
 import pandas as pd
-
-def monthly_returns(close):
-    ...
 ```
 ```py tests
 import pandas as pd
@@ -326,8 +313,6 @@ February starts from the January close of 110, not from the first February price
 
 ### Code
 ```py
-import pandas as pd
-
 def monthly_returns(close):
     ends = close.resample("ME").last()
     out = ends.pct_change(fill_method=None)
@@ -374,15 +359,9 @@ hard | 15 | rolling, look-ahead, signals
 
 Write `zscore(close, n)`: how far each close is from the mean of the `n` closes **before** it, in units of their sample standard deviation. The current close must not be part of the mean or the deviation. Rows without `n` earlier closes are `NaN`, and a deviation of zero gives `NaN` too. Then write `holds_up(fn, close, n)` that returns `True` if the values of `fn(close, n)` do not change when the future is cut off: for every possible cut, the results up to that point must be the same as in the full run.
 
-```py starter
+```py given
 import numpy as np
 import pandas as pd
-
-def zscore(close, n):
-    ...
-
-def holds_up(fn, close, n):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -418,9 +397,6 @@ For `holds_up`:
 
 ### Code
 ```py
-import numpy as np
-import pandas as pd
-
 def zscore(close, n):
     past = close.shift(1).rolling(n)
     return (close - past.mean()) / past.std().replace(0.0, np.nan)

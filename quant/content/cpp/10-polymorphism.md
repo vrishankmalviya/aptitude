@@ -255,20 +255,18 @@ struct FeeModel {
     virtual double fee(int qty, double price) const = 0;
 };
 ```
-```cpp starter
+```cpp head
 struct PerShare : FeeModel {
-    PerShare(double rate, double minimum) {}
-    double fee(int qty, double price) const override { return 0; }
+    PerShare(double rate, double minimum);
+    double fee(int qty, double price) const override;
 };
 
 struct Percent : FeeModel {
-    explicit Percent(double fraction) {}
-    double fee(int qty, double price) const override { return 0; }
+    explicit Percent(double fraction);
+    double fee(int qty, double price) const override;
 };
 
-double total_fees(const std::vector<std::unique_ptr<FeeModel>>& models, int qty, double price) {
-    return 0;
-}
+double total_fees(const std::vector<std::unique_ptr<FeeModel>>& models, int qty, double price)
 ```
 ```cpp tests
 near(PerShare(0.005, 1.0).fee(1000, 50), 5.0)
@@ -388,10 +386,8 @@ struct Cancel { int id; };
 struct Trade  { int id; int qty; };
 using Message = std::variant<Add, Cancel, Trade>;
 ```
-```cpp starter
-int on_message(std::map<int, int>& open, const Message& message) {
-    return 0;
-}
+```cpp head
+int on_message(std::map<int, int>& open, const Message& message)
 ```
 ```cpp tests
 std::map<int, int> open;
@@ -463,16 +459,17 @@ hard | 15 | type erasure, function pointers
 
 `std::function` can hold any callable, but it may allocate memory for a large one. Write `FunctionRef<R(Args...)>`, a light **view** of a callable: it does not own it, it never allocates, and it is the size of two pointers. It is used for parameters, like `string_view` for strings.
 
-```cpp starter
+```cpp given
 template <class Signature>
 class FunctionRef;
-
+```
+```cpp head
 template <class R, class... Args>
 class FunctionRef<R(Args...)> {
 public:
     template <class F>
-    FunctionRef(F&& f) {}
-    R operator()(Args... args) const { return R(); }
+    FunctionRef(F&& f);
+    R operator()(Args... args) const;
 };
 ```
 ```cpp tests
@@ -511,9 +508,6 @@ This trick, "forget the type but keep a function that remembers it", is called t
 #include <memory>
 #include <type_traits>
 #include <utility>
-
-template <class Signature>
-class FunctionRef;
 
 template <class R, class... Args>
 class FunctionRef<R(Args...)> {

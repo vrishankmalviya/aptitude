@@ -156,10 +156,6 @@ easy | 8 | stacks, matching
 
 A formula may contain `()`, `[]` and `{}`. Write `is_balanced(text)`, which says whether every bracket is closed by the right partner in the right order. All other characters are ignored.
 
-```py starter
-def is_balanced(text):
-    return text.count("(") == text.count(")")
-```
 ```py tests
 is_balanced("max(0, s - [k + {r}])") == True
 is_balanced("(a]") == False
@@ -169,13 +165,12 @@ is_balanced("((") == False  # never closed
 is_balanced("") == True
 is_balanced("no brackets") == True
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <string_view>
-
-bool is_balanced(std::string_view text) {
-    return std::ranges::count(text, '(') == std::ranges::count(text, ')');
-}
+```
+```cpp head
+bool is_balanced(std::string_view text)
 ```
 ```cpp tests
 is_balanced("max(0, s - [k + {r}])") == true
@@ -210,7 +205,6 @@ def is_balanced(text):
 ```
 ```cpp
 #include <string>
-#include <string_view>
 
 bool is_balanced(std::string_view text) {
     std::string waiting;
@@ -233,10 +227,6 @@ medium | 10 | monotonic stack
 
 Write `days_until_higher(prices)`. For each day it returns how many days you have to wait until the price is **strictly** higher, or 0 if that never happens.
 
-```py starter
-def days_until_higher(prices):
-    return [0] * len(prices)
-```
 ```py tests
 days_until_higher([30, 28, 25, 27, 31]) == [4, 3, 1, 1, 0]
 days_until_higher([1, 2, 3]) == [1, 1, 0]
@@ -245,12 +235,11 @@ days_until_higher([5, 5, 6]) == [2, 1, 0]  # equal is not higher
 days_until_higher([]) == []
 within(1.5, lambda: days_until_higher(list(range(100000, 0, -1)) + [200000]))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> days_until_higher(const std::vector<int>& prices) {
-    return std::vector<int>(prices.size(), 0);
-}
+```
+```cpp head
+std::vector<int> days_until_higher(const std::vector<int>& prices)
 ```
 ```cpp tests
 days_until_higher({30, 28, 25, 27, 31}) == {4, 3, 1, 1, 0}
@@ -289,8 +278,6 @@ def days_until_higher(prices):
     return wait
 ```
 ```cpp
-#include <vector>
-
 std::vector<int> days_until_higher(const std::vector<int>& prices) {
     std::vector<int> wait(prices.size(), 0), waiting;
     for (int day = 0; day < static_cast<int>(prices.size()); ++day) {
@@ -310,10 +297,6 @@ medium | 12 | queues, realised profit
 
 Each trade is a pair of shares and price, with negative shares for a sell. A sell always closes the oldest shares you still have. Write `realised(trades)`, which returns the total profit of all sells. You never sell more than you hold.
 
-```py starter
-def realised(trades):
-    return 0
-```
 ```py tests
 realised([(100, 10), (50, 12), (-120, 15)]) == 560  # 100 * 5 + 20 * 3
 realised([(100, 10)]) == 0  # nothing sold yet
@@ -327,10 +310,8 @@ within(1.5, lambda: realised([(1, 10)] * 60000 + [(-1, 11)] * 60000))
 
 struct Trade { int qty; long long price; };
 ```
-```cpp starter
-long long realised(const std::vector<Trade>& trades) {
-    return 0;
-}
+```cpp head
+long long realised(const std::vector<Trade>& trades)
 ```
 ```cpp tests
 realised({{100, 10}, {50, 12}, {-120, 15}}) == 560  // 100 * 5 + 20 * 3
@@ -403,10 +384,6 @@ medium | 10 | stacks, parsing
 
 Signals are often stored with the operator **behind** its two inputs, because then no brackets are needed: `3 4 + 2 *` means (3 + 4) * 2. Write `calculate(tokens)`. The operators are `+`, `-`, `*`, `min` and `max`, everything else is a whole number. The formula is always valid.
 
-```py starter
-def calculate(tokens):
-    return int(tokens[0])
-```
 ```py tests
 calculate(["3", "4", "+", "2", "*"]) == 14
 calculate(["5"]) == 5
@@ -415,13 +392,12 @@ calculate(["1", "2", "3", "*", "+"]) == 7
 calculate(["7", "-3", "max", "4", "min"]) == 4
 calculate(["-3", "-4", "*"]) == 12
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-int calculate(const std::vector<std::string>& tokens) {
-    return std::stoi(tokens[0]);
-}
+```
+```cpp head
+int calculate(const std::vector<std::string>& tokens)
 ```
 ```cpp tests
 calculate({"3", "4", "+", "2", "*"}) == 14
@@ -465,8 +441,6 @@ def calculate(tokens):
 #include <algorithm>
 #include <functional>
 #include <map>
-#include <string>
-#include <vector>
 
 int calculate(const std::vector<std::string>& tokens) {
     static const std::map<std::string, std::function<int(int, int)>> apply{
@@ -494,10 +468,6 @@ hard | 14 | monotonic queue, windows
 
 Write `rolling_max(prices, n)`, which returns the highest price of every `n` neighbouring prices. The first window ends at position `n - 1`. If there are fewer than `n` prices, return an empty list. The work must not grow with `n`.
 
-```py starter
-def rolling_max(prices, n):
-    return [max(prices[i:i + n]) for i in range(len(prices) - n + 1)]
-```
 ```py tests
 rolling_max([1, 3, -1, -3, 5, 3, 6, 7], 3) == [3, 3, 5, 5, 6, 7]
 rolling_max([9, 8, 7, 6], 2) == [9, 8, 7]
@@ -506,16 +476,12 @@ rolling_max([4], 1) == [4]
 rolling_max([5, 5, 1, 1], 2) == [5, 5, 1]  # equal values
 within(0.15, lambda: rolling_max(list(range(12000, 0, -1)), 6000))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-std::vector<int> rolling_max(const std::vector<int>& prices, std::size_t n) {
-    std::vector<int> out;
-    for (std::size_t i = 0; i + n <= prices.size(); ++i)
-        out.push_back(*std::max_element(prices.begin() + i, prices.begin() + i + n));
-    return out;
-}
+```
+```cpp head
+std::vector<int> rolling_max(const std::vector<int>& prices, std::size_t n)
 ```
 ```cpp tests
 rolling_max({1, 3, -1, -3, 5, 3, 6, 7}, 3) == {3, 3, 5, 5, 6, 7}
@@ -529,7 +495,7 @@ within(60, [&] { rolling_max(falling, 20000); })
 ```
 
 ### Question
-For 1, 3, -1, -3, 5 with windows of 3 the highest are 3, 3, 5. The starter is right, but looks at every element `n` times.
+For 1, 3, -1, -3, 5 with windows of 3 the highest are 3, 3, 5. Taking the largest of each window on its own is right, but looks at every element `n` times.
 
 ### Logic
 1. When a new price comes in, every earlier price that is **lower or equal** is out of the game. It is older, so it leaves the window sooner, and it can never be the highest again.
@@ -557,7 +523,6 @@ def rolling_max(prices, n):
 ```
 ```cpp
 #include <deque>
-#include <vector>
 
 std::vector<int> rolling_max(const std::vector<int>& prices, std::size_t n) {
     std::deque<std::size_t> candidates;

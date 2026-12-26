@@ -280,12 +280,8 @@ part: Dictionaries
 
 You get trades as tuples `(symbol, quantity)`, sells are negative. Write `Positions(trades)` that returns the sum per symbol.
 
-```cs starter
+```cs head
 Dictionary<string, int> Positions(List<(string symbol, int quantity)> trades)
-{
-    var result = new Dictionary<string, int>();
-    return result;
-}
 ```
 ```cs tests
 Positions([("AAPL", 100), ("MSFT", 50), ("AAPL", -30)]) == new Dictionary<string, int> { ["AAPL"] = 70, ["MSFT"] = 50 }
@@ -375,11 +371,8 @@ part: Text never changes
 
 Write `Mask(account)` for a log file: all characters except the last four become `*`. A text with four characters or fewer is hidden completely.
 
-```cs starter
+```cs head
 string Mask(string account)
-{
-    return account;
-}
 ```
 ```cs tests
 Mask("DE4450010517") == "********0517"
@@ -412,13 +405,11 @@ part: From text to numbers
 
 A file has lines such as `AAPL,100,190.50`. Write `ParseTrade(line)` that returns `(ok, symbol, quantity, price)`. For a good line `ok` is true. A line is bad if it does not have exactly three parts, if the symbol is empty, if quantity or price is not a number, or if the quantity is 0 or the price is not above 0. For a bad line return `(false, "", 0, 0m)`. Spaces around the parts are allowed.
 
-```cs starter
+```cs given
 using System.Globalization;
-
+```
+```cs head
 (bool ok, string symbol, int quantity, decimal price) ParseTrade(string line)
-{
-    return (false, "", 0, 0m);
-}
 ```
 ```cs tests
 ParseTrade("AAPL,100,190.50") == (true, "AAPL", 100, 190.50m)
@@ -444,8 +435,6 @@ Bad lines are normal in files from others, so nothing may throw. Which method sa
 
 ### Code
 ```cs
-using System.Globalization;
-
 (bool ok, string symbol, int quantity, decimal price) ParseTrade(string line)
 {
     var bad = (false, "", 0, 0m);
@@ -526,11 +515,8 @@ part: Which container
 
 Write `Busiest(symbols, n)`. You get the symbol of every trade. Return the `n` symbols with the most trades, the busiest first. Equal counts are ordered by the name, A before Z. If there are fewer symbols than `n`, return all.
 
-```cs starter
+```cs head
 List<string> Busiest(string[] symbols, int n)
-{
-    return [];
-}
 ```
 ```cs tests
 Busiest(["AAPL", "MSFT", "AAPL", "NVDA", "MSFT", "AAPL"], 2) == ["AAPL", "MSFT"]

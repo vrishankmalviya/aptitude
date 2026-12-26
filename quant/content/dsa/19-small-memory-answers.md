@@ -180,19 +180,12 @@ def places(x, k, size):
     step = (h >> 32) | 1
     return [(h + i * step) % 2**64 % size for i in range(k)]
 ```
-```py starter
+```py head
 class Bloom:
     def __init__(self, size, k):
-        self.size, self.k = size, k
-
     def add(self, x):
-        pass
-
     def maybe(self, x):
-        return True
-
     def full(self):
-        return 0.0
 ```
 ```py tests
 b = Bloom(1000, 4)
@@ -225,13 +218,13 @@ std::vector<size_t> places(const std::string& x, int k, size_t size) {
     return out;
 }
 ```
-```cpp starter
+```cpp head
 class Bloom {
 public:
-    Bloom(size_t size, int k) {}
-    void add(const std::string& x) {}
-    bool maybe(const std::string& x) const { return true; }
-    double full() const { return 0; }
+    Bloom(size_t size, int k);
+    void add(const std::string& x);
+    bool maybe(const std::string& x) const;
+    double full() const;
 };
 ```
 ```cpp tests
@@ -262,12 +255,12 @@ int[] Places(string x, int k, int size)
     return [.. Enumerable.Range(0, k).Select(i => (int)(unchecked(h + (ulong)i * step) % (ulong)size))];
 }
 ```
-```cs starter
+```cs head
 public class Bloom(int size, Func<string, int[]> places)
 {
-    public void Add(string x) { }
-    public bool Maybe(string x) => true;
-    public double Full() => 0;
+    public void Add(string x) { ... }
+    public bool Maybe(string x) { ... }
+    public double Full() { ... }
 }
 ```
 ```cs tests
@@ -403,19 +396,12 @@ def place(row, x, width):
         h = (h ^ c) * 1099511628211 % 2**64
     return (h >> 17) % width
 ```
-```py starter
+```py head
 class Sketch:
     def __init__(self, rows, width):
-        self.rows, self.width = rows, width
-
     def add(self, x, n):
-        pass
-
     def count(self, x):
-        return 0
-
     def merge(self, other):
-        pass
 ```
 ```py tests
 s = Sketch(4, 200)
@@ -443,13 +429,13 @@ size_t place(int row, const std::string& x, size_t width) {
     return (h >> 17) % width;
 }
 ```
-```cpp starter
+```cpp head
 class Sketch {
 public:
-    Sketch(int rows, size_t width) {}
-    void add(const std::string& x, int n) {}
-    int count(const std::string& x) const { return 0; }
-    void merge(const Sketch& other) {}
+    Sketch(int rows, size_t width);
+    void add(const std::string& x, int n);
+    int count(const std::string& x) const;
+    void merge(const Sketch& other);
 };
 ```
 ```cpp tests
@@ -481,12 +467,12 @@ int Place(int row, string x, int width)
     return (int)((h >> 17) % (ulong)width);
 }
 ```
-```cs starter
+```cs head
 public class Sketch(int rows, int width, Func<int, string, int> place)
 {
-    public void Add(string x, int n) { }
-    public int Count(string x) => 0;
-    public void Merge(Sketch other) { }
+    public void Add(string x, int n) { ... }
+    public int Count(string x) { ... }
+    public void Merge(Sketch other) { ... }
 }
 ```
 ```cs tests
@@ -608,11 +594,6 @@ part: The most frequent ones
 
 Write `busy(stream, k)`: all symbols that make up **more than** 1/k of the stream, in alphabetical order. You may go through the stream twice, but you may never hold more than `k - 1` counters. `k` is at least 2.
 
-```py starter
-def busy(stream, k):
-    from collections import Counter
-    return sorted(x for x, n in Counter(stream).items() if n * k > len(stream))
-```
 ```py tests
 busy(["A", "B", "A", "C", "A"], 2) == ["A"]
 busy(["A", "B", "A", "B"], 2) == []  # exactly half is not more than half
@@ -624,13 +605,12 @@ busy(["B"] * 30 + ["A"] * 40 + [f"S{i}" for i in range(29)], 4) == ["A", "B"]
 import inspect
 "Counter(" not in inspect.getsource(busy)  # it would hold one counter for each symbol
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-std::vector<std::string> busy(const std::vector<std::string>& stream, int k) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::string> busy(const std::vector<std::string>& stream, int k)
 ```
 ```cpp tests
 busy({"A", "B", "A", "C", "A"}, 2) == {"A"}
@@ -644,11 +624,8 @@ s.insert(s.end(), 40, "A");
 for (int i = 0; i < 29; ++i) { s.push_back("S" + std::to_string(i)); }
 busy(s, 4) == {"A", "B"}
 ```
-```cs starter
+```cs head
 string[] Busy(string[] stream, int k)
-{
-    return [];
-}
 ```
 ```cs tests
 Busy(["A", "B", "A", "C", "A"], 2) == ["A"]
@@ -688,8 +665,6 @@ def busy(stream, k):
 ```
 ```cpp
 #include <map>
-#include <string>
-#include <vector>
 
 std::vector<std::string> busy(const std::vector<std::string>& stream, int k) {
     std::map<std::string, size_t> counters;
@@ -761,22 +736,8 @@ This is why the second pass is not optional. The method says: "**If** there is a
 medium | 11 | percentiles, histogram
 part: Percentiles from buckets
 
-Write a class for latencies (whole numbers from 1 up). `add(v)` counts a value. `percentile(p)` with p from above 0 up to 1 returns an upper border: at least a share p of all values is not larger than it. Use buckets by powers of two: bucket b holds the values from 2ᵇ to 2ᵇ⁺¹ - 1, and its upper border is 2ᵇ⁺¹ - 1. `merge(other)` adds the values of another one. Without values, the answer is 0.
+Write a class `Latency` for latencies (whole numbers from 1 up). `add(v)` counts a value. `percentile(p)` with p from above 0 up to 1 returns an upper border: at least a share p of all values is not larger than it. Use buckets by powers of two: bucket b holds the values from 2ᵇ to 2ᵇ⁺¹ - 1, and its upper border is 2ᵇ⁺¹ - 1. `merge(other)` adds the values of another one. Without values, the answer is 0.
 
-```py starter
-class Latency:
-    def __init__(self):
-        self.values = []
-
-    def add(self, v):
-        self.values.append(v)
-
-    def percentile(self, p):
-        return 0
-
-    def merge(self, other):
-        self.values += other.values
-```
 ```py tests
 a = Latency()
 a.percentile(0.5) == 0
@@ -792,12 +753,12 @@ b.merge(c)
 import sys
 sum(sys.getsizeof(x) for x in vars(b).values()) < 3000
 ```
-```cpp starter
+```cpp head
 class Latency {
 public:
-    void add(unsigned v) {}
-    unsigned percentile(double p) const { return 0; }
-    void merge(const Latency& other) {}
+    void add(unsigned v);
+    unsigned percentile(double p) const;
+    void merge(const Latency& other);
 };
 ```
 ```cpp tests
@@ -817,12 +778,12 @@ b.percentile(0.51) == 1023u
 c.percentile(0.01) == 1023u
 sizeof(Latency) < 1000u
 ```
-```cs starter
+```cs head
 public class Latency
 {
-    public void Add(uint v) { }
-    public uint Percentile(double p) => 0;
-    public void Merge(Latency other) { }
+    public void Add(uint v) { ... }
+    public uint Percentile(double p) { ... }
+    public void Merge(Latency other) { ... }
 }
 ```
 ```cs tests

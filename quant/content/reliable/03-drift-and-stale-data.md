@@ -183,10 +183,6 @@ medium | 11 | PSI, bins, logarithm
 
 Write `psi(shares, edges, today)`. The reference was cut into parts at the sorted `edges`, and `shares` are its shares, one more than there are edges. A value belongs to part 0 if it is below the first edge, to the last part if it is at or above the last edge, and in general to part `i` if it is at or above edge `i - 1` and below edge `i`. Compute the share of `today` in each part. Raise **every** share, on both sides, to at least 0.0001. Return the sum of `(t - r) * ln(t / r)`.
 
-```py starter
-def psi(shares, edges, today):
-    return 0.0
-```
 ```py tests
 near(psi([0.5, 0.5], [0], [-1, 1, -2, 2]), 0.0)
 near(psi([0.5, 0.5], [0], [1, 1, 1, -1]), 0.274653, 1e-6)
@@ -194,12 +190,11 @@ near(psi([0.25, 0.5, 0.25], [-1, 1], [-1, 0, 1, 1]), 2.128516, 1e-5)  # an edge 
 near(psi([1.0, 0.0], [0], [-3, -2, 5, 6]), 4.604318, 1e-5)
 near(psi([0.1] * 10, [i / 10 for i in range(1, 10)], [i / 1000 for i in range(1000)]), 0.0)
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-double psi(const std::vector<double>& shares, const std::vector<double>& edges, const std::vector<double>& today) {
-    return 0;
-}
+```
+```cpp head
+double psi(const std::vector<double>& shares, const std::vector<double>& edges, const std::vector<double>& today)
 ```
 ```cpp tests
 near(psi({0.5, 0.5}, {0}, {-1, 1, -2, 2}), 0.0)
@@ -236,7 +231,6 @@ def psi(shares, edges, today):
 ```cpp
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 double psi(const std::vector<double>& shares, const std::vector<double>& edges, const std::vector<double>& today) {
     std::vector<double> counts(shares.size());
@@ -261,10 +255,6 @@ Write `first_alarm(values, mean, slack, limit)`. It keeps two sums that begin at
 
 Return the index of the first value after which one of the sums is **above** `limit`, or -1 if that never happens.
 
-```py starter
-def first_alarm(values, mean, slack, limit):
-    return -1
-```
 ```py tests
 first_alarm([10, 10, 13, 13, 13, 13], 10, 1, 5) == 4
 first_alarm([10, 7, 7, 7, 7], 10, 1, 5) == 3  # it also falls
@@ -273,12 +263,11 @@ first_alarm([10, 30], 10, 1, 5) == 1
 first_alarm([], 10, 1, 5) == -1
 first_alarm([11.5] * 100, 10, 1, 5) == 10  # small, but always in the same direction
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int first_alarm(const std::vector<double>& values, double mean, double slack, double limit) {
-    return -1;
-}
+```
+```cpp head
+int first_alarm(const std::vector<double>& values, double mean, double slack, double limit)
 ```
 ```cpp tests
 first_alarm({10, 10, 13, 13, 13, 13}, 10, 1, 5) == 4
@@ -311,7 +300,6 @@ def first_alarm(values, mean, slack, limit):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int first_alarm(const std::vector<double>& values, double mean, double slack, double limit) {
     double up = 0, down = 0;
@@ -442,14 +430,8 @@ Run this over your backtest once. If a tenth of your trades used a stale quote, 
 ## The largest gap between two curves
 hard | 14 | Kolmogorov-Smirnov, merging, ties
 
-For each number `x`, the **share curve** of a sample is the share of its values that are at most `x`. The Kolmogorov-Smirnov distance of two samples is the largest difference between their two curves. It is 0 if they are the same and 1 if they do not overlap at all. Write `ks(a, b)`. Neither sample is empty, they can have different sizes, and values can appear several times. The starter gives the right answer but compares every value with every other, O(n²). Make it fast enough for a day of ticks.
+For each number `x`, the **share curve** of a sample is the share of its values that are at most `x`. The Kolmogorov-Smirnov distance of two samples is the largest difference between their two curves. It is 0 if they are the same and 1 if they do not overlap at all. Write `ks(a, b)`. Neither sample is empty, they can have different sizes, and values can appear several times. Comparing every value with every other gives the right answer, but takes O(n²). Yours has to be fast enough for a day of ticks.
 
-```py starter
-def ks(a, b):
-    def share(sample, x):
-        return sum(v <= x for v in sample) / len(sample)
-    return max(abs(share(a, x) - share(b, x)) for x in a + b)
-```
 ```py tests
 near(ks([1, 2, 3, 4], [1, 2, 3, 4]), 0.0)
 near(ks([1, 2, 3], [4, 5, 6]), 1.0)
@@ -463,17 +445,13 @@ many = [r.gauss(0, 1) for _ in range(2000)], [r.gauss(0.5, 1) for _ in range(200
 within(0.2, lambda: ks(*many))
 near(ks(*many), 0.202)
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <cmath>
 #include <vector>
-
-double ks(std::vector<double> a, std::vector<double> b) {
-    const auto share = [](const std::vector<double>& s, double x) { return double(std::count_if(s.begin(), s.end(), [&](double v) { return v <= x; })) / s.size(); };
-    double most = 0;
-    for (const auto* s : {&a, &b}) for (double x : *s) most = std::max(most, std::abs(share(a, x) - share(b, x)));
-    return most;
-}
+```
+```cpp head
+double ks(std::vector<double> a, std::vector<double> b)
 ```
 ```cpp tests
 near(ks({1, 2, 3, 4}, {1, 2, 3, 4}), 0.0)
@@ -516,10 +494,6 @@ def ks(a, b):
     return most
 ```
 ```cpp
-#include <algorithm>
-#include <cmath>
-#include <vector>
-
 double ks(std::vector<double> a, std::vector<double> b) {
     std::sort(a.begin(), a.end());
     std::sort(b.begin(), b.end());

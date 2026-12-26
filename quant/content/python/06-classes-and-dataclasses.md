@@ -197,12 +197,8 @@ easy | 8 | dataclass, property
 
 Write a frozen dataclass `Fill` with `symbol`, `side` (`"BUY"` or `"SELL"`), `qty` and `price`. The property `cash` is the money that enters the account: negative for a buy, positive for a sell. Creating a fill with another side, or with a quantity that is not above zero, raises `ValueError`.
 
-```py starter
+```py given
 from dataclasses import dataclass
-
-@dataclass
-class Fill:
-    symbol: str
 ```
 ```py tests
 Fill("AAPL", "BUY", 100, 190.0).cash == -19000.0
@@ -224,8 +220,6 @@ You need a read-only record with four fields, a computed cash amount, and a chec
 
 ### Code
 ```py
-from dataclasses import dataclass
-
 @dataclass(frozen=True)
 class Fill:
     symbol: str
@@ -337,10 +331,6 @@ medium | 12 | classes, state
 
 Write a class `Position` with the method `fill(qty, price)`, where a negative quantity is a sell, and the method `unrealised(price)`. It keeps the attributes `qty` and `average`. For this exercise fills only ever **increase** the position or reduce it towards zero, and never cross it. Reducing leaves the average alone. When flat, the average is 0.0.
 
-```py starter
-class Position:
-    ...
-```
 ```py tests
 p = Position()
 p.fill(100, 10.0)
@@ -391,10 +381,6 @@ medium | 12 | operators, ordering
 
 Write a class `Ticks` that holds a whole number of ticks, given as `Ticks(n)`. It supports `+` and `-` with another `Ticks`, all comparisons, sorting, use as a dictionary key, and `float(t)` with a tick size of 0.05. Adding a plain number must raise `TypeError`.
 
-```py starter
-class Ticks:
-    ...
-```
 ```py tests
 float(Ticks(3801)) == 190.05
 Ticks(3801) - Ticks(3800) == Ticks(1)
@@ -438,11 +424,6 @@ avoid: deque
 
 Write `Ring(size)`, a buffer that keeps the last `size` numbers. It has `append(x)`, `len(r)`, `r[i]` with `r[0]` the oldest and `r[-1]` the newest, and `mean()` in constant time, which means without looping. A position outside the contents raises `IndexError`, and the mean of an empty ring raises `ValueError`. Store the numbers in one list of fixed length. Do not use `deque`.
 
-```py starter
-class Ring:
-    def __init__(self, size):
-        ...
-```
 ```py tests
 r = Ring(3)
 raises(ValueError, r.mean)

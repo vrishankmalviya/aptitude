@@ -190,10 +190,6 @@ medium | 11 | bisect, as-of
 
 `times` is a sorted list of timestamps and `prices` holds the price that became valid at each of them. Write `price_at(times, prices, t)` that returns the price valid at time `t`, or `None` if there was none yet. A price that arrives exactly at `t` counts. It has to be fast for millions of lookups.
 
-```py starter
-def price_at(times, prices, t):
-    ...
-```
 ```py tests
 price_at([10, 20, 30], [1.0, 1.1, 1.2], 25) == 1.1
 price_at([10, 20, 30], [1.0, 1.1, 1.2], 20) == 1.1  # exactly at 20
@@ -230,10 +226,6 @@ medium | 10 | hash map, interview
 
 Write `offsetting_pair(qtys)` that returns the positions `(i, j)` with `i < j` of two quantities that add up to zero, or `None`. If there are several pairs, return the one whose second position comes first. It must handle 200,000 orders quickly.
 
-```py starter
-def offsetting_pair(qtys):
-    ...
-```
 ```py tests
 offsetting_pair([100, -50, 30, 50]) == (1, 3)
 offsetting_pair([5, 3, -3, -5]) == (1, 2)  # -3 completes a pair before -5 does
@@ -271,10 +263,6 @@ hard | 18 | deque, sliding window, interview
 
 Write `rolling_max(prices, k)` that returns, for every position from `k - 1` on, the highest of the last `k` prices. It must run in O(n), whatever `k` is.
 
-```py starter
-def rolling_max(prices, k):
-    ...
-```
 ```py tests
 rolling_max([1, 3, 2, 5, 4, 1], 3) == [3, 5, 5, 5]
 rolling_max([5, 4, 3, 2], 2) == [5, 4, 3]  # the old maximum has to leave

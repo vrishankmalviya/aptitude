@@ -103,10 +103,6 @@ easy | 8 | heaps, top k
 
 Trades arrive one after the other, far too many to keep. Write `top_k(trades, k)`, which returns the `k` largest sizes from large to small. Never store more than `k` of them. `trades` can be read only once.
 
-```py starter
-def top_k(trades, k):
-    return sorted(trades, reverse=True)[:k]
-```
 ```py tests
 top_k(iter([5, 40, 12, 99, 3]), 2) == [99, 40]
 top_k(iter([7, 7, 7]), 2) == [7, 7]
@@ -134,10 +130,8 @@ inline Stream from(std::vector<int> v) {
     };
 }
 ```
-```cpp starter
-std::vector<int> top_k(Stream next, std::size_t k) {
-    return {};
-}
+```cpp head
+std::vector<int> top_k(Stream next, std::size_t k)
 ```
 ```cpp tests
 top_k(from({5, 40, 12, 99, 3}), 2) == {99, 40}
@@ -150,7 +144,7 @@ allocs_in([&] { top_k([&]() -> std::optional<int> { if (left == 0) return std::n
 ```
 
 ### Question
-Of 5, 40, 12, 99, 3 the two largest are 99 and 40. The Python starter gives the right result, but it keeps everything.
+Of 5, 40, 12, 99, 3 the two largest are 99 and 40. Sorting the whole day gives the right result, but it keeps everything.
 
 ### Logic
 1. Keep the best `k` so far in a heap with the **smallest** on top.
@@ -203,24 +197,6 @@ medium | 9 | streams, variance
 
 Write a class `Running` with `add(x)`, `mean()` and `stdev()`, the standard deviation with a division by `n - 1`. It must not store the values. Before the first value the mean is 0, and with fewer than two values the deviation is 0. It must stay exact for large numbers close to each other.
 
-```py starter
-class Running:
-    def __init__(self):
-        self.n = self.total = self.squares = 0
-
-    def add(self, x):
-        self.n += 1
-        self.total += x
-        self.squares += x * x
-
-    def mean(self):
-        return self.total / self.n if self.n else 0
-
-    def stdev(self):
-        if self.n < 2:
-            return 0
-        return max(0, (self.squares - self.total ** 2 / self.n) / (self.n - 1)) ** 0.5
-```
 ```py tests
 r = Running()
 r.mean() == 0
@@ -233,18 +209,15 @@ big = Running()
 for x in (1e9 + 0.1, 1e9 + 0.2, 1e9 + 0.3): big.add(x)
 near(big.stdev(), 0.1, 1e-6)  # the naive formula fails here
 ```
-```cpp starter
+```cpp given
 #include <cmath>
-
+```
+```cpp head
 class Running {
 public:
-    void add(double x) { ++n_; total_ += x; squares_ += x * x; }
-    double mean() const { return n_ ? total_ / n_ : 0; }
-    double stdev() const { return n_ < 2 ? 0 : std::sqrt(std::fmax(0, (squares_ - total_ * total_ / n_) / (n_ - 1))); }
-
-private:
-    long long n_ = 0;
-    double total_ = 0, squares_ = 0;
+    void add(double x);
+    double mean() const;
+    double stdev() const;
 };
 ```
 ```cpp tests
@@ -293,8 +266,6 @@ class Running:
         return (self.spread / (self.n - 1)) ** 0.5 if self.n > 1 else 0
 ```
 ```cpp
-#include <cmath>
-
 class Running {
 public:
     void add(double x) {
@@ -318,21 +289,6 @@ medium | 12 | two heaps, streams
 
 Write a class `Median` with `add(x)` and `value()`. The value is the median of all numbers so far: the middle one, or the average of the two in the middle. `add` must take O(log n). Before the first number the value is nothing (`None`, `std::nullopt`).
 
-```py starter
-class Median:
-    def __init__(self):
-        self.data = []
-
-    def add(self, x):
-        self.data.append(x)
-
-    def value(self):
-        if not self.data:
-            return None
-        s = sorted(self.data)
-        n = len(s)
-        return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
-```
 ```py tests
 m = Median()
 m.value() == None
@@ -351,24 +307,16 @@ def day(n):
         x.value()
 within(0.6, lambda: day(9000))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <optional>
 #include <vector>
-
+```
+```cpp head
 class Median {
 public:
-    void add(double x) { data_.push_back(x); }
-    std::optional<double> value() const {
-        if (data_.empty()) return std::nullopt;
-        std::vector<double> s = data_;
-        std::sort(s.begin(), s.end());
-        const std::size_t n = s.size();
-        return n % 2 ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
-    }
-
-private:
-    std::vector<double> data_;
+    void add(double x);
+    std::optional<double> value() const;
 };
 ```
 ```cpp tests
@@ -386,7 +334,7 @@ within(80, [] { Median x; for (int i = 0; i < 8000; ++i) { x.add((i * 7919LL) % 
 ```
 
 ### Question
-After 5, 1, 9 the median is 5. After two more nines the sorted numbers are 1, 5, 9, 9, 9, and the median is 9. The starter sorts everything for each question.
+After 5, 1, 9 the median is 5. After two more nines the sorted numbers are 1, 5, 9, 9, 9, and the median is 9. Sorting everything again for each question is too slow.
 
 ### Logic
 1. Split the numbers into a lower and an upper half. Keep the lower half in a heap with the **largest** on top, the upper half in one with the **smallest** on top.
@@ -417,9 +365,7 @@ class Median:
 ```
 ```cpp
 #include <functional>
-#include <optional>
 #include <queue>
-#include <vector>
 
 class Median {
 public:
@@ -450,15 +396,6 @@ medium | 9 | heaps, greedy
 
 You have a sorted file for each hour and want one for the whole day. Merging two files costs as much as their sizes together, and the result is a new file. Write `merge_cost(sizes)`, which returns the smallest possible total cost of ending with one file.
 
-```py starter
-def merge_cost(sizes):
-    total = cost = 0
-    for i, s in enumerate(sizes):
-        total += s
-        if i:
-            cost += total
-    return cost
-```
 ```py tests
 merge_cost([4, 3, 2, 6]) == 29  # 2+3, 4+5, 6+9
 merge_cost([1, 100, 1]) == 104
@@ -467,17 +404,11 @@ merge_cost([]) == 0
 merge_cost([1, 1, 1, 1]) == 8
 within(1.5, lambda: merge_cost(list(range(1, 100000))))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long merge_cost(const std::vector<int>& sizes) {
-    long long total = 0, cost = 0;
-    for (std::size_t i = 0; i < sizes.size(); ++i) {
-        total += sizes[i];
-        if (i) cost += total;
-    }
-    return cost;
-}
+```
+```cpp head
+long long merge_cost(const std::vector<int>& sizes)
 ```
 ```cpp tests
 merge_cost({4, 3, 2, 6}) == 29  // 2+3, 4+5, 6+9
@@ -516,7 +447,6 @@ def merge_cost(sizes):
 ```cpp
 #include <functional>
 #include <queue>
-#include <vector>
 
 long long merge_cost(const std::vector<int>& sizes) {
     std::priority_queue<long long, std::vector<long long>, std::greater<>> heap(sizes.begin(), sizes.end());
@@ -539,15 +469,6 @@ hard | 15 | heaps, greedy, scheduling
 
 One machine runs jobs one after the other, starting at time 0. Each job is `(length, deadline)` and counts only if it is finished at or before its deadline. Write `most_in_time(jobs)`, which returns how many jobs can be finished in time at most.
 
-```py starter
-def most_in_time(jobs):
-    now = done = 0
-    for length, deadline in sorted(jobs, key=lambda j: j[1]):
-        if now + length <= deadline:
-            now += length
-            done += 1
-    return done
-```
 ```py tests
 most_in_time([(100, 200), (200, 1300), (1000, 1250), (2000, 3200)]) == 3
 most_in_time([(5, 5), (2, 6), (2, 7), (2, 8)]) == 3  # leave out the long first one
@@ -561,17 +482,10 @@ most_in_time([(10, 10), (3, 11), (3, 12), (3, 13), (3, 14)]) == 4
 #include <vector>
 
 using Job = std::pair<int, int>;                    // length, deadline
-```
-```cpp starter
 #include <algorithm>
-
-int most_in_time(std::vector<Job> jobs) {
-    std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.second < b.second; });
-    int now = 0, done = 0;
-    for (const auto& [length, deadline] : jobs)
-        if (now + length <= deadline) { now += length; ++done; }
-    return done;
-}
+```
+```cpp head
+int most_in_time(std::vector<Job> jobs)
 ```
 ```cpp tests
 most_in_time({{100, 200}, {200, 1300}, {1000, 1250}, {2000, 3200}}) == 3
@@ -609,7 +523,6 @@ def most_in_time(jobs):
     return len(taken)
 ```
 ```cpp
-#include <algorithm>
 #include <queue>
 
 int most_in_time(std::vector<Job> jobs) {

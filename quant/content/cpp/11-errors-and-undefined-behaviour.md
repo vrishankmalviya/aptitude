@@ -208,13 +208,12 @@ easy | 9 | optional, parsing
 
 Write `parse_qty(text)`, which returns the number if the text is a whole number from 1 to 1,000,000 and nothing else, otherwise `nullopt`. It must not throw.
 
-```cpp starter
+```cpp given
 #include <optional>
 #include <string_view>
-
-std::optional<int> parse_qty(std::string_view text) {
-    return 0;
-}
+```
+```cpp head
+std::optional<int> parse_qty(std::string_view text)
 ```
 ```cpp tests
 parse_qty("100") == 100
@@ -243,8 +242,6 @@ parse_qty(std::string_view("1234").substr(0, 2)) == 12  // must stop at the end 
 ### Code
 ```cpp
 #include <charconv>
-#include <optional>
-#include <string_view>
 
 std::optional<int> parse_qty(std::string_view text) {
     int n = 0;
@@ -389,10 +386,8 @@ A message is `SYMBOL:QTY@PRICE`, for example `AAPL:100@190.25`. Write `parse_ord
 enum class Error { format, symbol, qty, price };
 struct Order { std::string symbol; int qty; double price; };
 ```
-```cpp starter
-std::expected<Order, Error> parse_order(std::string_view text) {
-    return Order{};
-}
+```cpp head
+std::expected<Order, Error> parse_order(std::string_view text)
 ```
 ```cpp tests
 parse_order("AAPL:100@190.25").value().symbol == "AAPL"

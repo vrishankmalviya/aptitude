@@ -180,34 +180,26 @@ part: Store it as neighbours
 
 `trades` is a list of pairs of accounts that traded with each other. Write `best_connected(trades)`: the account that traded with the largest number of **different** others. With equal numbers, take the one that comes first in the alphabet. There is at least one trade, and nobody trades with themselves.
 
-```py starter
-def best_connected(trades):
-    return trades[0][0]
-```
 ```py tests
 best_connected([("a", "b"), ("c", "b"), ("b", "d")]) == "b"
 best_connected([("a", "b"), ("b", "a"), ("a", "b"), ("c", "d"), ("d", "e")]) == "d"  # the same partner counts once
 best_connected([("z", "y")]) == "y"
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <utility>
 #include <vector>
-
-std::string best_connected(const std::vector<std::pair<std::string, std::string>>& trades) {
-    return trades[0].first;
-}
+```
+```cpp head
+std::string best_connected(const std::vector<std::pair<std::string, std::string>>& trades)
 ```
 ```cpp tests
 best_connected({{"a", "b"}, {"c", "b"}, {"b", "d"}}) == "b"
 best_connected({{"a", "b"}, {"b", "a"}, {"a", "b"}, {"c", "d"}, {"d", "e"}}) == "d"
 best_connected({{"z", "y"}}) == "y"
 ```
-```cs starter
+```cs head
 string BestConnected(List<(string a, string b)> trades)
-{
-    return trades[0].a;
-}
 ```
 ```cs tests
 BestConnected([("a", "b"), ("c", "b"), ("b", "d")]) == "b"
@@ -235,9 +227,6 @@ def best_connected(trades):
 ```cpp
 #include <map>
 #include <set>
-#include <string>
-#include <utility>
-#include <vector>
 
 std::string best_connected(const std::vector<std::pair<std::string, std::string>>& trades) {
     std::map<std::string, std::set<std::string>> near;
@@ -315,10 +304,6 @@ part: In waves
 
 `owes` is a list of pairs `(a, b)`: if bank `a` fails, bank `b` loses money and fails one day later. Banks are numbered from 0 to `n - 1`. Write `days_to_fail(n, owes, first)`: for each bank the day on which it fails, when all banks in `first` fail on day 0. A bank that survives gets -1.
 
-```py starter
-def days_to_fail(n, owes, first):
-    return [-1] * n
-```
 ```py tests
 days_to_fail(6, [(0, 1), (1, 2), (3, 2), (2, 4)], [0]) == [0, 1, 2, -1, 3, -1]
 days_to_fail(6, [(0, 1), (1, 2), (3, 2), (2, 4)], [0, 3]) == [0, 1, 1, 0, 2, -1]
@@ -328,13 +313,12 @@ line = [(i, i + 1) for i in range(4999)]
 days_to_fail(5000, line, [0])[-1] == 4999
 within(0.8, lambda: days_to_fail(5000, line, [0]))
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-std::vector<int> days_to_fail(int n, const std::vector<std::pair<int, int>>& owes, const std::vector<int>& first) {
-    return std::vector<int>(n, -1);
-}
+```
+```cpp head
+std::vector<int> days_to_fail(int n, const std::vector<std::pair<int, int>>& owes, const std::vector<int>& first)
 ```
 ```cpp tests
 std::vector<std::pair<int, int>> owes{{0, 1}, {1, 2}, {3, 2}, {2, 4}}, line;
@@ -346,11 +330,8 @@ for (int i = 0; i < 19999; ++i) { line.push_back({i, i + 1}); }
 within(100, [&] { days_to_fail(20000, line, {0}); })
 days_to_fail(20000, line, {0}).back() == 19999
 ```
-```cs starter
+```cs head
 int[] DaysToFail(int n, List<(int a, int b)> owes, int[] first)
-{
-    return [.. Enumerable.Repeat(-1, n)];
-}
 ```
 ```cs tests
 List<(int, int)> owes = [(0, 1), (1, 2), (3, 2), (2, 4)];
@@ -393,8 +374,6 @@ def days_to_fail(n, owes, first):
 ```
 ```cpp
 #include <queue>
-#include <utility>
-#include <vector>
 
 std::vector<int> days_to_fail(int n, const std::vector<std::pair<int, int>>& owes, const std::vector<int>& first) {
     std::vector<std::vector<int>> near(n);
@@ -443,10 +422,6 @@ part: Nodes that you do not see
 
 You hold `start` lots and want to hold `goal`. A broker accepts only certain order sizes, positive for buy, negative for sell. Between two orders the position must stay between 0 and `limit`. Each size can be used as often as you like. Write `orders(start, goal, sizes, limit)`: the sizes of the orders in the right order, as few as possible, or an empty list if it is impossible or nothing is to be done. With several shortest ways, any one is fine.
 
-```py starter
-def orders(start, goal, sizes, limit):
-    return []
-```
 ```py tests
 def good(start, goal, sizes, limit, count):
     way, now = orders(start, goal, sizes, limit), start
@@ -461,12 +436,11 @@ orders(0, 7, [4, 2], 10) == []
 orders(0, 9, [10, -1], 9) == []  # 10 would be over the limit
 good(0, 5000, [1, 7, 50], 5000, 100) == True
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> orders(int start, int goal, const std::vector<int>& sizes, int limit) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> orders(int start, int goal, const std::vector<int>& sizes, int limit)
 ```
 ```cpp tests
 auto good = [](int start, int goal, std::vector<int> sizes, int limit, size_t count) { auto way = orders(start, goal, sizes, limit); int now = start; for (int s : way) { now += s; if (now < 0 || now > limit || !std::ranges::contains(sizes, s)) return false; } return now == goal && way.size() == count; };
@@ -477,11 +451,8 @@ orders(0, 7, {4, 2}, 10).empty()
 orders(0, 9, {10, -1}, 9).empty()  // 10 would be over the limit
 good(0, 5000, {1, 7, 50}, 5000, 100)
 ```
-```cs starter
+```cs head
 List<int> Orders(int start, int goal, int[] sizes, int limit)
-{
-    return [];
-}
 ```
 ```cs tests
 bool Good(int start, int goal, int[] sizes, int limit, int count) { var way = Orders(start, goal, sizes, limit); int now = start; foreach (int s in way) { now += s; if (now < 0 || now > limit || !sizes.Contains(s)) return false; } return now == goal && way.Count == count; }
@@ -524,7 +495,6 @@ def orders(start, goal, sizes, limit):
 ```cpp
 #include <algorithm>
 #include <queue>
-#include <vector>
 
 std::vector<int> orders(int start, int goal, const std::vector<int>& sizes, int limit) {
     std::vector<int> came_by(limit + 1, 0);
@@ -597,10 +567,6 @@ part: In, and back out
 
 `needs` says for each signal which other signals it needs. Write `find_circle(needs)`: a list of signals in which each one needs the next one, and the last one is the same as the first. If there is no circle, return an empty list. If there are several, any one is fine.
 
-```py starter
-def find_circle(needs):
-    return []
-```
 ```py tests
 def good(needs):
     c = find_circle(needs)
@@ -614,16 +580,14 @@ good({"p": ["q"], "q": [], "r": ["s"], "s": ["t"], "t": ["r"]}) == True
 ladder = {i: [i + 1, i + 2] for i in range(300)}
 find_circle(ladder) == []
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
 #include <vector>
-
 using Needs = std::map<std::string, std::vector<std::string>>;
-
-std::vector<std::string> find_circle(const Needs& needs) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::string> find_circle(const Needs& needs)
 ```
 ```cpp tests
 auto good = [](const Needs& needs) { auto c = find_circle(needs); if (c.size() < 2 || c.front() != c.back()) return false; for (size_t i = 0; i + 1 < c.size(); ++i) if (!needs.contains(c[i]) || !std::ranges::contains(needs.at(c[i]), c[i + 1])) return false; return true; };
@@ -637,11 +601,8 @@ Needs ladder;
 for (int i = 0; i < 300; ++i) { ladder[std::to_string(i)] = {std::to_string(i + 1), std::to_string(i + 2)}; }
 find_circle(ladder).empty()
 ```
-```cs starter
+```cs head
 List<string> FindCircle(Dictionary<string, string[]> needs)
-{
-    return [];
-}
 ```
 ```cs tests
 bool Good(Dictionary<string, string[]> needs) { var c = FindCircle(needs); return c.Count > 1 && c[0] == c[^1] && c.Zip(c.Skip(1)).All(p => needs.GetValueOrDefault(p.First, []).Contains(p.Second)); }
@@ -692,12 +653,7 @@ def find_circle(needs):
 ```
 ```cpp
 #include <algorithm>
-#include <map>
 #include <set>
-#include <string>
-#include <vector>
-
-using Needs = std::map<std::string, std::vector<std::string>>;
 
 class Walk {
     const Needs& needs;
@@ -787,10 +743,6 @@ part: In the right order
 
 Each job has a duration and a list of jobs that must be finished before it. Any number of jobs can run at the same time. Write `finish(jobs)`: the earliest time at which everything is finished, starting at time 0. If the jobs wait for each other in a circle, return -1.
 
-```py starter
-def finish(jobs):
-    return sum(duration for duration, needs in jobs.values())
-```
 ```py tests
 finish({"load": (5, []), "clean": (3, ["load"]), "signal": (4, ["clean"]), "risk": (10, ["load"]), "orders": (1, ["signal", "risk"])}) == 16
 finish({"a": (7, []), "b": (2, [])}) == 7
@@ -799,16 +751,14 @@ finish({}) == 0
 finish({"c": (1, ["b"]), "b": (1, ["a"]), "a": (1, [])}) == 3
 finish({"x": (3, ["x"])}) == -1
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
 #include <vector>
-
 struct Job { int duration; std::vector<std::string> needs; };
-
-int finish(const std::map<std::string, Job>& jobs) {
-    return 0;
-}
+```
+```cpp head
+int finish(const std::map<std::string, Job>& jobs)
 ```
 ```cpp tests
 finish({{"load", {5, {}}}, {"clean", {3, {"load"}}}, {"signal", {4, {"clean"}}}, {"risk", {10, {"load"}}}, {"orders", {1, {"signal", "risk"}}}}) == 16
@@ -818,11 +768,8 @@ finish({}) == 0
 finish({{"c", {1, {"b"}}}, {"b", {1, {"a"}}}, {"a", {1, {}}}}) == 3
 finish({{"x", {3, {"x"}}}}) == -1
 ```
-```cs starter
+```cs head
 int Finish(Dictionary<string, (int duration, string[] needs)> jobs)
-{
-    return 0;
-}
 ```
 ```cs tests
 Finish(new() { ["load"] = (5, []), ["clean"] = (3, ["load"]), ["signal"] = (4, ["clean"]), ["risk"] = (10, ["load"]), ["orders"] = (1, ["signal", "risk"]) }) == 16
@@ -869,12 +816,7 @@ def finish(jobs):
 ```
 ```cpp
 #include <algorithm>
-#include <map>
 #include <queue>
-#include <string>
-#include <vector>
-
-struct Job { int duration; std::vector<std::string> needs; };
 
 int finish(const std::map<std::string, Job>& jobs) {
     std::map<std::string, int> waiting, start;
@@ -957,10 +899,6 @@ part: In waves
 
 Some accounts must not be handled by the same person. `conflicts` holds pairs of accounts, numbered from 0 to `n - 1`. Write `two_teams(n, conflicts)`: true if all accounts can be split between two people without a conflict.
 
-```py starter
-def two_teams(n, conflicts):
-    return True
-```
 ```py tests
 two_teams(4, [(0, 1), (1, 2), (2, 3), (3, 0)]) == True
 two_teams(3, [(0, 1), (1, 2), (2, 0)]) == False
@@ -970,13 +908,12 @@ two_teams(1, []) == True
 two_teams(2, [(1, 1)]) == False
 two_teams(3, [(1, 0), (2, 1)]) == True
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-bool two_teams(int n, const std::vector<std::pair<int, int>>& conflicts) {
-    return true;
-}
+```
+```cpp head
+bool two_teams(int n, const std::vector<std::pair<int, int>>& conflicts)
 ```
 ```cpp tests
 two_teams(4, {{0, 1}, {1, 2}, {2, 3}, {3, 0}})
@@ -987,11 +924,8 @@ two_teams(1, {})
 !two_teams(2, {{1, 1}})
 two_teams(3, {{1, 0}, {2, 1}})
 ```
-```cs starter
+```cs head
 bool TwoTeams(int n, List<(int a, int b)> conflicts)
-{
-    return true;
-}
 ```
 ```cs tests
 TwoTeams(4, [(0, 1), (1, 2), (2, 3), (3, 0)])
@@ -1035,9 +969,6 @@ def two_teams(n, conflicts):
     return True
 ```
 ```cpp
-#include <utility>
-#include <vector>
-
 bool two_teams(int n, const std::vector<std::pair<int, int>>& conflicts) {
     std::vector<std::vector<int>> near(n);
     for (auto [a, b] : conflicts) {

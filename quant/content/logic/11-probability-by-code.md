@@ -182,10 +182,6 @@ medium | 11 | random walk, gambler's ruin
 
 You start with `start` dollars. In each round you win one dollar with probability `p` and lose one otherwise. You stop when you have `goal` dollars or nothing. Write `chance(start, goal, p)`, the probability that you reach the goal. It must be right to at least six digits.
 
-```py starter
-def chance(start, goal, p):
-    return start / goal
-```
 ```py tests
 near(chance(5, 10, 0.5), 0.5, 1e-6)
 near(chance(1, 3, 0.5), 1 / 3, 1e-6)
@@ -195,10 +191,8 @@ near(chance(10, 20, 0.45), 0.118501, 1e-6)
 chance(0, 10, 0.5) == 0
 chance(10, 10, 0.3) == 1
 ```
-```cpp starter
-double chance(int start, int goal, double p) {
-    return static_cast<double>(start) / goal;
-}
+```cpp head
+double chance(int start, int goal, double p)
 ```
 ```cpp tests
 near(chance(5, 10, 0.5), 0.5, 1e-6)
@@ -343,13 +337,6 @@ def every_course(play):
         chances[result] = chances.get(result, 0) + weight
     return chances
 ```
-```py starter
-def pick(stream, rand):
-    for x in stream:
-        if rand(2) == 0:
-            return x
-    return x
-```
 ```py tests
 every_course(lambda rand: pick(iter("A"), rand)) == {"A": 1}
 two = every_course(lambda rand: pick(iter("AB"), rand));
@@ -391,12 +378,8 @@ inline std::map<char, double> every_course(const std::function<char(const Rand&)
     return chances;
 }
 ```
-```cpp starter
-char pick(const std::string& stream, const Rand& rand) {
-    for (char x : stream)
-        if (rand(2) == 0) return x;
-    return stream.back();
-}
+```cpp head
+char pick(const std::string& stream, const Rand& rand)
 ```
 ```cpp tests
 near(every_course([](const Rand& r) { return pick("A", r); })['A'], 1)
@@ -412,7 +395,7 @@ near(four['D'], 0.25)
 ```
 
 ### Question
-If you knew the number of trades, you would draw one number. You do not know it. The starter takes the first trade far too often.
+If you knew the number of trades, you would draw one number. You do not know it. If you toss a coin at each trade and stop at the first heads, you take the first trade far too often.
 
 ### Logic
 1. Remember the first trade. If the stream ended here, it would be right.
@@ -446,10 +429,6 @@ hard | 14 | optimal stopping, dynamic programming, interview
 
 A shuffled deck lies face down. You turn the cards one by one. A red card pays you one dollar, a black one costs you one dollar. You may stop at any time, also before the first card. Write `deck_value(red, black)`, the average gain with perfect play for a deck with that many cards of each colour.
 
-```py starter
-def deck_value(red, black):
-    return max(0, red - black)
-```
 ```py tests
 deck_value(1, 0) == 1
 deck_value(0, 5) == 0  # do not even start
@@ -459,12 +438,11 @@ near(deck_value(26, 26), 2.6244755, 1e-6)  # a full deck
 near(deck_value(1, 3), 0)
 within(1.5, lambda: deck_value(120, 120))
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
-
-double deck_value(int red, int black) {
-    return std::max(0, red - black);
-}
+```
+```cpp head
+double deck_value(int red, int black)
 ```
 ```cpp tests
 deck_value(1, 0) == 1
@@ -500,7 +478,6 @@ def deck_value(red, black):
     return row[black]
 ```
 ```cpp
-#include <algorithm>
 #include <vector>
 
 double deck_value(int red, int black) {

@@ -208,10 +208,6 @@ medium | 8 | robustness, sliding window
 
 `results[i]` is the result with the parameter number `i`, and neighbours are similar parameters. Write `stable_choice(results)`, which returns the position whose average over itself and its two neighbours is largest. The first and the last position have only one neighbour, so they cannot be chosen. If two are equal, take the first. There are at least three results.
 
-```py starter
-def stable_choice(results):
-    return results.index(max(results))
-```
 ```py tests
 stable_choice([0.4, 0.9, 1.1, 1.0, 0.8, 0.2, 1.6, 0.1, 0.3]) == 2  # the hill, not the needle
 stable_choice([5, 1, 1]) == 1
@@ -219,13 +215,12 @@ stable_choice([1, 1, 1, 1]) == 1
 stable_choice([0, 0, 0, 3, 3, 3]) == 4
 stable_choice([-5, -1, -2, -9]) == 1
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-std::size_t stable_choice(const std::vector<double>& results) {
-    return std::max_element(results.begin(), results.end()) - results.begin();
-}
+```
+```cpp head
+std::size_t stable_choice(const std::vector<double>& results)
 ```
 ```cpp tests
 stable_choice({0.4, 0.9, 1.1, 1.0, 0.8, 0.2, 1.6, 0.1, 0.3}) == 2  // the hill, not the needle
@@ -249,8 +244,6 @@ def stable_choice(results):
     return max(range(1, len(results) - 1), key=lambda i: sum(results[i - 1:i + 2]))
 ```
 ```cpp
-#include <vector>
-
 std::size_t stable_choice(const std::vector<double>& results) {
     std::size_t best = 1;
     double best_sum = results[0] + results[1] + results[2];
@@ -271,10 +264,6 @@ medium | 11 | multiple testing, false discovery
 
 You tested many signals and have a p-value for each: the chance to see such a result by luck. Write `survivors(p, q)` with the method of Benjamini and Hochberg. Sort the p-values. Find the **largest** rank `k` (counted from 1) whose p-value is at most `q * k / n`. All signals up to this rank survive. Return their positions in the original list, sorted.
 
-```py starter
-def survivors(p, q):
-    return [i for i, x in enumerate(p) if x <= q]
-```
 ```py tests
 survivors([0.01, 0.04, 0.03, 0.005], 0.05) == [0, 1, 2, 3]
 survivors([0.01, 0.2, 0.03, 0.8], 0.05) == [0]
@@ -283,15 +272,11 @@ survivors([0.04] + [0.9] * 19, 0.05) == []  # one of twenty
 survivors([0.02, 0.021, 0.022], 0.022) == [0, 1, 2]  # the first two only pass because of the third
 survivors([], 0.05) == []
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> survivors(const std::vector<double>& p, double q) {
-    std::vector<int> out;
-    for (int i = 0; i < static_cast<int>(p.size()); ++i)
-        if (p[i] <= q) out.push_back(i);
-    return out;
-}
+```
+```cpp head
+std::vector<int> survivors(const std::vector<double>& p, double q)
 ```
 ```cpp tests
 survivors({0.01, 0.04, 0.03, 0.005}, 0.05) == {0, 1, 2, 3}
@@ -326,7 +311,6 @@ def survivors(p, q):
 ```cpp
 #include <algorithm>
 #include <numeric>
-#include <vector>
 
 std::vector<int> survivors(const std::vector<double>& p, double q) {
     std::vector<int> order(p.size());
@@ -388,10 +372,6 @@ hard | 13 | permutation test, p-value
 
 Write `shift_p(signal, returns)`. It compares the total profit of the signal, the sum of `signal[t] * returns[t]`, with that of all `n` circular shifts of the signal, the unshifted one included. Return the fraction of shifts whose profit is **at least** as large. Treat a difference below `1e-12` as equal.
 
-```py starter
-def shift_p(signal, returns):
-    return 1.0
-```
 ```py tests
 shift_p([1, 0, 0, 0], [0.04, 0.01, 0.02, 0.03]) == 0.25  # the best of four
 shift_p([1, 0, 0, 0], [0.01, 0.04, 0.02, 0.03]) == 1.0  # the worst of four
@@ -403,12 +383,11 @@ rng = random.Random(1)
 s = [rng.choice((-1, 1)) for _ in range(1000)]; r = [rng.gauss(0, 0.01) for _ in range(1000)];
 0 < shift_p(s, r) <= 1
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-double shift_p(const std::vector<double>& signal, const std::vector<double>& returns) {
-    return 1.0;
-}
+```
+```cpp head
+double shift_p(const std::vector<double>& signal, const std::vector<double>& returns)
 ```
 ```cpp tests
 shift_p({1, 0, 0, 0}, {0.04, 0.01, 0.02, 0.03}) == 0.25  // the best of four
@@ -439,8 +418,6 @@ def shift_p(signal, returns):
     return sum(x >= profit[0] - 1e-12 for x in profit) / n
 ```
 ```cpp
-#include <vector>
-
 double shift_p(const std::vector<double>& signal, const std::vector<double>& returns) {
     const std::size_t n = signal.size();
     double actual = 0;

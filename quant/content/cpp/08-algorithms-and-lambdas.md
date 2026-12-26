@@ -184,10 +184,8 @@ Write `top_symbols(trades, n)`, which returns the symbols of the `n` trades with
 
 struct Trade { std::string symbol; int qty; double price; };
 ```
-```cpp starter
-std::vector<std::string> top_symbols(std::vector<Trade> trades, std::size_t n) {
-    return {};
-}
+```cpp head
+std::vector<std::string> top_symbols(std::vector<Trade> trades, std::size_t n)
 ```
 ```cpp tests
 const std::vector<Trade> t{{"AAPL", 100, 190}, {"MSFT", 100, 400}, {"XOM", 10, 100}, {"GLD", 5, 200}};
@@ -227,13 +225,12 @@ easy | 7 | transform_reduce, numerics
 
 Write `vwap(prices, qtys)`: the sum of price times quantity, divided by the total quantity. Both have the same length. If the total quantity is 0, return 0.
 
-```cpp starter
+```cpp given
 #include <numeric>
 #include <span>
-
-double vwap(std::span<const double> prices, std::span<const int> qtys) {
-    return 0;
-}
+```
+```cpp head
+double vwap(std::span<const double> prices, std::span<const int> qtys)
 ```
 ```cpp tests
 const std::vector<double> p{100, 101, 102};
@@ -257,9 +254,6 @@ vwap({}, {}) == 0
 
 ### Code
 ```cpp
-#include <numeric>
-#include <span>
-
 double vwap(std::span<const double> prices, std::span<const int> qtys) {
     const double money = std::transform_reduce(prices.begin(), prices.end(), qtys.begin(), 0.0);
     const long long shares = std::accumulate(qtys.begin(), qtys.end(), 0LL);
@@ -273,14 +267,13 @@ medium | 9 | nth_element, statistics
 
 Write `median(x)`. For an odd number of values it is the one in the middle, for an even number the average of the two in the middle. An empty input gives `nullopt`. It should take O(n) on average, so do not sort. The caller's data must stay as it is.
 
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <optional>
 #include <vector>
-
-std::optional<double> median(std::vector<double> x) {
-    return std::nullopt;
-}
+```
+```cpp head
+std::optional<double> median(std::vector<double> x)
 ```
 ```cpp tests
 median({3, 1, 2}) == 2.0
@@ -305,10 +298,6 @@ For 4, 1, 3, 2 the values in the middle are 2 and 3, so the answer is 2.5.
 
 ### Code
 ```cpp
-#include <algorithm>
-#include <optional>
-#include <vector>
-
 std::optional<double> median(std::vector<double> x) {
     if (x.empty()) return std::nullopt;
     const auto mid = x.begin() + x.size() / 2;
@@ -401,10 +390,8 @@ Several exchanges send ticks. Each feed is sorted by time. Write `merge_feeds(fe
 
 struct Tick { long time; int feed; int price; bool operator==(const Tick&) const = default; };
 ```
-```cpp starter
-std::vector<Tick> merge_feeds(const std::vector<std::vector<Tick>>& feeds) {
-    return {};
-}
+```cpp head
+std::vector<Tick> merge_feeds(const std::vector<std::vector<Tick>>& feeds)
 ```
 ```cpp tests
 const std::vector<std::vector<Tick>> f{{{1, 0, 10}, {4, 0, 11}}, {{2, 1, 20}, {4, 1, 21}, {4, 1, 22}}, {}};
@@ -448,4 +435,4 @@ std::vector<Tick> merge_feeds(const std::vector<std::vector<Tick>>& feeds) {
     return out;
 }
 ```
-`priority_queue` gives the **largest** element by default, so `std::greater` is needed here. The starter returns nothing, and "put everything together and sort" also gives the right result, in O(n log n). But it needs all data at once. The heap works on live streams too.
+`priority_queue` gives the **largest** element by default, so `std::greater` is needed here. "Put everything together and sort" also gives the right result, in O(n log n). But it needs all data at once. The heap works on live streams too.

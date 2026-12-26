@@ -204,11 +204,8 @@ part: Null, and how the compiler helps
 
 Prices can be missing. Write `AverageKnown(prices)` that returns the average of the prices that are there, and `null` if there is none.
 
-```cs starter
+```cs head
 decimal? AverageKnown(decimal?[] prices)
-{
-    return 0m;
-}
 ```
 ```cs tests
 AverageKnown([10m, null, 20m]) == 15m
@@ -315,11 +312,8 @@ Write `Retry(action, attempts)`. It calls `action()` and returns its result. If 
 
 `Func<decimal>` is the type of a method without parameters that returns a decimal. You call it with `action()`.
 
-```cs starter
+```cs head
 decimal Retry(Func<decimal> action, int attempts)
-{
-    return action();
-}
 ```
 ```cs tests
 int calls = 0;
@@ -436,16 +430,11 @@ During an auction a desk works with a smaller limit, and afterwards the old one 
 ```cs given
 public class Risk { public int Limit = 1000; }
 ```
-```cs starter
+```cs head
 public class TemporaryLimit : IDisposable
 {
-    public TemporaryLimit(Risk risk, int limit)
-    {
-    }
-
-    public void Dispose()
-    {
-    }
+    public TemporaryLimit(Risk risk, int limit) { ... }
+    public void Dispose() { ... }
 }
 ```
 ```cs tests
@@ -539,11 +528,8 @@ public record Order(string Symbol, int Quantity, decimal Price);
 public record Limit(int MaxQuantity, decimal MaxValue);
 public record Decision(bool Accepted, string Reason);
 ```
-```cs starter
+```cs head
 Decision Check(Order order, Limit limit)
-{
-    return new Decision(true, "");
-}
 ```
 ```cs tests
 var limit = new Limit(300, 10000m);

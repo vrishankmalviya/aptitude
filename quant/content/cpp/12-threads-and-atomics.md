@@ -527,12 +527,9 @@ struct Busy {                                     // behaves like std::atomic<lo
     }
 };
 ```
-```cpp starter
+```cpp head
 template <class Atomic>
-void raise_to(Atomic& high, long price) {
-    long seen = high.load();
-    if (seen < price) high.compare_exchange_weak(seen, price);
-}
+void raise_to(Atomic& high, long price)
 ```
 ```cpp tests
 std::atomic<long> h{100};
@@ -592,22 +589,18 @@ One thread only pushes, another one only pops. Write `SpscQueue<T, N>` for this 
 
 Write the memory orders explicitly. The checks here run in one thread, so they prove the logic but not the orders. Read the explanation for that part.
 
-```cpp starter
+```cpp given
 #include <array>
 #include <atomic>
 #include <cstddef>
 #include <optional>
-
+```
+```cpp head
 template <class T, std::size_t N>
 class SpscQueue {
 public:
-    bool push(const T& x) { return false; }
-    std::optional<T> pop() { return std::nullopt; }
-
-private:
-    std::array<T, N> data_{};
-    alignas(64) std::atomic<std::size_t> head_{0};   // next to read, written by the consumer
-    alignas(64) std::atomic<std::size_t> tail_{0};   // next to write, written by the producer
+    bool push(const T& x);
+    std::optional<T> pop();
 };
 ```
 ```cpp tests
@@ -642,11 +635,6 @@ Each counter is written by one side only: `tail_` by the producer, `head_` by th
 
 ### Code
 ```cpp
-#include <array>
-#include <atomic>
-#include <cstddef>
-#include <optional>
-
 template <class T, std::size_t N>
 class SpscQueue {
     static_assert(N > 0 && (N & (N - 1)) == 0, "N must be a power of two");

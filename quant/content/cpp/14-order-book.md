@@ -194,16 +194,17 @@ easy | 9 | order book, maps
 
 Write a class `Book` for level 2 messages. `update(side, price, qty)` sets the quantity at a price, `'B'` for bids and `'S'` for asks, and 0 removes the level. `best_bid()` and `best_ask()` return the price or `nullopt`. `crossed()` says whether the best bid is at or above the best ask, which must not happen in a healthy book.
 
-```cpp starter
+```cpp given
 #include <map>
 #include <optional>
-
+```
+```cpp head
 class Book {
 public:
-    void update(char side, int price, int qty) {}
-    std::optional<int> best_bid() const { return std::nullopt; }
-    std::optional<int> best_ask() const { return std::nullopt; }
-    bool crossed() const { return false; }
+    void update(char side, int price, int qty);
+    std::optional<int> best_bid() const;
+    std::optional<int> best_ask() const;
+    bool crossed() const;
 };
 ```
 ```cpp tests
@@ -239,8 +240,6 @@ Bids at 100 and 102: the best is the **highest**. Asks at 105 and 104: the best 
 ### Code
 ```cpp
 #include <functional>
-#include <map>
-#include <optional>
 
 class Book {
 public:
@@ -280,10 +279,8 @@ Write `sweep(asks, qty, limit)`: buy up to `qty` shares from the asks, never pay
 
 struct Result { int qty; long long cost; bool operator==(const Result&) const = default; };
 ```
-```cpp starter
-Result sweep(std::map<int, int>& asks, int qty, int limit) {
-    return {0, 0};
-}
+```cpp head
+Result sweep(std::map<int, int>& asks, int qty, int limit)
 ```
 ```cpp tests
 std::map<int, int> a{{100, 50}, {101, 30}, {105, 100}};
@@ -413,11 +410,11 @@ Write `Exchange` with `submit(id, side, price, qty)`. The side is `'B'` or `'S'`
 
 struct Fill { int resting_id, price, qty; bool operator==(const Fill&) const = default; };
 ```
-```cpp starter
+```cpp head
 class Exchange {
 public:
-    std::vector<Fill> submit(int id, char side, int price, int qty) { return {}; }
-    int open(char side, int price) const { return 0; }
+    std::vector<Fill> submit(int id, char side, int price, int qty);
+    int open(char side, int price) const;
 };
 ```
 ```cpp tests
@@ -518,14 +515,14 @@ A cancel must take the same time whether ten or a hundred thousand orders wait a
 #include <map>
 #include <unordered_map>
 ```
-```cpp starter
+```cpp head
 class OrderBook {
 public:
-    void add(int id, char side, int price, int qty) {}
-    bool cancel(int id) { return false; }
-    int front(char side, int price) const { return -1; }
-    int total(char side, int price) const { return 0; }
-    int best(char side) const { return -1; }
+    void add(int id, char side, int price, int qty);
+    bool cancel(int id);
+    int front(char side, int price) const;
+    int total(char side, int price) const;
+    int best(char side) const;
 };
 ```
 ```cpp tests

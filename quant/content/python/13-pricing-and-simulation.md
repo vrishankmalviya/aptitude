@@ -139,12 +139,9 @@ easy | 9 | Black-Scholes
 
 Write `price(S, K, t, r, vol, kind)` for a European option without dividends, with `kind` as `"C"` or `"P"`. When `t` or `vol` is 0, return the discounted value of the payoff at the forward price, for a call `max(S - K * exp(-r * t), 0)`.
 
-```py starter
+```py given
 from math import exp, log, sqrt
 from statistics import NormalDist
-
-def price(S, K, t, r, vol, kind):
-    ...
 ```
 ```py tests
 from math import exp
@@ -167,9 +164,6 @@ You know the formula for the call. For the put you can write a second formula or
 
 ### Code
 ```py
-from math import exp, log, sqrt
-from statistics import NormalDist
-
 def price(S, K, t, r, vol, kind):
     N, sign = NormalDist().cdf, 1 if kind == "C" else -1
     pv = K * exp(-r * t)
@@ -215,10 +209,6 @@ def call(S, K, t, r, vol):
     N = NormalDist().cdf
     d1 = (log(S / K) + (r + vol * vol / 2) * t) / (vol * sqrt(t))
     return S * N(d1) - K * exp(-r * t) * N(d1 - vol * sqrt(t))
-```
-```py starter
-def implied_vol(target, S, K, t, r):
-    ...
 ```
 ```py tests
 near(implied_vol(10.450584, 100, 100, 1, 0.05), 0.20, 1e-5)
@@ -296,11 +286,8 @@ medium | 13 | Monte Carlo, vectorising
 
 An Asian call pays `max(average - K, 0)`, where the average is taken over the closing prices of `days` equal steps up to expiry (without the starting price). Write `asian_call(S, K, t, r, vol, days, paths, seed)` that returns the price and its standard error. Use `np.random.default_rng(seed)` and no Python loop over paths.
 
-```py starter
+```py given
 import numpy as np
-
-def asian_call(S, K, t, r, vol, days, paths, seed):
-    ...
 ```
 ```py tests
 p, e = asian_call(100, 100, 1, 0.05, 0.20, 12, 200_000, 1)
@@ -325,8 +312,6 @@ For each simulated path you need the price on every day, then their average, the
 
 ### Code
 ```py
-import numpy as np
-
 def asian_call(S, K, t, r, vol, days, paths, seed):
     dt = t / days
     z = np.random.default_rng(seed).standard_normal((paths, days))
@@ -342,11 +327,8 @@ hard | 18 | trees, early exercise, interview
 
 Write `american_put(S, K, t, r, vol, steps)` with a binomial tree: `u = exp(vol * √dt)`, `d = 1 / u`, probability of an up move `p = (exp(r * dt) - d) / (u - d)`. At every node the holder may exercise and receive `K - price`. Keep memory proportional to `steps`.
 
-```py starter
+```py given
 import numpy as np
-
-def american_put(S, K, t, r, vol, steps):
-    ...
 ```
 ```py tests
 near(american_put(50, 50, 5 / 12, 0.10, 0.40, 5), 4.49, 0.01)  # a well-known textbook example
@@ -371,8 +353,6 @@ One array that gets shorter by one each time is enough. With array operations ea
 
 ### Code
 ```py
-import numpy as np
-
 def american_put(S, K, t, r, vol, steps):
     dt = t / steps
     u = np.exp(vol * np.sqrt(dt))

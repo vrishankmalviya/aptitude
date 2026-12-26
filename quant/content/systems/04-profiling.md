@@ -233,13 +233,6 @@ medium | 13 | stacks, profiling
 
 A profiler wrote down when each function began and ended: `(time, "start" or "end", name)`, in the order of time, for one thread. Write `own_time(events)`. It returns for each function the time it spent **itself**, without the functions it called. A function can run several times and can call itself. Its times add up.
 
-```py starter
-def own_time(events):
-    total = {}
-    for time, kind, name in events:
-        total[name] = total.get(name, 0) + (time if kind == "end" else -time)
-    return total
-```
 ```py tests
 own_time([(0, "start", "main"), (10, "start", "parse"), (70, "end", "parse"), (100, "end", "main")]) == {"main": 40, "parse": 60}
 own_time([(0, "start", "f"), (5, "end", "f"), (8, "start", "f"), (10, "end", "f")]) == {"f": 7}
@@ -255,12 +248,8 @@ own_time([]) == {}
 struct Event { long time; bool start; std::string name; };
 using Times = std::map<std::string, long>;
 ```
-```cpp starter
-Times own_time(const std::vector<Event>& events) {
-    Times total;
-    for (const Event& e : events) total[e.name] += e.start ? -e.time : e.time;
-    return total;
-}
+```cpp head
+Times own_time(const std::vector<Event>& events)
 ```
 ```cpp tests
 own_time({{0, true, "main"}, {10, true, "parse"}, {70, false, "parse"}, {100, false, "main"}}) == Times({{"main", 40}, {"parse", 60}})
@@ -271,7 +260,7 @@ own_time({}).empty()
 ```
 
 ### Question
-`main` runs from 0 to 100, but from 10 to 70 it waits for `parse`. So 40 belong to `main` and 60 to `parse`. The starter gives `main` all of the 100.
+`main` runs from 0 to 100, but from 10 to 70 it waits for `parse`. So 40 belong to `main` and 60 to `parse`. The end minus the start alone would give `main` all of the 100.
 
 ### Logic
 1. At each moment exactly one function is working: the one that was started last and has not ended. The functions that wait below it form a stack.
@@ -423,10 +412,6 @@ medium | 10 | latency, coordinated omission
 
 A test program should send a request every `interval` milliseconds, at 0, `interval`, `2 * interval` and so on. But it always waits for the answer before it sends the next one. `took[i]` is the time from sending request `i` to its answer. Write `real_waits(interval, took)`: for each request, the time from the moment at which it **should** have been sent to its answer.
 
-```py starter
-def real_waits(interval, took):
-    return list(took)
-```
 ```py tests
 real_waits(10, [1, 1, 35, 1, 1, 1]) == [1, 1, 35, 26, 17, 8]
 real_waits(10, [1, 2, 3]) == [1, 2, 3]
@@ -434,12 +419,11 @@ real_waits(10, [20, 20, 20]) == [20, 30, 40]  # it never catches up
 real_waits(5, []) == []
 sorted(real_waits(10, [1] * 50 + [1000] + [1] * 949))[989] == 910
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<long> real_waits(long interval, const std::vector<long>& took) {
-    return took;
-}
+```
+```cpp head
+std::vector<long> real_waits(long interval, const std::vector<long>& took)
 ```
 ```cpp tests
 real_waits(10, {1, 1, 35, 1, 1, 1}) == {1, 1, 35, 26, 17, 8}
@@ -470,7 +454,6 @@ def real_waits(interval, took):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 std::vector<long> real_waits(long interval, const std::vector<long>& took) {
     std::vector<long> out;
@@ -495,17 +478,6 @@ Write a class `Profiler(clock)`. `clock()` returns the time. `wrap(fn)` returns 
 
 Errors go through to the caller, and the time of a failed call counts as well.
 
-```py starter
-class Profiler:
-    def __init__(self, clock):
-        self.clock = clock
-
-    def wrap(self, fn):
-        return fn
-
-    def report(self):
-        return {}
-```
 ```py tests
 class Clock:
     now = 0

@@ -286,21 +286,12 @@ uses: lock
 
 One thread updates the best bid and ask, others read them. Make the class safe: `Update` sets both values, but only if `bid < ask`, otherwise it returns `false` and changes nothing. `Read` returns both values from the same update. `Updates` counts the accepted updates.
 
-```cs starter
+```cs head
 public class TopOfBook
 {
-    private decimal bid, ask;
-
     public int Updates { get; private set; }
-
-    public bool Update(decimal newBid, decimal newAsk)
-    {
-        bid = newBid;
-        ask = newAsk;
-        return true;
-    }
-
-    public (decimal bid, decimal ask) Read() => (bid, ask);
+    public bool Update(decimal newBid, decimal newAsk) { ... }
+    public (decimal bid, decimal ask) Read() { ... }
 }
 ```
 ```cs tests
@@ -560,15 +551,11 @@ part: Channels: do not share, pass on
 
 Write `Merge(feeds)`. Each feed is an `IAsyncEnumerable<int>`, a stream of numbers over time. Read all feeds at the same time and return the sum of all numbers. The sum must be a plain variable that only one consumer touches, so send the numbers through one channel. If a feed fails with an exception, the caller must get this exception.
 
-```cs starter
+```cs given
 using System.Threading.Channels;
-
+```
+```cs head
 async Task<long> Merge(IAsyncEnumerable<int>[] feeds)
-{
-    var channel = Channel.CreateBounded<int>(10);
-    long sum = 0;
-    return sum;
-}
 ```
 ```cs tests
 int open = 0, most = 0;
@@ -592,8 +579,6 @@ Who may call `Complete`: each feed when it is done, or somebody who knows that a
 
 ### Code
 ```cs
-using System.Threading.Channels;
-
 async Task<long> Merge(IAsyncEnumerable<int>[] feeds)
 {
     var channel = Channel.CreateBounded<int>(10);
@@ -633,17 +618,11 @@ A screen draws ten times per second, but prices come 5,000 times per second. Wri
 
 Both methods are called from different threads.
 
-```cs starter
+```cs head
 public class Conflator
 {
-    public void Set(string symbol, decimal price)
-    {
-    }
-
-    public List<(string symbol, decimal price)> Drain()
-    {
-        return [];
-    }
+    public void Set(string symbol, decimal price) { ... }
+    public List<(string symbol, decimal price)> Drain() { ... }
 }
 ```
 ```cs tests

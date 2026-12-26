@@ -272,16 +272,11 @@ part: One place per tick
 
 Write the bid side of a book with levels `0` to `n - 1`. `change(level, shares)` adds shares (negative: takes away). `best()` returns the highest level with shares, or -1. `best` must be O(1).
 
-```py starter
+```py head
 class Bids:
     def __init__(self, n):
-        self.shares = [0] * n
-
     def change(self, level, shares):
-        self.shares[level] += shares
-
     def best(self):
-        return max((i for i, s in enumerate(self.shares) if s), default=-1)
 ```
 ```py tests
 b = Bids(10)
@@ -304,14 +299,15 @@ big = Bids(5000)
 big.change(2500, 1)
 within(0.5, lambda: [(big.change(2501, 1), big.best(), big.change(2501, -1), big.best()) for i in range(10000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Bids {
 public:
-    explicit Bids(int n) {}
-    void change(int level, int shares) {}
-    int best() const { return -1; }
+    explicit Bids(int n);
+    void change(int level, int shares);
+    int best() const;
 };
 ```
 ```cpp tests
@@ -332,11 +328,11 @@ b.best() == -1
 b.change(0, 1);
 b.best() == 0
 ```
-```cs starter
+```cs head
 public class Bids(int n)
 {
-    public void Change(int level, int shares) { }
-    public int Best() => -1;
+    public void Change(int level, int shares) { ... }
+    public int Best() { ... }
 }
 ```
 ```cs tests
@@ -383,8 +379,6 @@ class Bids:
         return self.top
 ```
 ```cpp
-#include <vector>
-
 class Bids {
     std::vector<int> shares;
     int top = -1;
@@ -467,10 +461,6 @@ Your order waits at a price level. How many shares are filled before yours? `eve
 
 Write `ahead(events, mine)`: the number of shares before the order `mine` after all events, or -1 if your order is not in the line any more (or never was). `mine` is added at most once. A trade never takes more than what is there.
 
-```py starter
-def ahead(events, mine):
-    return -1
-```
 ```py tests
 line = [("add", 1, 100), ("add", 2, 50), ("add", 7, 30), ("add", 3, 500)]
 ahead(line, 7) == 150
@@ -493,10 +483,8 @@ ahead(many, 19999) == 10499
 
 struct Event { std::string kind; int id; int size; };
 ```
-```cpp starter
-long long ahead(const std::vector<Event>& events, int mine) {
-    return -1;
-}
+```cpp head
+long long ahead(const std::vector<Event>& events, int mine)
 ```
 ```cpp tests
 std::vector<Event> line{{"add", 1, 100}, {"add", 2, 50}, {"add", 7, 30}, {"add", 3, 500}};
@@ -515,11 +503,8 @@ with({{"trade", 0, 120}, {"cancel", 1, 0}}) == 30  // order 1 was filled already
 ```cs given
 public record Event(string Kind, int Id, int Size);
 ```
-```cs starter
+```cs head
 long Ahead(List<Event> events, int mine)
-{
-    return -1;
-}
 ```
 ```cs tests
 List<Event> line = [new("add", 1, 100), new("add", 2, 50), new("add", 7, 30), new("add", 3, 500)];
@@ -692,10 +677,6 @@ class Small(Slow):                      # an array that is too short
     def change(self, level, shares): self.a[level] += shares
     def best(self): return max((i for i, s in enumerate(self.a) if s), default=-1)
 ```
-```py starter
-def first_difference(make_fast, make_slow, events):
-    return 0
-```
 ```py tests
 events = [(3, 10), (4, 5), (4, -5), (2, 1), (6, 1)]
 first_difference(Slow, Slow, events) == 0
@@ -771,25 +752,14 @@ Build the ask side of a book with levels `0` to `levels - 1`. Order ids are diff
 
 All methods must be O(1), apart from the walk to the next level and one step per fill. A line can have 100,000 orders.
 
-```py starter
+```py head
 class FastBook:
     def __init__(self, levels, orders):
-        pass
-
     def add(self, id, level, size):
-        pass
-
     def cancel(self, id):
-        return False
-
     def best(self):
-        return -1
-
     def shares(self, level):
-        return 0
-
     def take(self, limit, size):
-        return []
 ```
 ```py tests
 b = FastBook(10, 100)
@@ -833,18 +803,19 @@ for i in range(1, 40001): big.add(i, 5, 1)
 within(0.6, lambda: [big.cancel(i) for i in range(10000, 30000)])
 [big.shares(5), big.take(5, 10000)[-1]] == [20000, (30000, 1)]
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
+```
+```cpp head
 class FastBook {
 public:
-    FastBook(int levels, int orders) {}
-    void add(int id, int level, int size) {}
-    bool cancel(int id) { return false; }
-    int best() const { return -1; }
-    long long shares(int level) const { return 0; }
-    std::vector<std::pair<int, int>> take(int limit, int size) { return {}; }
+    FastBook(int levels, int orders);
+    void add(int id, int level, int size);
+    bool cancel(int id);
+    int best() const;
+    long long shares(int level) const;
+    std::vector<std::pair<int, int>> take(int limit, int size);
 };
 ```
 ```cpp tests
@@ -879,14 +850,14 @@ within(100, [&] { for (int i = 50000; i < 150000; ++i) big.cancel(i); })
 big.shares(5) == 100000
 big.take(5, 50000).back() == std::pair{150000, 1}
 ```
-```cs starter
+```cs head
 public class FastBook(int levels, int orders)
 {
-    public void Add(int id, int level, int size) { }
-    public bool Cancel(int id) => false;
-    public int Best() => -1;
-    public long Shares(int level) => 0;
-    public List<(int id, int size)> Take(int limit, int size) => [];
+    public void Add(int id, int level, int size) { ... }
+    public bool Cancel(int id) { ... }
+    public int Best() { ... }
+    public long Shares(int level) { ... }
+    public List<(int id, int size)> Take(int limit, int size) { ... }
 }
 ```
 ```cs tests
@@ -993,8 +964,6 @@ class FastBook:
 ```
 ```cpp
 #include <algorithm>
-#include <utility>
-#include <vector>
 
 class FastBook {
     struct Order { int level = 0, size = 0, next = 0, prev = 0; };

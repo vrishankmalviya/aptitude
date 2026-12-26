@@ -126,10 +126,6 @@ easy | 7 | two pointers, merging
 
 Two venues report their prices, each list sorted from low to high. Write `merge(a, b)`, which returns one sorted list with all prices. Go through both once, do not sort.
 
-```py starter
-def merge(a, b):
-    return a + b
-```
 ```py tests
 merge([1, 4, 6], [2, 3, 7]) == [1, 2, 3, 4, 6, 7]
 merge([], [1, 2]) == [1, 2]
@@ -137,12 +133,11 @@ merge([5], []) == [5]
 merge([1, 1], [1]) == [1, 1, 1]
 merge([10, 20], [1, 2]) == [1, 2, 10, 20]  # one list is used up early
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> merge(const std::vector<int>& a, const std::vector<int>& b) {
-    return a;
-}
+```
+```cpp head
+std::vector<int> merge(const std::vector<int>& a, const std::vector<int>& b)
 ```
 ```cpp tests
 merge(std::vector<int>{1, 4, 6}, std::vector<int>{2, 3, 7}) == {1, 2, 3, 4, 6, 7}
@@ -175,8 +170,6 @@ def merge(a, b):
     return out + a[i:] + b[j:]
 ```
 ```cpp
-#include <vector>
-
 std::vector<int> merge(const std::vector<int>& a, const std::vector<int>& b) {
     std::vector<int> out;
     out.reserve(a.size() + b.size());
@@ -194,10 +187,6 @@ easy | 7 | one pass, running minimum
 
 You know the prices of some days. You may buy on one day and sell on a **later** day, once. Write `best_trade(prices)`, which returns the largest possible profit, or 0 if every trade would lose.
 
-```py starter
-def best_trade(prices):
-    return max(prices) - min(prices)
-```
 ```py tests
 best_trade([7, 1, 5, 3, 6, 4]) == 5  # buy at 1, sell at 6
 best_trade([7, 6, 4, 3]) == 0
@@ -205,15 +194,12 @@ best_trade([5]) == 0
 best_trade([]) == 0
 best_trade([9, 2, 8, 1, 3]) == 6  # the lowest price comes too late
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-int best_trade(const std::vector<int>& prices) {
-    if (prices.empty()) return 0;
-    const auto [low, high] = std::minmax_element(prices.begin(), prices.end());
-    return *high - *low;
-}
+```
+```cpp head
+int best_trade(const std::vector<int>& prices)
 ```
 ```cpp tests
 best_trade({7, 1, 5, 3, 6, 4}) == 5  // buy at 1, sell at 6
@@ -243,9 +229,7 @@ def best_trade(prices):
     return best
 ```
 ```cpp
-#include <algorithm>
 #include <climits>
-#include <vector>
 
 int best_trade(const std::vector<int>& prices) {
     int best = 0, cheapest = INT_MAX;
@@ -305,10 +289,6 @@ medium | 10 | windows, shortest stretch
 
 `volume` holds the shares traded in each minute, all above 0. Write `fastest_fill(volume, qty)`, which returns the length of the shortest stretch of minutes with a total of at least `qty`, or 0 if there is none.
 
-```py starter
-def fastest_fill(volume, qty):
-    return 0
-```
 ```py tests
 fastest_fill([2, 3, 1, 2, 4, 3], 7) == 2  # 4 and 3
 fastest_fill([1, 1, 1], 3) == 3
@@ -317,12 +297,11 @@ fastest_fill([1, 9, 1], 9) == 1
 fastest_fill([], 5) == 0
 within(1.5, lambda: fastest_fill([1] * 200000, 100000))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int fastest_fill(const std::vector<int>& volume, long long qty) {
-    return 0;
-}
+```
+```cpp head
+int fastest_fill(const std::vector<int>& volume, long long qty)
 ```
 ```cpp tests
 fastest_fill({2, 3, 1, 2, 4, 3}, 7) == 2  // 4 and 3
@@ -361,8 +340,6 @@ def fastest_fill(volume, qty):
     return best
 ```
 ```cpp
-#include <vector>
-
 int fastest_fill(const std::vector<int>& volume, long long qty) {
     int best = 0;
     long long total = 0;
@@ -384,15 +361,6 @@ medium | 9 | two pointers, counting
 
 `prices` is sorted from low to high. Write `affordable_pairs(prices, budget)`, which returns how many pairs of different positions cost at most `budget` together. Count them in one pass.
 
-```py starter
-def affordable_pairs(prices, budget):
-    count = 0
-    for i in range(len(prices)):
-        for j in range(i + 1, len(prices)):
-            if prices[i] + prices[j] <= budget:
-                count += 1
-    return count
-```
 ```py tests
 affordable_pairs([1, 3, 5, 8], 8) == 3  # 1+3, 1+5, 3+5
 affordable_pairs([1, 3, 5, 8], 9) == 4
@@ -401,16 +369,11 @@ affordable_pairs([5], 100) == 0
 affordable_pairs([5, 6], 1) == 0
 within(0.3, lambda: affordable_pairs(list(range(6000)), 6000))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long affordable_pairs(const std::vector<int>& prices, int budget) {
-    long long count = 0;
-    for (std::size_t i = 0; i < prices.size(); ++i)
-        for (std::size_t j = i + 1; j < prices.size(); ++j)
-            if (prices[i] + prices[j] <= budget) ++count;
-    return count;
-}
+```
+```cpp head
+long long affordable_pairs(const std::vector<int>& prices, int budget)
 ```
 ```cpp tests
 affordable_pairs({1, 3, 5, 8}, 8) == 3  // 1+3, 1+5, 3+5
@@ -424,7 +387,7 @@ within(50, [&] { affordable_pairs(many, 20000); })
 ```
 
 ### Question
-Prices 1, 3, 5, 8 and a budget of 8: the pairs are 1+3, 1+5 and 3+5. The starter tries all pairs, which is too slow for long lists.
+Prices 1, 3, 5, 8 and a budget of 8: the pairs are 1+3, 1+5 and 3+5. Trying all pairs is too slow for long lists.
 
 ### Logic
 1. Take the cheapest and the most expensive.
@@ -446,8 +409,6 @@ def affordable_pairs(prices, budget):
     return count
 ```
 ```cpp
-#include <vector>
-
 long long affordable_pairs(const std::vector<int>& prices, int budget) {
     long long count = 0;
     int left = 0, right = static_cast<int>(prices.size()) - 1;
@@ -469,10 +430,6 @@ hard | 12 | windows, hash maps
 
 Each trade has a venue. Write `longest_with(venues, k)`, which returns the length of the longest stretch of trades that uses at most `k` different venues.
 
-```py starter
-def longest_with(venues, k):
-    return 0
-```
 ```py tests
 longest_with(["N", "Q", "N", "N", "B", "B", "N"], 2) == 5  # N N B B N at the end is 5 long
 longest_with(["N", "Q", "B"], 1) == 1
@@ -482,13 +439,12 @@ longest_with([], 2) == 0
 longest_with(["A", "B", "A", "C", "C", "C", "A"], 2) == 5  # A C C C A
 within(1.5, lambda: longest_with(["A", "B", "C"] * 50000, 2))
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
-int longest_with(const std::vector<std::string>& venues, int k) {
-    return 0;
-}
+```
+```cpp head
+int longest_with(const std::vector<std::string>& venues, int k)
 ```
 ```cpp tests
 longest_with({"N", "Q", "N", "N", "B", "B", "N"}, 2) == 5  // N N B B N at the end is 5 long
@@ -530,9 +486,7 @@ def longest_with(venues, k):
 ```
 ```cpp
 #include <algorithm>
-#include <string>
 #include <unordered_map>
-#include <vector>
 
 int longest_with(const std::vector<std::string>& venues, int k) {
     std::unordered_map<std::string, int> inside;

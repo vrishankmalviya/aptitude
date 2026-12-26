@@ -218,21 +218,17 @@ medium | 12 | move constructor, rule of five
 
 The class `Buffer` owns an array from `new[]`. It can be created and destroyed. Add a move constructor and a move assignment, and forbid copies. After a move the source has size 0 and holds nothing. Nothing may leak, also when the target already holds data.
 
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <utility>
-
+```
+```cpp head
 class Buffer {
 public:
-    explicit Buffer(std::size_t n) : n_(n), data_(new double[n]{}) {}
-    ~Buffer() { delete[] data_; }
-
-    std::size_t size() const { return n_; }
-    double* data() const { return data_; }
-
-private:
-    std::size_t n_;
-    double* data_;
+    explicit Buffer(std::size_t n);
+    ~Buffer();
+    std::size_t size() const;
+    double* data() const;
 };
 ```
 ```cpp tests
@@ -267,9 +263,6 @@ After `b = std::move(a)`, `b` has the old block of `a`, `a` is empty, and the bl
 
 ### Code
 ```cpp
-#include <cstddef>
-#include <utility>
-
 class Buffer {
 public:
     explicit Buffer(std::size_t n) : n_(n), data_(new double[n]{}) {}
@@ -354,19 +347,16 @@ medium | 9 | move, parameters, allocations
 
 A `Batch` collects messages. `add(msg)` stores one. When the caller hands over a temporary or uses `std::move`, the text must not be copied. `take()` returns all collected messages and leaves the batch empty, without copying any of them.
 
-```cpp starter
+```cpp given
 #include <string>
 #include <vector>
-
+```
+```cpp head
 class Batch {
 public:
-    Batch() { messages_.reserve(16); }
-    void add(const std::string& msg) { messages_.push_back(msg); }
-    std::vector<std::string> take() { return messages_; }
-    std::size_t size() const { return messages_.size(); }
-
-private:
-    std::vector<std::string> messages_;
+    // add(msg) stores one message. How it takes msg is up to you
+    std::vector<std::string> take();
+    std::size_t size() const;
 };
 ```
 ```cpp tests
@@ -395,9 +385,7 @@ A caller who does not need the text any more should pay nothing. A caller who st
 
 ### Code
 ```cpp
-#include <string>
 #include <utility>
-#include <vector>
 
 class Batch {
 public:
@@ -417,22 +405,20 @@ hard | 13 | templates, perfect forwarding, object pool
 
 Write `Slot<T>`, a place for at most one object **inside** the slot itself, without the heap. `emplace(args...)` builds a `T` from any arguments and passes them on without extra copies. If there is an object already, it is destroyed first. `reset()` destroys the object, `has()` says whether there is one, and `*slot` gives access. The destructor cleans up.
 
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <new>
 #include <utility>
-
+```
+```cpp head
 template <class T>
 class Slot {
 public:
     template <class... Args>
-    T& emplace(Args&&... args) { return **this; }
-    void reset() {}
-    bool has() const { return false; }
-    T& operator*() { return *reinterpret_cast<T*>(space_); }
-
-private:
-    alignas(T) std::byte space_[sizeof(T)]{};
+    T& emplace(Args&&... args);
+    void reset();
+    bool has() const;
+    T& operator*();
 };
 ```
 ```cpp tests
@@ -471,10 +457,6 @@ The slot has raw space of the right size. You decide when an object starts to li
 
 ### Code
 ```cpp
-#include <cstddef>
-#include <new>
-#include <utility>
-
 template <class T>
 class Slot {
 public:

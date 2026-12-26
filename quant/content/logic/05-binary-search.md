@@ -150,10 +150,6 @@ avoid: bisect, lower_bound
 
 `prices` is sorted from low to high. Write `first_at_least(prices, x)`, which returns the position of the first price that is at least `x`. If there is none, return the number of prices. Write the search yourself, without `bisect` or `lower_bound`.
 
-```py starter
-def first_at_least(prices, x):
-    return 0
-```
 ```py tests
 first_at_least([90, 95, 100, 100, 107], 100) == 2  # the first of the two
 first_at_least([90, 95, 100, 100, 107], 101) == 4
@@ -163,12 +159,11 @@ first_at_least([], 5) == 0
 big = list(range(1000000));
 within(0.2, lambda: [first_at_least(big, x) for x in range(0, 1000000, 5000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int first_at_least(const std::vector<int>& prices, int x) {
-    return 0;
-}
+```
+```cpp head
+int first_at_least(const std::vector<int>& prices, int x)
 ```
 ```cpp tests
 first_at_least({90, 95, 100, 100, 107}, 100) == 2  // the first of the two
@@ -203,8 +198,6 @@ def first_at_least(prices, x):
     return lo
 ```
 ```cpp
-#include <vector>
-
 int first_at_least(const std::vector<int>& prices, int x) {
     int lo = 0, hi = static_cast<int>(prices.size());
     while (lo < hi) {
@@ -222,10 +215,6 @@ medium | 9 | binary search, as-of lookup
 
 `times` holds the times of quotes, sorted. For each trade time you need the last quote that was known **at or before** it. Write `last_known(times, trades)`, which returns the position of that quote for each trade, or -1 if there was none yet. The trades are not sorted.
 
-```py starter
-def last_known(times, trades):
-    return [0] * len(trades)
-```
 ```py tests
 last_known([10, 20, 20, 30], [25, 20, 5, 99, 10]) == [2, 2, -1, 3, 0]
 last_known([], [1]) == [-1]
@@ -233,12 +222,11 @@ last_known([5], []) == []
 t = list(range(0, 400000, 2));
 within(1, lambda: last_known(t, t[::20]))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> last_known(const std::vector<int>& times, const std::vector<int>& trades) {
-    return std::vector<int>(trades.size(), 0);
-}
+```
+```cpp head
+std::vector<int> last_known(const std::vector<int>& times, const std::vector<int>& trades)
 ```
 ```cpp tests
 last_known({10, 20, 20, 30}, {25, 20, 5, 99, 10}) == {2, 2, -1, 3, 0}
@@ -266,7 +254,6 @@ def last_known(times, trades):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 std::vector<int> last_known(const std::vector<int>& times, const std::vector<int>& trades) {
     std::vector<int> out;
@@ -282,10 +269,6 @@ medium | 11 | binary search on the answer
 
 You work through blocks of shares one after the other. Every minute you trade up to `rate` shares of the current block. A new block starts in a new minute. Write `slowest_rate(blocks, minutes)`, which returns the smallest rate that finishes all blocks in time. `minutes` is at least the number of blocks.
 
-```py starter
-def slowest_rate(blocks, minutes):
-    return max(blocks)
-```
 ```py tests
 slowest_rate([300, 700, 450], 8) == 225
 slowest_rate([300, 700, 450], 3) == 700  # one minute each
@@ -293,13 +276,12 @@ slowest_rate([10], 10) == 1
 slowest_rate([3, 6, 7, 11], 8) == 4
 slowest_rate([1000000000], 2) == 500000000
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <vector>
-
-int slowest_rate(const std::vector<int>& blocks, long long minutes) {
-    return *std::max_element(blocks.begin(), blocks.end());
-}
+```
+```cpp head
+int slowest_rate(const std::vector<int>& blocks, long long minutes)
 ```
 ```cpp tests
 slowest_rate({300, 700, 450}, 8) == 225
@@ -331,9 +313,6 @@ def slowest_rate(blocks, minutes):
     return lo
 ```
 ```cpp
-#include <algorithm>
-#include <vector>
-
 int slowest_rate(const std::vector<int>& blocks, long long minutes) {
     int lo = 1, hi = *std::max_element(blocks.begin(), blocks.end());
     while (lo < hi) {
@@ -353,10 +332,6 @@ medium | 11 | bisection, bonds
 
 A bond pays `coupon` at the end of each year for `years` years, and 100 at the end. Write `bond_yield(price, coupon, years)`, which returns the yearly rate `y` at which the payments are worth exactly `price` today. A payment after `t` years is worth `payment / (1 + y) ** t`. The answer lies between -0.5 and 1.
 
-```py starter
-def bond_yield(price, coupon, years):
-    return coupon / price
-```
 ```py tests
 near(bond_yield(100, 5, 3), 0.05, 1e-7)
 near(bond_yield(97, 5, 3), 0.0612492, 1e-6)
@@ -364,10 +339,8 @@ near(bond_yield(110, 5, 10), 0.0378052, 1e-6)
 near(bond_yield(120, 0, 10), -0.0180670, 1e-6)  # the yield is negative
 near(bond_yield(50, 0, 1), 1.0, 1e-7)
 ```
-```cpp starter
-double bond_yield(double price, double coupon, int years) {
-    return coupon / price;
-}
+```cpp head
+double bond_yield(double price, double coupon, int years)
 ```
 ```cpp tests
 near(bond_yield(100, 5, 3), 0.05, 1e-7)
@@ -429,10 +402,6 @@ hard | 15 | binary search on the answer, greedy
 
 A day's volume per minute must be cut into `k` parts of neighbouring minutes, one for each worker. Write `fair_split(volume, k)`, which returns the smallest possible size of the **largest** part. Parts may be empty.
 
-```py starter
-def fair_split(volume, k):
-    return sum(volume)
-```
 ```py tests
 fair_split([7, 2, 5, 10, 8], 2) == 18  # 7 2 5 and 10 8
 fair_split([1, 2, 3, 4, 5], 3) == 6  # 1 2 3, 4, 5
@@ -441,14 +410,11 @@ fair_split([5, 9, 1], 10) == 9  # never below the largest minute
 fair_split([4], 1) == 4
 within(1.5, lambda: fair_split([i % 100 + 1 for i in range(50000)], 7))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long fair_split(const std::vector<int>& volume, int k) {
-    long long all = 0;
-    for (int v : volume) all += v;
-    return all;
-}
+```
+```cpp head
+long long fair_split(const std::vector<int>& volume, int k)
 ```
 ```cpp tests
 fair_split({7, 2, 5, 10, 8}, 2) == 18  // 7 2 5 and 10 8
@@ -494,7 +460,6 @@ def fair_split(volume, k):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 long long fair_split(const std::vector<int>& volume, int k) {
     long long lo = 0, hi = 0;

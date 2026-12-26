@@ -227,10 +227,6 @@ part: Ask the children first
 
 `parent` says for each unit to which unit it belongs, the top unit has none. `risk` has the risk of some units themselves. Write `totals(parent, risk)`: for every unit its own risk plus the risk of everything below it. In Python, `parent` is a dictionary with `None` for the top. In C++ and C# the top has an empty text.
 
-```py starter
-def totals(parent, risk):
-    return dict(risk)
-```
 ```py tests
 parent = {"firm": None, "rates": "firm", "equity": "firm", "us": "equity", "asia": "equity"}
 t = totals(parent, {"rates": 40, "us": 25, "asia": 10, "equity": 1})
@@ -239,13 +235,12 @@ len(t) == 5
 totals({"firm": None}, {}) == {"firm": 0}
 totals({"a": "b", "b": "c", "c": None}, {"a": 1}) == {"a": 1, "b": 1, "c": 1}
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
-
-std::map<std::string, int> totals(const std::map<std::string, std::string>& parent, const std::map<std::string, int>& risk) {
-    return risk;
-}
+```
+```cpp head
+std::map<std::string, int> totals(const std::map<std::string, std::string>& parent, const std::map<std::string, int>& risk)
 ```
 ```cpp tests
 std::map<std::string, std::string> parent{{"firm", ""}, {"rates", "firm"}, {"equity", "firm"}, {"us", "equity"}, {"asia", "equity"}};
@@ -257,11 +252,8 @@ t["firm"] == 76
 t.size() == 5u
 totals({{"a", "b"}, {"b", "c"}, {"c", ""}}, {{"a", 1}}) == {{"a", 1}, {"b", 1}, {"c", 1}}
 ```
-```cs starter
+```cs head
 Dictionary<string, int> Totals(Dictionary<string, string> parent, Dictionary<string, int> risk)
-{
-    return risk;
-}
 ```
 ```cs tests
 var parent = new Dictionary<string, string> { ["firm"] = "", ["rates"] = "firm", ["equity"] = "firm", ["us"] = "equity", ["asia"] = "equity" };
@@ -301,8 +293,6 @@ def totals(parent, risk):
 ```
 ```cpp
 #include <functional>
-#include <map>
-#include <string>
 #include <vector>
 
 std::map<std::string, int> totals(const std::map<std::string, std::string>& parent, const std::map<std::string, int>& risk) {
@@ -370,10 +360,6 @@ class Node:
     def __init__(self, value, left=None, right=None):
         self.value, self.left, self.right = value, left, right
 ```
-```py starter
-def level_max(root):
-    return []
-```
 ```py tests
 level_max(Node(1, Node(3, Node(5), Node(2)), Node(9, None, Node(4)))) == [1, 9, 5]
 level_max(Node(-7, Node(-9), Node(-8))) == [-7, -8]
@@ -386,13 +372,10 @@ struct Node {
     Node* left = nullptr;
     Node* right = nullptr;
 };
-```
-```cpp starter
 #include <vector>
-
-std::vector<int> level_max(const Node* root) {
-    return {};
-}
+```
+```cpp head
+std::vector<int> level_max(const Node* root)
 ```
 ```cpp tests
 Node a{5}, b{2}, c{4};
@@ -408,11 +391,8 @@ level_max(nullptr).empty()
 ```cs given
 public record Node(int Value, Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 List<int> LevelMax(Node? root)
-{
-    return [];
-}
 ```
 ```cs tests
 LevelMax(new Node(1, new Node(3, new Node(5), new Node(2)), new Node(9, null, new Node(4)))) == [1, 9, 5]
@@ -440,7 +420,6 @@ def level_max(root):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 std::vector<int> level_max(const Node* root) {
     std::vector<const Node*> level, next;
@@ -519,10 +498,6 @@ def chain(n):
 def full(levels):
     return Node(full(levels - 1), full(levels - 1)) if levels else None
 ```
-```py starter
-def balanced(root):
-    return True
-```
 ```py tests
 balanced(None) == True
 balanced(Node(Node(), None)) == True
@@ -548,10 +523,8 @@ Tree node(Tree left = nullptr, Tree right = nullptr) { return std::make_shared<N
 Tree chain(int n) { return n ? node(chain(n - 1)) : nullptr; }
 Tree full(int levels) { return levels ? node(full(levels - 1), full(levels - 1)) : nullptr; }
 ```
-```cpp starter
-bool balanced(const Tree& root) {
-    return true;
-}
+```cpp head
+bool balanced(const Tree& root)
 ```
 ```cpp tests
 balanced(nullptr)
@@ -570,11 +543,8 @@ Node? Full(int levels) => levels == 0 ? null : new Node(Full(levels - 1), Full(l
 
 public record Node(Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 bool Balanced(Node? root)
-{
-    return true;
-}
 ```
 ```cs tests
 Balanced(null)
@@ -652,10 +622,6 @@ class Node:
     def __init__(self, value, left=None, right=None):
         self.value, self.left, self.right = value, left, right
 ```
-```py starter
-def best_path(root):
-    return root.value
-```
 ```py tests
 best_path(Node(1, Node(2), Node(3))) == 6
 best_path(Node(-10, Node(9), Node(20, Node(15), Node(7)))) == 42
@@ -672,10 +638,8 @@ struct Node {
     const Node* right = nullptr;
 };
 ```
-```cpp starter
-int best_path(const Node* root) {
-    return root->value;
-}
+```cpp head
+int best_path(const Node* root)
 ```
 ```cpp tests
 Node two{2}, three{3}, a{1, &two, &three};
@@ -693,11 +657,8 @@ best_path(&e) == 5
 ```cs given
 public record Node(int Value, Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 int BestPath(Node root)
-{
-    return root.Value;
-}
 ```
 ```cs tests
 BestPath(new Node(1, new Node(2), new Node(3))) == 6
@@ -776,10 +737,6 @@ part: The common boss
 
 `boss` says for each person who their boss is, the head has nobody (`None` in Python, an empty text in C++ and C#). A trade between two people must be approved by the lowest person who is above both of them. If one of them is above the other, it is this person. Write `approver(boss, a, b)`.
 
-```py starter
-def approver(boss, a, b):
-    return a
-```
 ```py tests
 boss = {"Mia": None, "Ben": "Mia", "Asha": "Mia", "Noor": "Asha", "Tom": "Asha", "Eva": "Noor"}
 approver(boss, "Noor", "Tom") == "Asha"
@@ -790,13 +747,12 @@ approver(boss, "Asha", "Eva") == "Asha"
 approver(boss, "Ben", "Ben") == "Ben"
 approver(boss, "Mia", "Eva") == "Mia"
 ```
-```cpp starter
+```cpp given
 #include <map>
 #include <string>
-
-std::string approver(const std::map<std::string, std::string>& boss, std::string a, std::string b) {
-    return a;
-}
+```
+```cpp head
+std::string approver(const std::map<std::string, std::string>& boss, std::string a, std::string b)
 ```
 ```cpp tests
 std::map<std::string, std::string> boss{{"Mia", ""}, {"Ben", "Mia"}, {"Asha", "Mia"}, {"Noor", "Asha"}, {"Tom", "Asha"}, {"Eva", "Noor"}};
@@ -808,11 +764,8 @@ approver(boss, "Asha", "Eva") == "Asha"
 approver(boss, "Ben", "Ben") == "Ben"
 approver(boss, "Mia", "Eva") == "Mia"
 ```
-```cs starter
+```cs head
 string Approver(Dictionary<string, string> boss, string a, string b)
-{
-    return a;
-}
 ```
 ```cs tests
 var boss = new Dictionary<string, string> { ["Mia"] = "", ["Ben"] = "Mia", ["Asha"] = "Mia", ["Noor"] = "Asha", ["Tom"] = "Asha", ["Eva"] = "Noor" };
@@ -845,9 +798,7 @@ def approver(boss, a, b):
     return b
 ```
 ```cpp
-#include <map>
 #include <set>
-#include <string>
 
 std::string approver(const std::map<std::string, std::string>& boss, std::string a, std::string b) {
     std::set<std::string> above;
@@ -899,10 +850,6 @@ A signal is stored as a tree. A leaf is a number or the name of a value. Any oth
 
 In C++ and C# a node has the text `what`: a sign, a name or a number, and two children, which are empty for a leaf.
 
-```py starter
-def evaluate(tree, values):
-    return 0
-```
 ```py tests
 evaluate(7, {}) == 7
 evaluate("bid", {"bid": 99}) == 99
@@ -925,13 +872,10 @@ using Tree = std::shared_ptr<Node>;
 Tree node(std::string what, Tree left = nullptr, Tree right = nullptr) {
     return std::make_shared<Node>(Node{what, left, right});
 }
-```
-```cpp starter
 #include <map>
-
-double evaluate(const Tree& tree, const std::map<std::string, double>& values) {
-    return 0;
-}
+```
+```cpp head
+double evaluate(const Tree& tree, const std::map<std::string, double>& values)
 ```
 ```cpp tests
 std::map<std::string, double> v{{"bid", 99}, {"ask", 101}, {"last", 103}};
@@ -946,11 +890,8 @@ evaluate(node("-", node("-", node("10"), node("3")), node("2")), v) == 5.0
 ```cs given
 public record Node(string What, Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 double Evaluate(Node tree, Dictionary<string, double> values)
-{
-    return 0;
-}
 ```
 ```cs tests
 var v = new Dictionary<string, double> { ["bid"] = 99, ["ask"] = 101, ["last"] = 103 };
@@ -989,8 +930,6 @@ def evaluate(tree, values):
     return a / b if b else 0
 ```
 ```cpp
-#include <map>
-
 double evaluate(const Tree& tree, const std::map<std::string, double>& values) {
     if (!tree->left) {
         auto it = values.find(tree->what);

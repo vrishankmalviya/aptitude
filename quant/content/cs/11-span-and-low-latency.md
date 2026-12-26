@@ -193,18 +193,11 @@ part: Read messages without garbage
 Write `TryParse(line, out trade)`. A line looks like `AAPL,190.25,-100`: symbol, price, quantity. Return `false` if the line does not have exactly three parts, if the symbol is empty, or if one of the numbers is not a number. No memory from the heap, except for the symbol of a good line.
 
 ```cs given
+using System.Globalization;
 public readonly record struct Trade(string Symbol, decimal Price, int Quantity);
 ```
-```cs starter
-using System.Globalization;
-
+```cs head
 bool TryParse(ReadOnlySpan<char> line, out Trade trade)
-{
-    trade = default;
-    string[] parts = line.ToString().Split(',');
-    trade = new Trade(parts[0], decimal.Parse(parts[1]), int.Parse(parts[2]));
-    return true;
-}
 ```
 ```cs tests
 (TryParse("AAPL,190.25,-100", out var a), a) == (true, new Trade("AAPL", 190.25m, -100))
@@ -230,8 +223,6 @@ After the first comma is found, what is left to do? Can the same step be repeate
 
 ### Code
 ```cs
-using System.Globalization;
-
 bool TryParse(ReadOnlySpan<char> line, out Trade trade)
 {
     trade = default;
@@ -345,6 +336,7 @@ part: Data the processor likes
 `Add` adds a quantity to the position of a symbol. The version below looks the symbol up twice, once to read and once to write. Write it with **one** lookup. The method `CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out bool existed)` returns a `ref` to the value inside the dictionary. A missing key is added first, with the default value.
 
 ```cs given
+using System.Runtime.InteropServices;
 public class Key(string name) : IEquatable<Key>
 {
     public static int Lookups;
@@ -355,9 +347,7 @@ public class Key(string name) : IEquatable<Key>
 }
 public struct Position { public int Quantity; public int Trades; }
 ```
-```cs starter
-using System.Runtime.InteropServices;
-
+```cs now
 void Add(Dictionary<Key, Position> positions, Key key, int quantity)
 {
     positions.TryGetValue(key, out Position p);
@@ -387,8 +377,6 @@ If you have a reference to the value inside the dictionary, do you still have to
 
 ### Code
 ```cs
-using System.Runtime.InteropServices;
-
 void Add(Dictionary<Key, Position> positions, Key key, int quantity)
 {
     ref Position p = ref CollectionsMarshal.GetValueRefOrAddDefault(positions, key, out _);
@@ -396,7 +384,7 @@ void Add(Dictionary<Key, Position> positions, Key key, int quantity)
     p.Trades++;
 }
 ```
-While you hold such a reference, do not add anything to the dictionary. It could move to a larger array, and your reference would point at the old one. This is for hot code only. Everywhere else the starter is fine.
+While you hold such a reference, do not add anything to the dictionary. It could move to a larger array, and your reference would point at the old one. This is for hot code only. Everywhere else the version with two lookups is fine.
 
 ## Several numbers at once
 hard | 11 | vector, simd
@@ -404,15 +392,11 @@ part: Data the processor likes
 
 Write `Dot(a, b)`: the sum of `a[i] * b[i]`. This is the value of a portfolio, and the core of every matrix multiplication. Use `Vector<double>`, which holds `Vector<double>.Count` numbers, 2, 4 or 8 depending on the processor. Take care of the elements that are left at the end. Different lengths are an `ArgumentException`.
 
-```cs starter
+```cs given
 using System.Numerics;
-
+```
+```cs head
 double Dot(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
-{
-    double sum = 0;
-    int i = 0, width = Vector<double>.Count;
-    return sum;
-}
 ```
 ```cs tests
 Dot([1, 2, 3], [4, 5, 6]) == 32
@@ -437,8 +421,6 @@ How far can the fast loop go without reading behind the end? What does it leave 
 
 ### Code
 ```cs
-using System.Numerics;
-
 double Dot(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
 {
     if (a.Length != b.Length) throw new ArgumentException("different lengths");
@@ -459,12 +441,8 @@ part: Measure like a trader
 
 Write `Percentile(times, p)` with the rule of the nearest rank: sort the times, take the one at position `p / 100 * n`, rounded **up**, counted from 1. For `p = 0` it is the smallest. The array of the caller must not change. An empty array is an `ArgumentException`.
 
-```cs starter
+```cs head
 long Percentile(long[] times, double p)
-{
-    Array.Sort(times);
-    return times[(int)(p / 100 * times.Length)];
-}
 ```
 ```cs tests
 long[] t = [50, 10, 40, 20, 30];
@@ -482,7 +460,7 @@ Throws<ArgumentException>(() => Percentile([], 50))
 ```
 
 ### Question
-With 5 values and p = 100, which index does the starter use? And which one is right?
+With 5 values and p = 100, which index is `(int)(p / 100 * n)`? And which one is right?
 
 ### Logic
 1. Check for empty, and copy the array before you sort.

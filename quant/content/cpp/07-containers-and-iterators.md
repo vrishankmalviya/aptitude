@@ -165,10 +165,8 @@ Write `volume_by_symbol(fills)`, which returns the total number of shares per sy
 
 struct Fill { std::string symbol; int qty; };
 ```
-```cpp starter
-std::map<std::string, int> volume_by_symbol(const std::vector<Fill>& fills) {
-    return {};
-}
+```cpp head
+std::map<std::string, int> volume_by_symbol(const std::vector<Fill>& fills)
 ```
 ```cpp tests
 volume_by_symbol({{"MSFT", 50}, {"AAPL", 100}, {"MSFT", -30}}) == {{"AAPL", 100}, {"MSFT", 80}}
@@ -202,13 +200,12 @@ easy | 8 | map, ordered keys
 
 Two maps hold a book, price in ticks to quantity, bids and asks both sorted from low to high. Write `spread(bids, asks)`, which returns the distance between the best ask (lowest) and the best bid (highest), or `nullopt` if one side is empty.
 
-```cpp starter
+```cpp given
 #include <map>
 #include <optional>
-
-std::optional<int> spread(const std::map<int, int>& bids, const std::map<int, int>& asks) {
-    return std::nullopt;
-}
+```
+```cpp head
+std::optional<int> spread(const std::map<int, int>& bids, const std::map<int, int>& asks)
 ```
 ```cpp tests
 spread({{18990, 5}, {19020, 1}}, {{19025, 3}, {19100, 9}}) == 5
@@ -227,9 +224,6 @@ Bids at 18990 and 19020, asks at 19025 and 19100. The best bid is 19020, the bes
 
 ### Code
 ```cpp
-#include <map>
-#include <optional>
-
 std::optional<int> spread(const std::map<int, int>& bids, const std::map<int, int>& asks) {
     if (bids.empty() || asks.empty()) return std::nullopt;
     return asks.begin()->first - bids.rbegin()->first;
@@ -293,15 +287,14 @@ medium | 9 | hash map, interview
 
 Given a list of prices in ticks and a target, write `pair_with_sum(prices, target)`. It returns the positions of two different elements that add up to the target, the smaller position first, or `nullopt`. If there are several pairs, return the one whose second position comes first. Do it in one pass.
 
-```cpp starter
+```cpp given
 #include <optional>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
-std::optional<std::pair<std::size_t, std::size_t>> pair_with_sum(const std::vector<int>& prices, int target) {
-    return std::nullopt;
-}
+```
+```cpp head
+std::optional<std::pair<std::size_t, std::size_t>> pair_with_sum(const std::vector<int>& prices, int target)
 ```
 ```cpp tests
 pair_with_sum({30, 10, 20, 40}, 50) == std::pair{0, 2}
@@ -324,11 +317,6 @@ In 30, 10, 20, 40 with target 50, the elements at 0 and 2 fit (30 + 20). So do 1
 
 ### Code
 ```cpp
-#include <optional>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
 std::optional<std::pair<std::size_t, std::size_t>> pair_with_sum(const std::vector<int>& prices, int target) {
     std::unordered_map<int, std::size_t> seen;
     for (std::size_t i = 0; i < prices.size(); ++i) {
@@ -346,19 +334,20 @@ hard | 18 | LRU cache, list, hash map, interview
 
 Write `LruCache` with a fixed capacity. `get(key)` returns the value or `nullopt`, and `put(key, value)` stores one. Both count as a use. When a new key does not fit, the key that was not used for the longest time is thrown out. All operations take constant time on average.
 
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <list>
 #include <optional>
 #include <string>
 #include <unordered_map>
-
+```
+```cpp head
 class LruCache {
 public:
-    explicit LruCache(std::size_t capacity) {}
-    std::optional<double> get(const std::string& key) { return std::nullopt; }
-    void put(const std::string& key, double value) {}
-    std::size_t size() const { return 0; }
+    explicit LruCache(std::size_t capacity);
+    std::optional<double> get(const std::string& key);
+    void put(const std::string& key, double value);
+    std::size_t size() const;
 };
 ```
 ```cpp tests
@@ -394,12 +383,6 @@ You need two things at the same speed: find an entry by its key, and know which 
 
 ### Code
 ```cpp
-#include <cstddef>
-#include <list>
-#include <optional>
-#include <string>
-#include <unordered_map>
-
 class LruCache {
 public:
     explicit LruCache(std::size_t capacity) : capacity_(capacity) {}

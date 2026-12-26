@@ -352,9 +352,9 @@ Take a picture of the heap with `dotnet-gcdump collect -p <process id>`. It list
 easy | 7 | stringbuilder
 part: Make less garbage
 
-`ToCsv` joins numbers with a comma. For 2,000 numbers the version below copies megabytes. Rewrite it so that the memory it takes stays close to the size of the text.
+`ToCsv(values)` joins numbers with a comma. For 2,000 numbers the version below copies megabytes. Rewrite it so that the memory it takes stays close to the size of the text.
 
-```cs starter
+```cs now
 string ToCsv(int[] values)
 {
     string line = "";
@@ -405,9 +405,9 @@ string ToCsv(int[] values)
 medium | 9 | reuse, hot path
 part: Make less garbage
 
-`RollingMax` gives the largest of the last `n` prices. The version below is right, but makes several objects per price. Rewrite `Add` so that it makes none. A simple loop over the window is fast enough here.
+`RollingMax` gives the largest of the last `n` prices. The version below is right, but makes several objects per price. Write the class `RollingMax` anew, so that `Add` makes none. A simple loop over the window is fast enough here.
 
-```cs starter
+```cs now
 public class RollingMax(int n)
 {
     private List<double> window = [];
@@ -464,15 +464,11 @@ part: Make less garbage
 
 Write `Median(prices)`. To sort, you need a copy, because the caller's array must stay as it is. Borrow the copy from `ArrayPool<double>.Shared`, so that no memory is taken from the heap, and give it back in any case. For an even number of prices the median is the average of the two in the middle. For an empty array throw an `ArgumentException`.
 
-```cs starter
+```cs given
 using System.Buffers;
-
+```
+```cs head
 double Median(double[] prices)
-{
-    double[] copy = prices.ToArray();
-    Array.Sort(copy);
-    return copy[copy.Length / 2];
-}
 ```
 ```cs tests
 Median([3, 1, 2]) == 2
@@ -499,8 +495,6 @@ You ask for 3 places and get 16. What stands in the other 13, and what happens i
 
 ### Code
 ```cs
-using System.Buffers;
-
 double Median(double[] prices)
 {
     int n = prices.Length;

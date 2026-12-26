@@ -207,10 +207,6 @@ Orders arrive one after the other in a very simple market without prices. A posi
 
 `[100, 50, -70]`: the sell of 70 trades with the 50, then takes 20 of the 100. Left: `[80]`.
 
-```py starter
-def open_orders(orders):
-    return orders
-```
 ```py tests
 open_orders([100, 50, -70]) == [80]
 open_orders([100, -100]) == []
@@ -220,12 +216,11 @@ open_orders([-5, -5, 3, 4, 10]) == [7]
 open_orders([]) == []
 within(1.0, lambda: open_orders([1] * 50000 + [-1] * 50000))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> open_orders(const std::vector<int>& orders) {
-    return orders;
-}
+```
+```cpp head
+std::vector<int> open_orders(const std::vector<int>& orders)
 ```
 ```cpp tests
 open_orders({100, 50, -70}) == {80}
@@ -235,11 +230,8 @@ open_orders({10, 20}) == {10, 20}
 open_orders({-5, -5, 3, 4, 10}) == {7}
 open_orders({}).empty()
 ```
-```cs starter
+```cs head
 List<int> OpenOrders(int[] orders)
-{
-    return [.. orders];
-}
 ```
 ```cs tests
 OpenOrders([100, 50, -70]) == [80]
@@ -277,7 +269,6 @@ def open_orders(orders):
 ```
 ```cpp
 #include <cstdlib>
-#include <vector>
 
 std::vector<int> open_orders(const std::vector<int>& orders) {
     std::vector<int> stack;
@@ -395,16 +386,11 @@ part: A queue from two stacks
 
 Write a queue of prices with `push(x)`, `pop()` (the oldest one leaves) and `spread()`: the largest minus the smallest price that is in the queue. All of them O(1) on average. For an empty queue `spread()` is 0, and `pop()` is only called if there is something.
 
-```py starter
+```py head
 class Window:
     def push(self, x):
-        pass
-
     def pop(self):
-        return 0
-
     def spread(self):
-        return 0
 ```
 ```py tests
 w = Window()
@@ -423,12 +409,12 @@ big = Window()
 for x in range(20000): big.push(x)
 within(0.6, lambda: [(big.push(1), big.pop(), big.spread()) for _ in range(20000)])
 ```
-```cpp starter
+```cpp head
 class Window {
 public:
-    void push(int x) {}
-    int pop() { return 0; }
-    int spread() const { return 0; }
+    void push(int x);
+    int pop();
+    int spread() const;
 };
 ```
 ```cpp tests
@@ -452,12 +438,12 @@ Window big;
 for (int i = 0; i < 20000; ++i) { big.push(i); }
 within(100, [&] { for (int i = 0; i < 20000; ++i) { big.push(1); big.pop(); big.spread(); } })
 ```
-```cs starter
+```cs head
 public class Window
 {
-    public void Push(int x) { }
-    public int Pop() => 0;
-    public int Spread() => 0;
+    public void Push(int x) { ... }
+    public int Pop() { ... }
+    public int Spread() { ... }
 }
 ```
 ```cs tests
@@ -640,16 +626,11 @@ part: A ring in fixed memory
 
 Write a ring that keeps the last `n` prices. `add(price)` stores one, and if the ring is full, the oldest is overwritten. `ago(k)` returns the price that came `k` steps before the latest one: `ago(0)` is the latest. If there is no such price any more, return -1. Do not move any elements, and store them in one array of size `n`.
 
-```py starter
+```py head
 class LastPrices:
     def __init__(self, n):
-        self.ring = [0] * n
-
     def add(self, price):
-        pass
-
     def ago(self, k):
-        return -1
 ```
 ```py tests
 r = LastPrices(3)
@@ -661,14 +642,15 @@ for p in [12, 13, 14]: r.add(p)
 r.ago(3) == -1
 len(r.ring) == 3
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class LastPrices {
 public:
-    explicit LastPrices(size_t n) {}
-    void add(int price) {}
-    int ago(size_t k) const { return -1; }
+    explicit LastPrices(size_t n);
+    void add(int price);
+    int ago(size_t k) const;
 };
 ```
 ```cpp tests
@@ -684,11 +666,11 @@ r.ago(1) == 13
 r.ago(2) == 12
 r.ago(3) == -1
 ```
-```cs starter
+```cs head
 public class LastPrices(int n)
 {
-    public void Add(int price) { }
-    public int Ago(int k) => -1;
+    public void Add(int price) { ... }
+    public int Ago(int k) { ... }
 }
 ```
 ```cs tests
@@ -731,7 +713,6 @@ class LastPrices:
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 class LastPrices {
     std::vector<int> ring;

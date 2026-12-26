@@ -208,10 +208,6 @@ A `Position` has `qty` (shares) and `cash`. Write `apply_fill(pos, qty, price)`,
 ```cpp given
 struct Position { int qty = 0; double cash = 0; };
 ```
-```cpp starter
-void apply_fill(Position pos, int qty, double price) {
-}
-```
 ```cpp tests
 Position p;
 apply_fill(p, 100, 190.0);
@@ -223,10 +219,10 @@ p.cash == -11000
 ```
 
 ### Question
-After buying 100 at 190 the caller's position must show 100 shares and -19,000 in cash. The starter compiles and changes nothing. Why?
+After buying 100 at 190 the caller's position must show 100 shares and -19,000 in cash. `void apply_fill(Position pos, int qty, double price)` compiles and changes nothing. Why?
 
 ### Logic
-1. The starter takes the position by value, so it works on a copy. Take it by reference.
+1. `Position pos` takes the position by value, so the function works on a copy. Take it by reference.
 2. Add the quantity.
 3. Subtract quantity times price from the cash. For a sell the quantity is negative, so the cash goes up by itself.
 
@@ -303,10 +299,8 @@ A side of the book is an array of levels, sorted by price from low to high, each
 
 struct Level { std::int64_t price; int qty; };
 ```
-```cpp starter
-const Level* find_level(std::span<const Level> levels, std::int64_t price) {
-    return nullptr;
-}
+```cpp head
+const Level* find_level(std::span<const Level> levels, std::int64_t price)
 ```
 ```cpp tests
 const std::vector<Level> book{{100, 5}, {101, 7}, {105, 1}, {110, 9}};
@@ -372,10 +366,8 @@ inline std::vector<int> values(const Node* n) {
     return out;
 }
 ```
-```cpp starter
-Node* reverse(Node* head) {
-    return head;
-}
+```cpp head
+Node* reverse(Node* head)
 ```
 ```cpp tests
 values(reverse(make_list({1, 2, 3, 4}))) == {4, 3, 2, 1}
@@ -432,10 +424,8 @@ inline std::vector<int> ids(const Order* o) {
     return out;
 }
 ```
-```cpp starter
-bool cancel(Order*& head, int id) {
-    return false;
-}
+```cpp head
+bool cancel(Order*& head, int id)
 ```
 ```cpp tests
 Order* q = make_queue({1, 2, 3, 4});

@@ -167,10 +167,6 @@ tables:
 
 You trade once a day, at the close. `days` is the sorted list of trading days. A number is published on the day `published`. If `after_close` is false, it came out before the close, so you can use it on that day. Otherwise you need the next trading day. Write `first_trade_day(days, published, after_close)`. If the list has no such day, return nothing (`None`, `std::nullopt`).
 
-```py starter
-def first_trade_day(days, published, after_close):
-    return published
-```
 ```py tests
 D = ["2026-01-15", "2026-01-16", "2026-01-20", "2026-01-21"];
 first_trade_day(D, "2026-01-15", False) == "2026-01-15"
@@ -180,14 +176,13 @@ first_trade_day(D, "2026-01-17", False) == "2026-01-20"  # published on a Saturd
 first_trade_day(D, "2026-01-21", True) == None  # not in the data any more
 first_trade_day([], "2026-01-21", False) == None
 ```
-```cpp starter
+```cpp given
 #include <optional>
 #include <string>
 #include <vector>
-
-std::optional<std::string> first_trade_day(const std::vector<std::string>& days, const std::string& published, bool after_close) {
-    return published;
-}
+```
+```cpp head
+std::optional<std::string> first_trade_day(const std::vector<std::string>& days, const std::string& published, bool after_close)
 ```
 ```cpp tests
 const std::vector<std::string> D{"2026-01-15", "2026-01-16", "2026-01-20", "2026-01-21"};
@@ -218,9 +213,6 @@ def first_trade_day(days, published, after_close):
 ```
 ```cpp
 #include <algorithm>
-#include <optional>
-#include <string>
-#include <vector>
 
 std::optional<std::string> first_trade_day(const std::vector<std::string>& days, const std::string& published, bool after_close) {
     const auto day = after_close ? std::upper_bound(days.begin(), days.end(), published)
@@ -437,17 +429,6 @@ tables:
 
 Write a class `History` for numbers that get corrected. `record(period, known_at, value)` stores a version, in any order. `value(period, when)` returns the version that was known at `when` (a `known_at` equal to `when` counts), or nothing. `latest(when)` returns the newest period that had any value at that time, together with this value, or nothing. All periods and dates are text such as `2026-01-15`.
 
-```py starter
-class History:
-    def record(self, period, known_at, value):
-        ...
-
-    def value(self, period, when):
-        return None
-
-    def latest(self, when):
-        return None
-```
 ```py tests
 h = History()
 h.record("2025-Q3", "2025-10-30", 1.46)
@@ -463,16 +444,17 @@ h.latest("2020-01-01") == None
 h.record("2025-Q4", "2026-01-10", 2.10)  # an earlier version arrives late
 h.latest("2026-01-12") == ("2025-Q4", 2.10)
 ```
-```cpp starter
+```cpp given
 #include <optional>
 #include <string>
 #include <utility>
-
+```
+```cpp head
 class History {
 public:
-    void record(const std::string& period, const std::string& known_at, double value) {}
-    std::optional<double> value(const std::string& period, const std::string& when) const { return std::nullopt; }
-    std::optional<std::pair<std::string, double>> latest(const std::string& when) const { return std::nullopt; }
+    void record(const std::string& period, const std::string& known_at, double value);
+    std::optional<double> value(const std::string& period, const std::string& when) const;
+    std::optional<std::pair<std::string, double>> latest(const std::string& when) const;
 };
 ```
 ```cpp tests
@@ -526,9 +508,6 @@ class History:
 ```cpp
 #include <iterator>
 #include <map>
-#include <optional>
-#include <string>
-#include <utility>
 
 class History {
 public:

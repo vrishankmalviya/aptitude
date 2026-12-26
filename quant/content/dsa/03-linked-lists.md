@@ -290,10 +290,6 @@ def values(head):
         head = head.next
     return out
 ```
-```py starter
-def insert(head, price):
-    return head
-```
 ```py tests
 values(insert(chain([10, 20, 40]), 30)) == [10, 20, 30, 40]
 values(insert(chain([10, 20]), 5)) == [5, 10, 20]
@@ -323,10 +319,8 @@ std::vector<int> values(const Node* head) {
     return out;
 }
 ```
-```cpp starter
-Node* insert(Node* head, int price) {
-    return head;
-}
+```cpp head
+Node* insert(Node* head, int price)
 ```
 ```cpp tests
 values(insert(chain({10, 20, 40}), 30)) == {10, 20, 30, 40}
@@ -360,11 +354,8 @@ public class Node(int value, Node? next = null)
     public Node? Next = next;
 }
 ```
-```cs starter
+```cs head
 Node? Insert(Node? head, int price)
-{
-    return head;
-}
 ```
 ```cs tests
 Values(Insert(Chain([10, 20, 40]), 30)) == [10, 20, 30, 40]
@@ -519,10 +510,6 @@ def values(head):
         head = head.next
     return out
 ```
-```py starter
-def reverse_groups(head, k):
-    return head
-```
 ```py tests
 values(reverse_groups(chain([1, 2, 3, 4, 5]), 2)) == [2, 1, 4, 3, 5]
 values(reverse_groups(chain([1, 2, 3, 4, 5, 6]), 3)) == [3, 2, 1, 6, 5, 4]
@@ -554,10 +541,8 @@ std::vector<int> values(const Node* head) {
     return out;
 }
 ```
-```cpp starter
-Node* reverse_groups(Node* head, int k) {
-    return head;
-}
+```cpp head
+Node* reverse_groups(Node* head, int k)
 ```
 ```cpp tests
 values(reverse_groups(chain({1, 2, 3, 4, 5}), 2)) == {2, 1, 4, 3, 5}
@@ -591,11 +576,8 @@ public class Node(int value, Node? next = null)
     public Node? Next = next;
 }
 ```
-```cs starter
+```cs head
 Node? ReverseGroups(Node? head, int k)
-{
-    return head;
-}
 ```
 ```cs tests
 Values(ReverseGroups(Chain([1, 2, 3, 4, 5]), 2)) == [2, 1, 4, 3, 5]
@@ -702,10 +684,6 @@ def chain(values):
         head = Node(v, head)
     return head
 ```
-```py starter
-def from_end(head, k):
-    return -1
-```
 ```py tests
 from_end(chain([5, 6, 7, 8]), 1) == 8
 from_end(chain([5, 6, 7, 8]), 3) == 6
@@ -727,10 +705,8 @@ Node* chain(const std::vector<int>& values) {
     return head;
 }
 ```
-```cpp starter
-int from_end(const Node* head, int k) {
-    return -1;
-}
+```cpp head
+int from_end(const Node* head, int k)
 ```
 ```cpp tests
 from_end(chain({5, 6, 7, 8}), 1) == 8
@@ -753,11 +729,8 @@ public class Node(int value, Node? next = null)
     public Node? Next = next;
 }
 ```
-```cs starter
+```cs head
 int FromEnd(Node? head, int k)
-{
-    return -1;
-}
 ```
 ```cs tests
 FromEnd(Chain([5, 6, 7, 8]), 1) == 8
@@ -842,10 +815,6 @@ def looped(n, back):
         nodes[-1].next = nodes[back]
     return nodes[0]
 ```
-```py starter
-def circle_start(head):
-    return head
-```
 ```py tests
 circle_start(looped(5, 2)).value == 2
 circle_start(looped(1, 0)).value == 0
@@ -872,10 +841,8 @@ Node* looped(int n, int back) {
     return nodes[0];
 }
 ```
-```cpp starter
-Node* circle_start(Node* head) {
-    return head;
-}
+```cpp head
+Node* circle_start(Node* head)
 ```
 ```cpp tests
 circle_start(looped(5, 2))->value == 2
@@ -903,11 +870,8 @@ public class Node(int value)
     public Node? Next;
 }
 ```
-```cs starter
+```cs head
 Node? CircleStart(Node? head)
-{
-    return head;
-}
 ```
 ```cs tests
 CircleStart(Looped(5, 2))?.Value == 2
@@ -986,22 +950,12 @@ part: Two directions, and a way in
 
 Write the queue of one price level. `add(id, size)` puts an order at the end. `cancel(id)` removes it and returns whether it was there. `fill(size)` takes shares from the front: it returns the list of `(id, shares)` that were filled, in order. An order that is only partly filled stays at the front. `total()` is the sum of all open shares. Everything except the length of a fill costs O(1).
 
-```py starter
+```py head
 class Level:
-    def __init__(self):
-        pass
-
     def add(self, id, size):
-        pass
-
     def cancel(self, id):
-        return False
-
     def fill(self, size):
-        return []
-
     def total(self):
-        return 0
 ```
 ```py tests
 q = Level()
@@ -1021,17 +975,18 @@ for i in range(30000): big.add(i, 1)
 within(0.5, lambda: [big.cancel(i) for i in range(29999, 0, -1)])
 big.fill(9) == [(0, 1)]
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <utility>
 #include <vector>
-
+```
+```cpp head
 class Level {
 public:
-    void add(const std::string& id, int size) {}
-    bool cancel(const std::string& id) { return false; }
-    std::vector<std::pair<std::string, int>> fill(int size) { return {}; }
-    int total() const { return 0; }
+    void add(const std::string& id, int size);
+    bool cancel(const std::string& id);
+    std::vector<std::pair<std::string, int>> fill(int size);
+    int total() const;
 };
 ```
 ```cpp tests
@@ -1052,13 +1007,13 @@ for (int i = 0; i < 30000; ++i) { big.add(std::to_string(i), 1); }
 within(200, [&] { for (int i = 29999; i > 0; --i) big.cancel(std::to_string(i)); })
 big.fill(9) == {{"0", 1}}
 ```
-```cs starter
+```cs head
 public class Level
 {
-    public void Add(string id, int size) { }
-    public bool Cancel(string id) => false;
-    public List<(string, int)> Fill(int size) => [];
-    public int Total() => 0;
+    public void Add(string id, int size) { ... }
+    public bool Cancel(string id) { ... }
+    public List<(string, int)> Fill(int size) { ... }
+    public int Total() { ... }
 }
 ```
 ```cs tests
@@ -1134,10 +1089,7 @@ class Level:
 ```cpp
 #include <algorithm>
 #include <list>
-#include <string>
 #include <unordered_map>
-#include <utility>
-#include <vector>
 
 class Level {
     struct Order { std::string id; int size; };

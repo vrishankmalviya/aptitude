@@ -244,16 +244,6 @@ class Node:
     def __init__(self, key, left=None, right=None):
         self.key, self.left, self.right = key, left, right
 ```
-```py starter
-def is_search_tree(root):
-    if root is None:
-        return True
-    if root.left and root.left.key >= root.key:
-        return False
-    if root.right and root.right.key <= root.key:
-        return False
-    return is_search_tree(root.left) and is_search_tree(root.right)
-```
 ```py tests
 is_search_tree(None) == True
 is_search_tree(Node(5, Node(3, Node(1), Node(4)), Node(8))) == True
@@ -270,13 +260,8 @@ struct Node {
     const Node* right = nullptr;
 };
 ```
-```cpp starter
-bool is_search_tree(const Node* root) {
-    if (!root) return true;
-    if (root->left && root->left->key >= root->key) return false;
-    if (root->right && root->right->key <= root->key) return false;
-    return is_search_tree(root->left) && is_search_tree(root->right);
-}
+```cpp head
+bool is_search_tree(const Node* root)
 ```
 ```cpp tests
 Node n1{1}, n3{3}, n4{4}, n5{5}, n6{6}, n8{8};
@@ -296,14 +281,8 @@ is_search_tree(&first)
 ```cs given
 public record Node(long Key, Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 bool IsSearchTree(Node? root)
-{
-    if (root == null) return true;
-    if (root.Left?.Key >= root.Key) return false;
-    if (root.Right?.Key <= root.Key) return false;
-    return IsSearchTree(root.Left) && IsSearchTree(root.Right);
-}
 ```
 ```cs tests
 IsSearchTree(null)
@@ -353,7 +332,7 @@ bool IsSearchTree(Node? root)
     return Check(root, null, null);
 }
 ```
-The starter compares only with the direct children. It is the most common wrong answer to this common question. Another right way: walk inorder and check that each key is larger than the last one.
+The most common wrong answer to this common question compares each node only with its direct children. Another right way: walk inorder and check that each key is larger than the last one.
 
 ## The next quote after a time
 medium | 7 | search trees, neighbours
@@ -365,10 +344,6 @@ Write `ceiling(root, x)`: the smallest key that is at least `x`, or -1. All keys
 class Node:
     def __init__(self, key, left=None, right=None):
         self.key, self.left, self.right = key, left, right
-```
-```py starter
-def ceiling(root, x):
-    return -1
 ```
 ```py tests
 root = Node(100, Node(98, Node(95), Node(99)), Node(103, None, Node(107)))
@@ -383,10 +358,8 @@ struct Node {
     const Node* right = nullptr;
 };
 ```
-```cpp starter
-int ceiling(const Node* root, int x) {
-    return -1;
-}
+```cpp head
+int ceiling(const Node* root, int x)
 ```
 ```cpp tests
 Node n95{95}, n99{99}, n107{107}, n98{98, &n95, &n99}, n103{103, nullptr, &n107}, root{100, &n98, &n103};
@@ -399,11 +372,8 @@ ceiling(nullptr, 5) == -1
 ```cs given
 public record Node(int Key, Node? Left = null, Node? Right = null);
 ```
-```cs starter
+```cs head
 int Ceiling(Node? root, int x)
-{
-    return -1;
-}
 ```
 ```cs tests
 var root = new Node(100, new Node(98, new Node(95), new Node(99)), new Node(103, null, new Node(107)));
@@ -470,10 +440,9 @@ part: Neighbours
 
 Trading halts are booked one after the other. A halt goes from `start` up to, but not including, `end`. Write a class with `book(start, end)`: if the halt overlaps no earlier one, store it and return true, otherwise return false. Use the ready sorted structure of your language, and look only at the neighbours.
 
-```py starter
+```py head
 class Halts:
     def book(self, start, end):
-        return True
 ```
 ```py tests
 h = Halts()
@@ -484,10 +453,10 @@ big = Halts()
 within(1.0, lambda: all([big.book(i * 7919 % 20011 * 10, i * 7919 % 20011 * 10 + 10) for i in range(20000)]))
 big.book(5, 6) == False
 ```
-```cpp starter
+```cpp head
 class Halts {
 public:
-    bool book(int start, int end) { return true; }
+    bool book(int start, int end);
 };
 ```
 ```cpp tests
@@ -508,10 +477,10 @@ bool all = true;
 within(300, [&] { for (long long i = 0; i < 20000; ++i) { int s = static_cast<int>(i * 7919 % 20011 * 10); all = all && big.book(s, s + 10); } })
 all
 ```
-```cs starter
+```cs head
 public class Halts
 {
-    public bool Book(int start, int end) => true;
+    public bool Book(int start, int end) { ... }
 }
 ```
 ```cs tests
@@ -604,10 +573,6 @@ class Node:
 def keys(node):
     return keys(node.left) + [node.key] + keys(node.right) if node else []
 ```
-```py starter
-def pop_smallest(root):
-    return root.key, None
-```
 ```py tests
 root = Node(100, Node(98, Node(95, None, Node(97)), Node(99)), Node(103))
 key, root = pop_smallest(root)
@@ -636,10 +601,8 @@ std::vector<int> keys(const Node* n) {
     return out;
 }
 ```
-```cpp starter
-Node* pop_smallest(Node* root) {
-    return root;
-}
+```cpp head
+Node* pop_smallest(Node* root)
 ```
 ```cpp tests
 Node n97{97}, n95{95, nullptr, &n97}, n99{99}, n98{98, &n95, &n99}, n103{103}, n100{100, &n98, &n103};
@@ -661,11 +624,8 @@ public class Node(int key, Node? left = null, Node? right = null)
     public Node? Left = left, Right = right;
 }
 ```
-```cs starter
+```cs head
 Node? PopSmallest(Node root)
-{
-    return root;
-}
 ```
 ```cs tests
 Node? root = new Node(100, new Node(98, new Node(95, null, new Node(97)), new Node(99)), new Node(103));
@@ -775,10 +735,6 @@ class Node:
 def shape(node):
     return (node.key, shape(node.left), shape(node.right)) if node else None
 ```
-```py starter
-def rotate_right(root):
-    return root
-```
 ```py tests
 root = Node(50, Node(30, Node(20), Node(40)), Node(70))
 shape(rotate_right(root)) == (30, (20, None, None), (50, (40, None, None), (70, None, None)))
@@ -799,10 +755,8 @@ std::string shape(const Node* n) {
     return n ? "(" + shape(n->left) + std::to_string(n->key) + shape(n->right) + ")" : "";
 }
 ```
-```cpp starter
-Node* rotate_right(Node* root) {
-    return root;
-}
+```cpp head
+Node* rotate_right(Node* root)
 ```
 ```cpp tests
 Node n20{20}, n40{40}, n70{70}, n30{30, &n20, &n40}, n50{50, &n30, &n70};
@@ -824,11 +778,8 @@ public class Node(int key, Node? left = null, Node? right = null)
     public Node? Left = left, Right = right;
 }
 ```
-```cs starter
+```cs head
 Node RotateRight(Node root)
-{
-    return root;
-}
 ```
 ```cs tests
 Shape(RotateRight(new Node(50, new Node(30, new Node(20), new Node(40)), new Node(70)))) == "((20)30((40)50(70)))"
@@ -894,10 +845,6 @@ def balanced(lo, hi):
     mid = (lo + hi) // 2
     return Node(mid, balanced(lo, mid - 1), balanced(mid + 1, hi))
 ```
-```py starter
-def kth(root, k):
-    return root.key
-```
 ```py tests
 root = balanced(1, 10)
 [kth(root, k) for k in range(1, 11)] == list(range(1, 11))
@@ -922,10 +869,8 @@ Node* balanced(int lo, int hi) {
     return new Node{mid, balanced(lo, mid - 1), balanced(mid + 1, hi), hi - lo + 1};
 }
 ```
-```cpp starter
-int kth(const Node* root, int k) {
-    return root->key;
-}
+```cpp head
+int kth(const Node* root, int k)
 ```
 ```cpp tests
 Node* root = balanced(1, 10);
@@ -949,11 +894,8 @@ Node? Balanced(int lo, int hi)
 
 public record Node(int Key, Node? Left = null, Node? Right = null, int Size = 1);
 ```
-```cs starter
+```cs head
 int Kth(Node root, int k)
-{
-    return root.Key;
-}
 ```
 ```cs tests
 Node root = Balanced(1, 10)!;

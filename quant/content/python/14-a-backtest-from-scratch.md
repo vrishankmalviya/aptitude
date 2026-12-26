@@ -128,11 +128,8 @@ easy | 9 | shift, costs
 
 Write `net_returns(signal, returns, cost)`. `signal[t]` is the position you **want** after the close of day `t`, and it is held during day `t + 1`. You start flat. Every unit of position you trade costs `cost`, charged on the day the new position is held. Return an array as long as the inputs.
 
-```py starter
+```py given
 import numpy as np
-
-def net_returns(signal, returns, cost):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -151,8 +148,6 @@ On day 0 you hold nothing. The signal of day 0 becomes the position of day 1. In
 
 ### Code
 ```py
-import numpy as np
-
 def net_returns(signal, returns, cost):
     signal, returns = np.asarray(signal, dtype=float), np.asarray(returns, dtype=float)
     position = np.concatenate(([0.0], signal[:-1]))
@@ -230,13 +225,10 @@ def account_values(prices, targets, cash, fee):
 ## Performance report
 medium | 13 | metrics, drawdown
 
-Write `report(net)` for an array of daily net returns. Return a dictionary with `total` (compounded return), `vol` (yearly, `ddof=1`), `sharpe` (yearly, no risk-free rate), `max_drawdown` (positive number, starting capital counts as the first peak) and `hit_rate` (share of winning days among days with a return other than zero). Round nothing.
+Write `report(net)` for an array of daily net returns. Return a dictionary with `total` (compounded return), `vol` (yearly, with 252 days, `ddof=1`), `sharpe` (yearly, no risk-free rate), `max_drawdown` (positive number, starting capital counts as the first peak) and `hit_rate` (share of winning days among days with a return other than zero). Round nothing.
 
-```py starter
+```py given
 import numpy as np
-
-def report(net):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -260,8 +252,6 @@ Five numbers from one array. Each has a trap: compounding for the total, the sta
 
 ### Code
 ```py
-import numpy as np
-
 def report(net):
     net = np.asarray(net, dtype=float)
     value = np.cumprod(1 + net)
@@ -283,12 +273,9 @@ medium | 12 | position sizing, look-ahead
 
 Write `vol_target(returns, n, target, cap)`. The position for day `t` is `target` divided by the yearly volatility of the `n` returns **before** day `t` (sample deviation times √252), but never more than `cap`. Before there are `n` returns, and when the volatility is zero, the position is 0. Return an array of positions.
 
-```py starter
+```py given
 import numpy as np
 import pandas as pd
-
-def vol_target(returns, n, target, cap):
-    ...
 ```
 ```py tests
 import numpy as np
@@ -313,9 +300,6 @@ Calm markets get a larger position and wild markets a smaller one, so that the r
 
 ### Code
 ```py
-import numpy as np
-import pandas as pd
-
 def vol_target(returns, n, target, cap):
     vol = pd.Series(returns, dtype=float).rolling(n).std().shift(1) * np.sqrt(252)
     size = target / vol.where(vol > 1e-12)
@@ -333,10 +317,6 @@ Write `backtest(bars, strategy, cash, fee)`. `bars` is a list of `(open, high, l
 
 Each fill costs `fee`. An order after the last bar never fills. Return `(values, fills)`: the account value at each close, and a list of `(bar_index, qty, price)`.
 
-```py starter
-def backtest(bars, strategy, cash, fee):
-    ...
-```
 ```py tests
 bars = [(10, 11, 9, 10), (12, 13, 11, 12), (12, 12, 8, 9), (9, 10, 9, 10)]
 once = lambda order: (lambda past, shares: order if len(past) == 1 else None)

@@ -208,13 +208,10 @@ part: Any minimum at once
 
 Write a class that gets the prices once and answers `drop(i, j)`: the price at `i` minus the lowest price from `i` up to, but not including, `j`. Always `i < j`. There are many more questions than prices, so each answer must take O(1).
 
-```py starter
+```py head
 class Drops:
     def __init__(self, prices):
-        self.prices = prices
-
     def drop(self, i, j):
-        return self.prices[i] - min(self.prices[i:j])
 ```
 ```py tests
 d = Drops([7, 3, 9, 4, 8, 2, 6, 5])
@@ -225,13 +222,14 @@ big = Drops(p)
 all(big.drop(i, j) == p[i] - min(p[i:j]) for i in range(0, 12000, 1311) for j in range(i + 1, 12001, 397))
 within(0.5, lambda: [big.drop(i, 12000) for i in range(11000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Drops {
 public:
-    explicit Drops(const std::vector<int>& prices) {}
-    int drop(int i, int j) const { return 0; }
+    explicit Drops(const std::vector<int>& prices);
+    int drop(int i, int j) const;
 };
 ```
 ```cpp tests
@@ -251,10 +249,10 @@ for (int i = 0; i < 20000; i += 3331) { for (int j = i + 1; j <= 20000; j += 577
 good
 within(50, [&] { int x = 0; for (int i = 0; i < 19000; ++i) x += big.drop(i, 20000); if (x == 1) p.clear(); })
 ```
-```cs starter
+```cs head
 public class Drops(int[] prices)
 {
-    public int Drop(int i, int j) => 0;
+    public int Drop(int i, int j) { ... }
 }
 ```
 ```cs tests
@@ -301,7 +299,6 @@ class Drops:
 ```cpp
 #include <algorithm>
 #include <bit>
-#include <vector>
 
 class Drops {
     std::vector<std::vector<int>> table;
@@ -385,16 +382,11 @@ part: Sums that change
 
 Price levels are numbered from 0 to `n - 1`. Write a class with `change(level, shares)`, which adds shares to a level (negative: takes away), and `between(a, b)`: all shares on the levels from a to b, both included.
 
-```py starter
+```py head
 class Depth:
     def __init__(self, n):
-        self.size = [0] * n
-
     def change(self, level, shares):
-        self.size[level] += shares
-
     def between(self, a, b):
-        return sum(self.size[a:b + 1])
 ```
 ```py tests
 d = Depth(8)
@@ -408,20 +400,15 @@ for i in range(60000): big.change(i, i % 7)
 big.between(100, 59000) == sum(i % 7 for i in range(100, 59001))
 within(0.5, lambda: [(big.change(i, 1), big.between(5, 59990)) for i in range(4000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Depth {
-    std::vector<long long> size;
-
 public:
-    explicit Depth(int n) : size(n, 0) {}
-    void change(int level, int shares) { size[level] += shares; }
-    long long between(int a, int b) const {
-        long long sum = 0;
-        for (int i = a; i <= b; ++i) sum += size[i];
-        return sum;
-    }
+    explicit Depth(int n);
+    void change(int level, int shares);
+    long long between(int a, int b) const;
 };
 ```
 ```cpp tests
@@ -438,13 +425,11 @@ for (int i = 0; i < 100000; ++i) { big.change(i, i % 7); if (i >= 100 && i <= 99
 big.between(100, 99000) == want
 within(100, [&] { long long x = 0; for (int i = 0; i < 20000; ++i) { big.change(i, 1); x += big.between(5, 99990); } if (x == 1) big.change(0, 1); })
 ```
-```cs starter
+```cs head
 public class Depth(int n)
 {
-    private readonly long[] size = new long[n];
-
-    public void Change(int level, int shares) => size[level] += shares;
-    public long Between(int a, int b) => size[a..(b + 1)].Sum();
+    public void Change(int level, int shares) { ... }
+    public long Between(int a, int b) { ... }
 }
 ```
 ```cs tests
@@ -493,8 +478,6 @@ class Depth:
         return self._first(b + 1) - self._first(a)
 ```
 ```cpp
-#include <vector>
-
 class Depth {
     std::vector<long long> t;
 
@@ -548,10 +531,6 @@ def build(sizes):
             t[i + (i & -i)] += t[i]
     return t
 ```
-```py starter
-def last_level(t, shares):
-    return -1
-```
 ```py tests
 t = build([100, 0, 50, 30, 0, 0, 70, 10])
 [last_level(t, s) for s in (1, 100, 101, 150, 151, 180, 181, 250, 251, 260)] == [0, 0, 2, 2, 3, 3, 6, 6, 7, 7]
@@ -574,10 +553,8 @@ std::vector<long long> build(const std::vector<int>& sizes) {
     return t;
 }
 ```
-```cpp starter
-int last_level(const std::vector<long long>& t, long long shares) {
-    return -1;
-}
+```cpp head
+int last_level(const std::vector<long long>& t, long long shares)
 ```
 ```cpp tests
 auto t = build({100, 0, 50, 30, 0, 0, 70, 10});
@@ -604,11 +581,8 @@ long[] Build(int[] sizes)
     return t;
 }
 ```
-```cs starter
+```cs head
 int LastLevel(long[] t, long shares)
-{
-    return -1;
-}
 ```
 ```cs tests
 long[] t = Build([100, 0, 50, 30, 0, 0, 70, 10]);
@@ -679,10 +653,6 @@ part: Count and rank
 
 Write `ranks(prices)`: for each price, how many of the earlier prices were strictly lower. There can be 100,000 prices of any size.
 
-```py starter
-def ranks(prices):
-    return [sum(q < p for q in prices[:i]) for i, p in enumerate(prices)]
-```
 ```py tests
 ranks([103, 101, 104, 101, 102]) == [0, 0, 2, 0, 2]
 ranks([5, 5, 5]) == [0, 0, 0]
@@ -693,12 +663,11 @@ within(0.8, lambda: ranks(data))
 r = ranks(data)
 all(r[i] == sum(q < data[i] for q in data[:i]) for i in range(0, 6000, 499))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> ranks(const std::vector<long long>& prices) {
-    return std::vector<int>(prices.size(), 0);
-}
+```
+```cpp head
+std::vector<int> ranks(const std::vector<long long>& prices)
 ```
 ```cpp tests
 ranks({103, 101, 104, 101, 102}) == {0, 0, 2, 0, 2}
@@ -713,11 +682,8 @@ bool good = true;
 for (int i = 0; i < 30000; i += 1999) { good = good && r[i] == std::count_if(data.begin(), data.begin() + i, [&](long long q) { return q < data[i]; }); }
 good
 ```
-```cs starter
+```cs head
 int[] Ranks(long[] prices)
-{
-    return new int[prices.Length];
-}
 ```
 ```cs tests
 Ranks([103, 101, 104, 101, 102]) == [0, 0, 2, 0, 2]
@@ -757,7 +723,6 @@ def ranks(prices):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 std::vector<int> ranks(const std::vector<long long>& prices) {
     std::vector<long long> sorted(prices);
@@ -796,13 +761,6 @@ part: Count and rank
 
 Write `longest_rise(prices)`: the length of the longest strictly rising sequence that you get by leaving out prices, without changing the order. In `[5, 1, 4, 2, 3, 9]` it is 4: 1, 2, 3, 9. There can be 100,000 prices.
 
-```py starter
-def longest_rise(prices):
-    best = []
-    for i, p in enumerate(prices):
-        best.append(1 + max((best[j] for j in range(i) if prices[j] < p), default=0))
-    return max(best, default=0)
-```
 ```py tests
 longest_rise([5, 1, 4, 2, 3, 9]) == 4
 longest_rise([3, 2, 1]) == 1
@@ -813,12 +771,11 @@ longest_rise([10, 20, 11, 12, 13]) == 4
 within(0.4, lambda: longest_rise([(i * 7919) % 10007 for i in range(5000)]))
 longest_rise(list(range(4000))) == 4000
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int longest_rise(const std::vector<int>& prices) {
-    return 0;
-}
+```
+```cpp head
+int longest_rise(const std::vector<int>& prices)
 ```
 ```cpp tests
 longest_rise({5, 1, 4, 2, 3, 9}) == 4
@@ -832,11 +789,8 @@ std::iota(all.begin(), all.end(), 0);
 within(100, [&] { longest_rise(all); })
 longest_rise(all) == 50000
 ```
-```cs starter
+```cs head
 int LongestRise(int[] prices)
-{
-    return 0;
-}
 ```
 ```cs tests
 LongestRise([5, 1, 4, 2, 3, 9]) == 4
@@ -876,7 +830,6 @@ def longest_rise(prices):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int longest_rise(const std::vector<int>& prices) {
     std::vector<int> ends;
@@ -932,20 +885,11 @@ part: Any combination, live
 
 The daily profits of a strategy are corrected all the time. Write a class with `set(day, profit)` and `best()`: the largest sum of a stretch of neighbouring days, with at least one day. `set` may take O(log n), `best` must be immediate.
 
-```py starter
+```py head
 class BestStretch:
     def __init__(self, profits):
-        self.p = list(profits)
-
     def set(self, day, profit):
-        self.p[day] = profit
-
     def best(self):
-        now = best = self.p[0]
-        for x in self.p[1:]:
-            now = max(x, now + x)
-            best = max(best, now)
-        return best
 ```
 ```py tests
 s = BestStretch([1, -3, 4, -1, 2, -9, 3])
@@ -967,14 +911,15 @@ for k in range(40): p[k * 7 % 11] = k * 13 % 17 - 8; t.set(k * 7 % 11, k * 13 % 
 big = BestStretch([(i * 37) % 19 - 9 for i in range(20000)])
 within(0.6, lambda: [(big.set(i * 13, 5), big.best()) for i in range(1000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class BestStretch {
 public:
-    explicit BestStretch(const std::vector<int>& profits) {}
-    void set(int day, int profit) {}
-    int best() const { return 0; }
+    explicit BestStretch(const std::vector<int>& profits);
+    void set(int day, int profit);
+    int best() const;
 };
 ```
 ```cpp tests
@@ -999,11 +944,11 @@ good
 BestStretch big(std::vector<int>(100000, 1));
 within(100, [&] { for (int i = 0; i < 5000; ++i) { big.set(i * 13, -5); big.best(); } })
 ```
-```cs starter
+```cs head
 public class BestStretch(int[] profits)
 {
-    public void Set(int day, int profit) { }
-    public int Best() => 0;
+    public void Set(int day, int profit) { ... }
+    public int Best() { ... }
 }
 ```
 ```cs tests
@@ -1067,7 +1012,6 @@ class BestStretch:
 ```cpp
 #include <algorithm>
 #include <bit>
-#include <vector>
 
 class BestStretch {
     static constexpr int low = -1'000'000'000;

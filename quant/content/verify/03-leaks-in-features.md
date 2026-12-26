@@ -203,10 +203,6 @@ medium | 10 | walk-forward, purging
 
 Write `folds(n, train, test, gap)` for `n` rows in time order. Each fold trains on `train` rows, leaves out `gap` rows, and tests on the next `test` rows. The next fold starts `test` rows later. Return the folds as `(train_start, train_end, test_start, test_end)`, where the ends are not included. A fold whose test part does not fit completely is left out.
 
-```py starter
-def folds(n, train, test, gap):
-    return [(0, train, train, n)]
-```
 ```py tests
 folds(10, 4, 2, 1) == [(0, 4, 5, 7), (2, 6, 7, 9)]
 folds(10, 4, 3, 0) == [(0, 4, 4, 7), (3, 7, 7, 10)]
@@ -220,10 +216,8 @@ folds(7, 4, 2, 1) == [(0, 4, 5, 7)]  # fits exactly
 
 using Folds = std::vector<std::array<int, 4>>;      // train start, train end, test start, test end
 ```
-```cpp starter
-Folds folds(int n, int train, int test, int gap) {
-    return {{0, train, train, n}};
-}
+```cpp head
+Folds folds(int n, int train, int test, int gap)
 ```
 ```cpp tests
 folds(10, 4, 2, 1) == Folds({{0, 4, 5, 7}, {2, 6, 7, 9}})
@@ -365,11 +359,6 @@ hard | 16 | purging, embargo, intervals
 
 Each row has a label that uses the days `start` to `end`, both included. The rows are sorted by `start`. Some rows are test rows, in one or in several blocks. Write `clean_rows(starts, ends, test, embargo)`, which returns the row numbers you may train on: rows that are not test rows and whose label shares no day with the time from the start of a test label to its end **plus** `embargo` days.
 
-```py starter
-def clean_rows(starts, ends, test, embargo):
-    test = set(test)
-    return [i for i in range(len(starts)) if i not in test]
-```
 ```py tests
 s = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; e = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 clean_rows(s, e, [4, 5], 0) == [0, 1, 8, 9]  # the test labels cover the days 4 to 7
@@ -380,14 +369,11 @@ clean_rows([0, 1, 2], [0, 9, 2], [2], 0) == [0]  # a long label in front of the 
 big = 20000
 within(1.5, lambda: clean_rows(list(range(big)), [x + 5 for x in range(big)], list(range(0, big, 40)), 3))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-std::vector<int> clean_rows(const std::vector<int>& starts, const std::vector<int>& ends, const std::vector<int>& test, int embargo) {
-    std::vector<int> out;
-    for (int i = 0; i < static_cast<int>(starts.size()); ++i) out.push_back(i);
-    return out;
-}
+```
+```cpp head
+std::vector<int> clean_rows(const std::vector<int>& starts, const std::vector<int>& ends, const std::vector<int>& test, int embargo)
 ```
 ```cpp tests
 const std::vector<int> s{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, e{2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
@@ -432,7 +418,6 @@ def clean_rows(starts, ends, test, embargo):
 ```cpp
 #include <algorithm>
 #include <utility>
-#include <vector>
 
 std::vector<int> clean_rows(const std::vector<int>& starts, const std::vector<int>& ends, const std::vector<int>& test, int embargo) {
     std::vector<std::pair<int, int>> raw, blocks;

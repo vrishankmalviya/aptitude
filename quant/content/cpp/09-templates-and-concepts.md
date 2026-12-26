@@ -182,11 +182,9 @@ Write a function template `largest(v)` that returns the largest element of a vec
 #include <string>
 #include <vector>
 ```
-```cpp starter
+```cpp head
 template <class T>
-T largest(const std::vector<T>& v) {
-    return T{};
-}
+T largest(const std::vector<T>& v)
 ```
 ```cpp tests
 largest(std::vector<int>{3, 9, 2}) == 9
@@ -229,18 +227,19 @@ Write `Ring<T, N>`, a queue with room for `N` elements that never uses the heap:
 
 `N` must be a power of two, checked by the compiler.
 
-```cpp starter
+```cpp given
 #include <array>
 #include <cstddef>
 #include <optional>
-
+```
+```cpp head
 template <class T, std::size_t N>
 class Ring {
 public:
-    static constexpr std::size_t capacity() { return 0; }
-    bool push(const T& x) { return false; }
-    std::optional<T> pop() { return std::nullopt; }
-    std::size_t size() const { return 0; }
+    static constexpr std::size_t capacity();
+    bool push(const T& x);
+    std::optional<T> pop();
+    std::size_t size() const;
 };
 ```
 ```cpp tests
@@ -276,10 +275,6 @@ Four places in a circle. After 1, 2, 3, 4 it is full. Take one out, and there is
 
 ### Code
 ```cpp
-#include <array>
-#include <cstddef>
-#include <optional>
-
 template <class T, std::size_t N>
 class Ring {
     static_assert(N > 0 && (N & (N - 1)) == 0, "N must be a power of two");
@@ -310,17 +305,16 @@ medium | 9 | concepts, constraints
 
 Write a concept `Number` that is true for whole numbers and floating-point numbers, but not for `bool` and `char`. Then write `mean(range)` for every range of numbers. It returns a `double`, and 0 for an empty range. It must not accept a range of anything else.
 
-```cpp starter
+```cpp given
 #include <concepts>
 #include <ranges>
-
+```
+```cpp head
 template <class T>
-concept Number = true;
+concept Number = ...;
 
 template <std::ranges::input_range R>
-double mean(const R& values) {
-    return 0;
-}
+double mean(const R& values)
 ```
 ```cpp tests
 Number<int> == true
@@ -351,9 +345,6 @@ accepts(5) == false
 
 ### Code
 ```cpp
-#include <concepts>
-#include <ranges>
-
 template <class T>
 concept Number = std::floating_point<T> || (std::integral<T> && !std::same_as<T, bool> && !std::same_as<T, char>);
 
@@ -373,17 +364,15 @@ medium | 10 | constexpr, lookup tables
 
 Fees depend on the price: 1 below 100, 2 from 100 to 499, 5 from 500 on. For a hot path the answer should come from a table with one entry for every price from 0 to 1023, filled by the compiler. Write the `constexpr` function `make_fees()` and `fee(price)`, which reads the table. Prices above 1023 cost the same as 1023, and negative ones the same as 0.
 
-```cpp starter
+```cpp given
 #include <array>
+```
+```cpp head
+constexpr std::array<int, 1024> make_fees()
 
-constexpr std::array<int, 1024> make_fees() {
-    return {};
-}
 constexpr auto FEES = make_fees();
 
-constexpr int fee(int price) {
-    return FEES[price];
-}
+constexpr int fee(int price)
 ```
 ```cpp tests
 fee(0) == 1
@@ -409,7 +398,6 @@ The table is part of the program file. At run time, `fee(250)` only reads one nu
 ### Code
 ```cpp
 #include <algorithm>
-#include <array>
 
 constexpr std::array<int, 1024> make_fees() {
     std::array<int, 1024> t{};
@@ -434,18 +422,15 @@ Write two templates:
 
 The arguments can have different number types.
 
-```cpp starter
+```cpp given
 #include <cstddef>
-
+```
+```cpp head
 template <class... Ts>
-constexpr bool all_positive(Ts... xs) {
-    return false;
-}
+constexpr bool all_positive(Ts... xs)
 
 template <class F, class... Ts>
-double weighted(F f, Ts... xs) {
-    return 0;
-}
+double weighted(F f, Ts... xs)
 ```
 ```cpp tests
 all_positive(1, 2.5, 3L) == true
@@ -471,8 +456,6 @@ checked == true
 
 ### Code
 ```cpp
-#include <cstddef>
-
 template <class... Ts>
 constexpr bool all_positive(Ts... xs) {
     return ((xs > 0) && ...);

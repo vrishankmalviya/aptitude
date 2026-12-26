@@ -455,10 +455,6 @@ tables:
 
 A program is a function that takes the shared `state` (a dict) and returns a generator. Each `next` runs it to the following `yield`, or to its end, and counts as **one step**. Write `breaking_orders(programs, start, broken)`. It runs the programs in every possible order, each time with a fresh copy of `start`, until all of them have ended. Return the orders for which `broken(state)` is true, as tuples of program numbers, in sorted order.
 
-```py starter
-def breaking_orders(programs, start, broken):
-    return []
-```
 ```py tests
 def buy(amount):
     def program(state):

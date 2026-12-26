@@ -395,10 +395,6 @@ A random test has found a list of a thousand trades for which the code is wrong.
 
 Each call of `fails` takes time, so do not remove a thousand elements one by one. For 1,000 items with two guilty ones, 200 calls must be enough.
 
-```py starter
-def shrink(items, fails):
-    return items
-```
 ```py tests
 shrink([3, 8, 1, 9, 4], lambda xs: 8 in xs and 4 in xs) == [8, 4]
 shrink([5, 6, 7], lambda xs: True) == []

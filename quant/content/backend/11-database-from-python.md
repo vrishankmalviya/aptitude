@@ -709,4 +709,4 @@ def transfer(db, source, target, cents):
         if given.rowcount == 0:
             raise ValueError("no such target")
 ```
-The starter loses money: with target 99 Ben pays, and nobody gets it. An `UPDATE` that finds no row is not an error for the database. Whether it is one for you, only `rowcount` can tell.
+Two `UPDATE` queries without a check lose money: with target 99 Ben pays, and nobody gets it. An `UPDATE` that finds no row is not an error for the database. Whether it is one for you, only `rowcount` can tell.

@@ -208,11 +208,8 @@ part: Rounding
 
 A model gives a price such as 101.37, but the exchange only accepts multiples of the tick. Write `ToTick(price, tick, isBuy)`. The rounded price must never be worse for you than the model price: a buy may not pay more, a sell may not receive less.
 
-```cs starter
+```cs head
 decimal ToTick(decimal price, decimal tick, bool isBuy)
-{
-    return Math.Round(price / tick) * tick;
-}
 ```
 ```cs tests
 ToTick(101.37m, 0.05m, true) == 101.35m
@@ -252,12 +249,8 @@ A fill is split between accounts by weight, and the parts must add up to the tot
 
 `total` is at least 0 and has at most two decimals. The weights are whole numbers above 0.
 
-```cs starter
+```cs head
 decimal[] Allocate(decimal total, int[] weights)
-{
-    var parts = new decimal[weights.Length];
-    return parts;
-}
 ```
 ```cs tests
 Allocate(100m, [1, 1, 1]) == [33.34m, 33.33m, 33.33m]
@@ -480,13 +473,11 @@ part: Numbers as text
 
 A price in a file has digits and at most one point, nothing else. Write `ReadPrice(text)`, which returns the price or `null`. By default, `decimal.TryParse` also accepts spaces, signs and commas between thousands. Here they mean that something is wrong with the file. A price of 0 is `null` as well.
 
-```cs starter
+```cs given
 using System.Globalization;
-
+```
+```cs head
 decimal? ReadPrice(string? text)
-{
-    return decimal.TryParse(text, out decimal price) ? price : null;
-}
 ```
 ```cs tests
 ReadPrice("190.50") == 190.50m
@@ -503,7 +494,7 @@ ReadPrice(null) == null
 ```
 
 ### Question
-What does the starter make of `190,50`? How can you tell `TryParse` what is allowed?
+What does a plain `decimal.TryParse(text, out decimal price)` make of `190,50`? How can you tell `TryParse` what is allowed?
 
 ### Logic
 1. `TryParse` has a second form with `NumberStyles` and a culture.
@@ -512,8 +503,6 @@ What does the starter make of `190,50`? How can you tell `TryParse` what is allo
 
 ### Code
 ```cs
-using System.Globalization;
-
 decimal? ReadPrice(string? text)
 {
     bool ok = decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal price);
@@ -528,12 +517,8 @@ part: Moments in time
 
 Write `IsOpen(moment)` for a `DateTimeOffset` in any time zone. The exchange is open from Monday to Friday, from 9:30 (included) to 16:00 (not included), New York time. Ignore holidays.
 
-```cs starter
+```cs head
 bool IsOpen(DateTimeOffset moment)
-{
-    var time = moment.TimeOfDay;
-    return time >= new TimeSpan(9, 30, 0) && time < new TimeSpan(16, 0, 0);
-}
 ```
 ```cs tests
 DateTimeOffset Utc(string s) => DateTimeOffset.Parse(s + "Z", System.Globalization.CultureInfo.InvariantCulture);

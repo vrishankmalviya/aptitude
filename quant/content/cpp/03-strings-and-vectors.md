@@ -156,13 +156,12 @@ easy | 8 | string_view, parsing
 
 Write `split(line, sep)`, which returns the pieces between the separators as views into the line. Two separators next to each other give an empty piece. A line without a separator gives one piece.
 
-```cpp starter
+```cpp given
 #include <string_view>
 #include <vector>
-
-std::vector<std::string_view> split(std::string_view line, char sep) {
-    return {};
-}
+```
+```cpp head
+std::vector<std::string_view> split(std::string_view line, char sep)
 ```
 ```cpp tests
 split("AAPL,190.25,100", ',') == {"AAPL", "190.25", "100"}
@@ -183,9 +182,6 @@ split("8=FIX|35=D", '|') == {"8=FIX", "35=D"}
 
 ### Code
 ```cpp
-#include <string_view>
-#include <vector>
-
 std::vector<std::string_view> split(std::string_view line, char sep) {
     std::vector<std::string_view> out;
     std::size_t start = 0;
@@ -204,12 +200,11 @@ medium | 11 | parsing, string_view, interview
 
 FIX messages are lists of `tag=value` fields. In logs they are separated by `|`. Write `tag_value(msg, tag)`, which returns the value of the first field with this tag, or an empty view if there is none.
 
-```cpp starter
+```cpp given
 #include <string_view>
-
-std::string_view tag_value(std::string_view msg, std::string_view tag) {
-    return {};
-}
+```
+```cpp head
+std::string_view tag_value(std::string_view msg, std::string_view tag)
 ```
 ```cpp tests
 const std::string m = "8=FIX.4.4|35=D|55=AAPL|38=100|44=190.25|";
@@ -235,8 +230,6 @@ The tag must be the **whole** text before the first `=` of a field. A search for
 
 ### Code
 ```cpp
-#include <string_view>
-
 std::string_view tag_value(std::string_view msg, std::string_view tag) {
     while (!msg.empty()) {
         const auto bar = msg.find('|');
@@ -309,13 +302,12 @@ medium | 9 | vectors, running sum
 
 Write `moving_average(x, n)`, which returns the average of each window of `n` neighbours. The result has `x.size() - n + 1` values. If `n` is 0 or larger than the input, return an empty vector. The work must not depend on `n`.
 
-```cpp starter
+```cpp given
 #include <span>
 #include <vector>
-
-std::vector<double> moving_average(std::span<const double> x, std::size_t n) {
-    return {};
-}
+```
+```cpp head
+std::vector<double> moving_average(std::span<const double> x, std::size_t n)
 ```
 ```cpp tests
 const std::vector<double> x{1, 2, 3, 4, 5};
@@ -339,9 +331,6 @@ For 1 2 3 4 5 and `n = 2`: 1.5, 2.5, 3.5, 4.5. The window moves by one step, so 
 
 ### Code
 ```cpp
-#include <span>
-#include <vector>
-
 std::vector<double> moving_average(std::span<const double> x, std::size_t n) {
     if (n == 0 || n > x.size()) return {};
     std::vector<double> out;
@@ -366,14 +355,13 @@ Exchanges send prices as text. Turning them into a `double` first costs time and
 - A leading `-` is allowed.
 - Return `nullopt` for everything else: an empty text, other characters, a second point, no digit at all, or more digits after the point than `decimals` allows.
 
-```cpp starter
+```cpp given
 #include <cstdint>
 #include <optional>
 #include <string_view>
-
-std::optional<std::int64_t> parse_ticks(std::string_view text, int decimals) {
-    return std::nullopt;
-}
+```
+```cpp head
+std::optional<std::int64_t> parse_ticks(std::string_view text, int decimals)
 ```
 ```cpp tests
 parse_ticks("190.25", 2) == 19025
@@ -405,10 +393,6 @@ Treat the text as one long whole number and remember how many digits came after 
 
 ### Code
 ```cpp
-#include <cstdint>
-#include <optional>
-#include <string_view>
-
 std::optional<std::int64_t> parse_ticks(std::string_view text, int decimals) {
     const bool negative = text.starts_with('-');
     if (negative) text.remove_prefix(1);

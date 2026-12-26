@@ -211,22 +211,12 @@ part: Two keys, one place
 
 Build a hash table for texts and whole numbers without using a dictionary or a set. `put(key, value)` stores or replaces, `get(key)` returns the value or -1, `remove(key)` returns whether the key was there, and `count()` is the number of keys. It must stay fast with 20,000 keys, so it has to grow. A simple way: a list of buckets, each bucket a small list of pairs.
 
-```py starter
+```py head
 class Table:
-    def __init__(self):
-        self.buckets = [[] for _ in range(8)]
-
     def put(self, key, value):
-        pass
-
     def get(self, key):
-        return -1
-
     def remove(self, key):
-        return False
-
     def count(self):
-        return 0
 ```
 ```py tests
 t = Table()
@@ -243,19 +233,18 @@ big.count() == 20000
 all(big.remove(f"id{i}") for i in range(0, 20000, 2))
 all(big.get(f"id{i}") == (i if i % 2 else -1) for i in range(20000))  # the others are still there
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <utility>
 #include <vector>
-
+```
+```cpp head
 class Table {
-    std::vector<std::vector<std::pair<std::string, int>>> buckets{8};
-
 public:
-    void put(const std::string& key, int value) {}
-    int get(const std::string& key) const { return -1; }
-    bool remove(const std::string& key) { return false; }
-    int count() const { return 0; }
+    void put(const std::string& key, int value);
+    int get(const std::string& key) const;
+    bool remove(const std::string& key);
+    int count() const;
 };
 ```
 ```cpp tests
@@ -279,15 +268,13 @@ for (int i = 0; i < 20000; i += 2) { all = all && big.remove("id" + std::to_stri
 for (int i = 0; i < 20000; ++i) { all = all && big.get("id" + std::to_string(i)) == (i % 2 ? i : -1); }
 all  // the others are still there
 ```
-```cs starter
+```cs head
 public class Table
 {
-    private List<(string key, int value)>[] buckets = [.. Enumerable.Range(0, 8).Select(_ => new List<(string, int)>())];
-
-    public void Put(string key, int value) { }
-    public int Get(string key) => -1;
-    public bool Remove(string key) => false;
-    public int Count() => 0;
+    public void Put(string key, int value) { ... }
+    public int Get(string key) { ... }
+    public bool Remove(string key) { ... }
+    public int Count() { ... }
 }
 ```
 ```cs tests
@@ -363,9 +350,6 @@ class Table:
 ```
 ```cpp
 #include <functional>
-#include <string>
-#include <utility>
-#include <vector>
 
 class Table {
     using Pair = std::pair<std::string, int>;
@@ -586,10 +570,6 @@ part: Keys of your own
 
 Write `volume(trades)`: each trade is `(symbol, side, size)`. Return a table from the key (symbol and side together) to the total size. In C++ the key is a `struct Key`, and `std::unordered_map` needs to know when two keys are equal and how to hash one. Write both. In Python and C# a tuple does this for you.
 
-```py starter
-def volume(trades):
-    return {}
-```
 ```py tests
 v = volume([("AAPL", "B", 100), ("AAPL", "S", 40), ("F", "B", 5), ("AAPL", "B", 1)])
 v[("AAPL", "B")] == 101
@@ -598,26 +578,24 @@ v[("F", "B")] == 5
 len(v) == 3
 len(volume([])) == 0
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <unordered_map>
 #include <vector>
-
 struct Trade { std::string symbol; char side; int size; };
-
+```
+```cpp head
 struct Key {
     std::string symbol;
     char side;
-    bool operator==(const Key& other) const { return true; }  // when are they equal?
+    bool operator==(const Key& other) const;
 };
 
 struct KeyHash {
-    size_t operator()(const Key& k) const { return 0; }
+    size_t operator()(const Key& k) const;
 };
 
-std::unordered_map<Key, int, KeyHash> volume(const std::vector<Trade>& trades) {
-    return {};
-}
+std::unordered_map<Key, int, KeyHash> volume(const std::vector<Trade>& trades)
 ```
 ```cpp tests
 auto v = volume({{"AAPL", 'B', 100}, {"AAPL", 'S', 40}, {"F", 'B', 5}, {"AAPL", 'B', 1}});
@@ -631,11 +609,8 @@ h(Key{"AAPL", 'B'}) == h(Key{"AAPL", 'B'})
 h(Key{"AAPL", 'B'}) != h(Key{"AAPL", 'S'})
 h(Key{"AAPL", 'B'}) != h(Key{"MSFT", 'B'})
 ```
-```cs starter
+```cs head
 Dictionary<(string symbol, char side), int> Volume(List<(string symbol, char side, int size)> trades)
-{
-    return [];
-}
 ```
 ```cs tests
 var v = Volume([("AAPL", 'B', 100), ("AAPL", 'S', 40), ("F", 'B', 5), ("AAPL", 'B', 1)]);
@@ -665,11 +640,6 @@ def volume(trades):
 ```
 ```cpp
 #include <functional>
-#include <string>
-#include <unordered_map>
-#include <vector>
-
-struct Trade { std::string symbol; char side; int size; };
 
 struct Key {
     std::string symbol;

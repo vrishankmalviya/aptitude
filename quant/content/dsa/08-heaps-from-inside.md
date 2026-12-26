@@ -167,10 +167,6 @@ part: A tree in an array
 
 Write `broken_at(heap)`: the first place whose element is smaller than its parent, or -1 if the array is a correct min-heap.
 
-```py starter
-def broken_at(heap):
-    return -1
-```
 ```py tests
 broken_at([1, 4, 2, 9, 5, 7, 3]) == -1
 broken_at([1, 4, 2, 3, 5, 7, 3]) == 3
@@ -180,12 +176,11 @@ broken_at([2, 2, 2]) == -1
 broken_at([]) == -1
 broken_at([9]) == -1
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int broken_at(const std::vector<int>& heap) {
-    return -1;
-}
+```
+```cpp head
+int broken_at(const std::vector<int>& heap)
 ```
 ```cpp tests
 broken_at({1, 4, 2, 9, 5, 7, 3}) == -1
@@ -196,11 +191,8 @@ broken_at({2, 2, 2}) == -1
 broken_at({}) == -1
 broken_at({9}) == -1
 ```
-```cs starter
+```cs head
 int BrokenAt(int[] heap)
-{
-    return -1;
-}
 ```
 ```cs tests
 BrokenAt([1, 4, 2, 9, 5, 7, 3]) == -1
@@ -229,8 +221,6 @@ def broken_at(heap):
     return -1
 ```
 ```cpp
-#include <vector>
-
 int broken_at(const std::vector<int>& heap) {
     for (size_t i = 1; i < heap.size(); ++i)
         if (heap[i] < heap[(i - 1) / 2]) return static_cast<int>(i);
@@ -253,19 +243,11 @@ part: Up and down
 
 Build a min-heap of whole numbers without a ready one: `push(x)`, `pop()` (returns the smallest and removes it), `size()`. `pop` is only called if there is something in it.
 
-```py starter
+```py head
 class Heap:
-    def __init__(self):
-        self.a = []
-
     def push(self, x):
-        self.a.append(x)
-
     def pop(self):
-        return self.a.pop()
-
     def size(self):
-        return len(self.a)
 ```
 ```py tests
 h = Heap()
@@ -286,20 +268,15 @@ heap = Heap()
 for x in range(15000, 0, -1): heap.push(x)
 within(0.8, lambda: [heap.pop() for _ in range(15000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Heap {
-    std::vector<int> a;
-
 public:
-    void push(int x) { a.push_back(x); }
-    int pop() {
-        int x = a.back();
-        a.pop_back();
-        return x;
-    }
-    int size() const { return static_cast<int>(a.size()); }
+    void push(int x);
+    int pop();
+    int size() const;
 };
 ```
 ```cpp tests
@@ -325,21 +302,12 @@ bool all = true;
 for (int n = 0; n < 3125; ++n) { Heap q; std::vector<int> p{n % 5, n / 5 % 5, n / 25 % 5, n / 125 % 5, n / 625}; for (int x : p) q.push(x); std::ranges::sort(p); for (int x : p) all = all && q.pop() == x; }
 all  // every order of five numbers
 ```
-```cs starter
+```cs head
 public class Heap
 {
-    private readonly List<int> a = [];
-
-    public void Push(int x) => a.Add(x);
-
-    public int Pop()
-    {
-        int x = a[^1];
-        a.RemoveAt(a.Count - 1);
-        return x;
-    }
-
-    public int Size() => a.Count;
+    public void Push(int x) { ... }
+    public int Pop() { ... }
+    public int Size() { ... }
 }
 ```
 ```cs tests
@@ -409,7 +377,6 @@ class Heap:
 ```
 ```cpp
 #include <utility>
-#include <vector>
 
 class Heap {
     std::vector<int> a;
@@ -602,10 +569,6 @@ part: Events in the right order
 
 Backtests arrive at certain times and run on `k` machines. Each one takes the machine that is free first, and starts as soon as it has arrived and the machine is free. Write `finish_times(jobs, k)`: each job is `(arrival, duration)`, sorted by arrival. Return for each job when it is finished.
 
-```py starter
-def finish_times(jobs, k):
-    return [arrival + duration for arrival, duration in jobs]
-```
 ```py tests
 finish_times([(0, 10), (1, 5), (2, 1)], 2) == [10, 6, 7]
 finish_times([(0, 10), (1, 5), (2, 1)], 1) == [10, 15, 16]
@@ -614,15 +577,12 @@ finish_times([(0, 4), (0, 2), (0, 2), (0, 2)], 3) == [4, 2, 2, 4]
 finish_times([], 3) == []
 within(1.0, lambda: finish_times([(i, 5000) for i in range(20000)], 5000))
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-std::vector<int> finish_times(const std::vector<std::pair<int, int>>& jobs, int k) {
-    std::vector<int> done;
-    for (auto [arrival, duration] : jobs) done.push_back(arrival + duration);
-    return done;
-}
+```
+```cpp head
+std::vector<int> finish_times(const std::vector<std::pair<int, int>>& jobs, int k)
 ```
 ```cpp tests
 finish_times({{0, 10}, {1, 5}, {2, 1}}, 2) == {10, 6, 7}
@@ -631,11 +591,8 @@ finish_times({{0, 1}, {5, 1}}, 1) == {1, 6}
 finish_times({{0, 4}, {0, 2}, {0, 2}, {0, 2}}, 3) == {4, 2, 2, 4}
 finish_times({}, 3).empty()
 ```
-```cs starter
+```cs head
 List<int> FinishTimes(List<(int arrival, int duration)> jobs, int k)
-{
-    return [.. jobs.Select(j => j.arrival + j.duration)];
-}
 ```
 ```cs tests
 FinishTimes([(0, 10), (1, 5), (2, 1)], 2) == [10, 6, 7]
@@ -670,8 +627,6 @@ def finish_times(jobs, k):
 #include <algorithm>
 #include <functional>
 #include <queue>
-#include <utility>
-#include <vector>
 
 std::vector<int> finish_times(const std::vector<std::pair<int, int>>& jobs, int k) {
     std::priority_queue<int, std::vector<int>, std::greater<int>> free;
@@ -739,19 +694,11 @@ part: Changing something inside
 
 Write a class for sell orders: `add(id, price)`, `cancel(id)` and `best()`, the lowest price of the orders that are still there, or -1. An id can be used again after it was cancelled. Use a ready heap. On average every call costs at most O(log n).
 
-```py starter
+```py head
 class Offers:
-    def __init__(self):
-        self.orders = {}
-
     def add(self, id, price):
-        self.orders[id] = price
-
     def cancel(self, id):
-        self.orders.pop(id, None)
-
     def best(self):
-        return -1
 ```
 ```py tests
 o = Offers()
@@ -772,17 +719,16 @@ for i in range(20000): big.add(i, i)
 within(0.6, lambda: [(big.cancel(i), big.best()) for i in range(19999)])
 big.best() == 19999
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <unordered_map>
-
+```
+```cpp head
 class Offers {
-    std::unordered_map<std::string, int> orders;
-
 public:
-    void add(const std::string& id, int price) { orders[id] = price; }
-    void cancel(const std::string& id) { orders.erase(id); }
-    int best() { return -1; }
+    void add(const std::string& id, int price);
+    void cancel(const std::string& id);
+    int best();
 };
 ```
 ```cpp tests
@@ -804,14 +750,12 @@ for (int i = 0; i < 20000; ++i) { big.add(std::to_string(i), i); }
 within(200, [&] { for (int i = 0; i < 19999; ++i) { big.cancel(std::to_string(i)); big.best(); } })
 big.best() == 19999
 ```
-```cs starter
+```cs head
 public class Offers
 {
-    private readonly Dictionary<string, int> orders = [];
-
-    public void Add(string id, int price) => orders[id] = price;
-    public void Cancel(string id) => orders.Remove(id);
-    public int Best() => -1;
+    public void Add(string id, int price) { ... }
+    public void Cancel(string id) { ... }
+    public int Best() { ... }
 }
 ```
 ```cs tests
@@ -865,8 +809,6 @@ class Offers:
 ```cpp
 #include <functional>
 #include <queue>
-#include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -924,16 +866,10 @@ part: Changing something inside
 
 Several feeds send messages, and the feed that has been silent for longest should be checked first. Write a class with `update(feed, time)`: the feed gets this time, whether it was there or not. `oldest()` returns the name of the feed with the smallest time. There must never be more than one entry per feed, so lazy deletion is not allowed. All times differ. Let `a` be the array of the heap.
 
-```py starter
+```py head
 class Feeds:
-    def __init__(self):
-        self.a = []       # pairs [time, feed]
-
     def update(self, feed, time):
-        self.a = [p for p in self.a if p[1] != feed] + [[time, feed]]
-
     def oldest(self):
-        return min(self.a)[1]
 ```
 ```py tests
 f = Feeds()
@@ -955,17 +891,17 @@ for i in range(3000): big.update(i, i)
 within(0.5, lambda: [big.update(big.oldest(), t) for t in range(3000, 9000)])
 big.oldest() == 0
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <utility>
 #include <vector>
-
+```
+```cpp head
 class Feeds {
 public:
     std::vector<std::pair<long, std::string>> a;
-
-    void update(const std::string& feed, long time) {}
-    std::string oldest() const { return ""; }
+    void update(const std::string& feed, long time);
+    std::string oldest() const;
 };
 ```
 ```cpp tests
@@ -991,13 +927,12 @@ for (int i = 0; i < 3000; ++i) { big.update(std::to_string(i), i); }
 within(150, [&] { for (int t = 3000; t < 9000; ++t) big.update(big.oldest(), t); })
 big.oldest() == "0"
 ```
-```cs starter
+```cs head
 public class Feeds
 {
     public readonly List<(long time, string feed)> A = [];
-
-    public void Update(string feed, long time) { }
-    public string Oldest() => "";
+    public void Update(string feed, long time) { ... }
+    public string Oldest() { ... }
 }
 ```
 ```cs tests
@@ -1067,10 +1002,7 @@ class Feeds:
         return self.a[0][1]
 ```
 ```cpp
-#include <string>
 #include <unordered_map>
-#include <utility>
-#include <vector>
 
 class Feeds {
     std::unordered_map<std::string, size_t> place;

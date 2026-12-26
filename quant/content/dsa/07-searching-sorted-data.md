@@ -172,10 +172,6 @@ part: One pattern for every search
 
 `times` is sorted and can contain the same time several times. Write `count_between(times, a, b)`: how many times are between `a` and `b`, both included? O(log n).
 
-```py starter
-def count_between(times, a, b):
-    return sum(1 for t in times if a <= t <= b)
-```
 ```py tests
 count_between([1, 3, 3, 5, 8], 3, 5) == 3
 count_between([1, 3, 3, 5, 8], 4, 4) == 0
@@ -186,14 +182,11 @@ count_between([7, 7, 7], 7, 7) == 3
 many = list(range(20000))
 within(0.1, lambda: [count_between(many, i, i + 1000) for i in range(300)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int count_between(const std::vector<int>& times, int a, int b) {
-    int n = 0;
-    for (int t : times) n += a <= t && t <= b;
-    return n;
-}
+```
+```cpp head
+int count_between(const std::vector<int>& times, int a, int b)
 ```
 ```cpp tests
 count_between({1, 3, 3, 5, 8}, 3, 5) == 3
@@ -206,11 +199,8 @@ std::vector<int> many(20000);
 std::iota(many.begin(), many.end(), 0);
 within(50, [&] { int x = 0; for (int i = 0; i < 10000; ++i) x += count_between(many, i, i + 1000); if (x == 1) many.clear(); })
 ```
-```cs starter
+```cs head
 int CountBetween(int[] times, int a, int b)
-{
-    return times.Count(t => a <= t && t <= b);
-}
 ```
 ```cs tests
 CountBetween([1, 3, 3, 5, 8], 3, 5) == 3
@@ -240,7 +230,6 @@ def count_between(times, a, b):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int count_between(const std::vector<int>& times, int a, int b) {
     auto left = std::lower_bound(times.begin(), times.end(), a);
@@ -326,10 +315,6 @@ part: An order that starts in the middle
 
 `ring` holds different numbers that were sorted, and then the array was turned by some places: `[50, 60, 10, 20, 30]`. Write `find(ring, x)`: the place of `x` in the array, or -1. O(log n).
 
-```py starter
-def find(ring, x):
-    return ring.index(x) if x in ring else -1
-```
 ```py tests
 find([50, 60, 10, 20, 30], 60) == 1
 find([50, 60, 10, 20, 30], 10) == 2
@@ -342,14 +327,11 @@ turned = [(i + 12345) % 100000 for i in range(100000)]
 all(turned[find(turned, x)] == x for x in range(0, 100000, 997))
 within(0.3, lambda: [find(turned, x) for x in range(2000)])
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int find(const std::vector<int>& ring, int x) {
-    for (size_t i = 0; i < ring.size(); ++i)
-        if (ring[i] == x) return static_cast<int>(i);
-    return -1;
-}
+```
+```cpp head
+int find(const std::vector<int>& ring, int x)
 ```
 ```cpp tests
 find({50, 60, 10, 20, 30}, 60) == 1
@@ -365,11 +347,8 @@ bool all = true;
 within(250, [&] { for (int x = 0; x < 20000; ++x) all = all && turned[find(turned, x)] == x; })
 all
 ```
-```cs starter
+```cs head
 int Find(int[] ring, int x)
-{
-    return Array.IndexOf(ring, x);
-}
 ```
 ```cs tests
 Find([50, 60, 10, 20, 30], 60) == 1
@@ -415,8 +394,6 @@ def find(ring, x):
     return -1
 ```
 ```cpp
-#include <vector>
-
 int find(const std::vector<int>& ring, int x) {
     int n = static_cast<int>(ring.size());
     auto first = [n](auto ok) {
@@ -487,13 +464,6 @@ part: Without a known end
 
 A log can only be read through a function: `time_at(i)` gives the time of entry `i`, rising with `i`. For places after the end it gives a very large number. Nobody tells you how long the log is. Write `first_at(time_at, t)`: the first place with a time of at least `t`. With an answer at place `p`, use at most about `2 * log2(p) + 4` calls.
 
-```py starter
-def first_at(time_at, t):
-    i = 0
-    while time_at(i) < t:
-        i += 1
-    return i
-```
 ```py given
 class Log:
     def __init__(self, times):
@@ -512,14 +482,11 @@ log = Log(range(0, 10**9, 2))
 first_at(log, 200001) == 100001
 log.calls <= 40
 ```
-```cpp starter
+```cpp given
 #include <functional>
-
-long long first_at(const std::function<long long(long long)>& time_at, long long t) {
-    long long i = 0;
-    while (time_at(i) < t) ++i;
-    return i;
-}
+```
+```cpp head
+long long first_at(const std::function<long long(long long)>& time_at, long long t)
 ```
 ```cpp tests
 std::vector<long long> v{5, 8, 8, 12};
@@ -537,13 +504,8 @@ calls = 0;
 first_at(big, 200001) == 100001
 calls <= 40
 ```
-```cs starter
+```cs head
 long FirstAt(Func<long, long> timeAt, long t)
-{
-    long i = 0;
-    while (timeAt(i) < t) i++;
-    return i;
-}
 ```
 ```cs tests
 long[] v = [5, 8, 8, 12];
@@ -588,8 +550,6 @@ def first_at(time_at, t):
     return lo
 ```
 ```cpp
-#include <functional>
-
 long long first_at(const std::function<long long(long long)>& time_at, long long t) {
     long long lo = 0, hi = 1;
     while (time_at(hi) < t) {
@@ -654,10 +614,6 @@ part: Uphill, then downhill
 
 `profit(size)` rises up to the best size and falls after it, with no two equal neighbours. Write `best_size(profit, most)`: the size from 0 to `most` with the highest profit. One call is expensive: use at most 50 calls for a million sizes.
 
-```py starter
-def best_size(profit, most):
-    return max(range(most + 1), key=profit)
-```
 ```py tests
 best_size(lambda s: 40 * s - s * s, 1000) == 20
 best_size(lambda s: s, 77) == 77
@@ -667,15 +623,11 @@ calls = []
 best_size(lambda s: calls.append(s) or -abs(s - 654321), 1000000) == 654321
 len(calls) <= 50
 ```
-```cpp starter
+```cpp given
 #include <functional>
-
-int best_size(const std::function<double(int)>& profit, int most) {
-    int best = 0;
-    for (int s = 1; s <= most; ++s)
-        if (profit(s) > profit(best)) best = s;
-    return best;
-}
+```
+```cpp head
+int best_size(const std::function<double(int)>& profit, int most)
 ```
 ```cpp tests
 best_size([](int s) { return 40.0 * s - 1.0 * s * s; }, 1000) == 20
@@ -686,11 +638,8 @@ int calls = 0;
 best_size([&](int s) { ++calls; return -std::abs(s - 654321); }, 1000000) == 654321
 calls <= 50
 ```
-```cs starter
+```cs head
 int BestSize(Func<int, double> profit, int most)
-{
-    return Enumerable.Range(0, most + 1).MaxBy(profit);
-}
 ```
 ```cs tests
 BestSize(s => 40.0 * s - 1.0 * s * s, 1000) == 20
@@ -723,8 +672,6 @@ def best_size(profit, most):
     return lo
 ```
 ```cpp
-#include <functional>
-
 int best_size(const std::function<double(int)>& profit, int most) {
     int lo = 0, hi = most;
     while (lo < hi) {
@@ -780,11 +727,6 @@ part: One pattern for every search
 
 Two exchanges each deliver a sorted list of prices, together at least one price. Write `median(a, b)`: the median of all prices together. With an even number it is the mean of the two in the middle. Do it in O(log n), without merging the lists.
 
-```py starter
-def median(a, b):
-    both = sorted(a + b)
-    return both[len(both) // 2]
-```
 ```py tests
 median([1, 3], [2]) == 2
 median([1, 2], [3, 4]) == 2.5
@@ -798,16 +740,13 @@ a, b = range(0, 2000000, 2), range(1, 2000000, 2)
 within(0.05, lambda: median(a, b))
 median(a, b) == 999999.5
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <iterator>
 #include <vector>
-
-double median(const std::vector<int>& a, const std::vector<int>& b) {
-    std::vector<int> both;
-    std::ranges::merge(a, b, std::back_inserter(both));
-    return both[both.size() / 2];
-}
+```
+```cpp head
+double median(const std::vector<int>& a, const std::vector<int>& b)
 ```
 ```cpp tests
 median({1, 3}, {2}) == 2.0
@@ -820,12 +759,8 @@ median({5, 5}, {5, 5, 5}) == 5.0
 median({7}, {1, 2, 3, 4, 5, 6, 8}) == 4.5
 median({-5, -3}, {-4, -1}) == -3.5
 ```
-```cs starter
+```cs head
 double Median(int[] a, int[] b)
-{
-    int[] both = [.. a.Concat(b).Order()];
-    return both[both.Length / 2];
-}
 ```
 ```cs tests
 Median([1, 3], [2]) == 2.0
@@ -871,9 +806,7 @@ def median(a, b):
     return (left + right) / 2
 ```
 ```cpp
-#include <algorithm>
 #include <limits>
-#include <vector>
 
 double median(const std::vector<int>& a, const std::vector<int>& b) {
     if (a.size() > b.size()) return median(b, a);

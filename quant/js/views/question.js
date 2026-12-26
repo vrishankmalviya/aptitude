@@ -23,17 +23,29 @@ function tables(q, lang) {
 const before = (q, lang) => { const box = lang === 'git' && q.kind !== 'trace' && (q.setup || !TAPS.includes(q.kind)) ? el('<div></div>') : null; if (box) import('../picture.js').then((m) => m.atStart(q)).then((x) => box.append(x)); return [tables(q, lang), box, ...pieces(q, lang)].filter(Boolean); };
 /* The code around the answer, only to read. It runs together with the answer, so nobody has to type it. */
 const named = (t) => [...new Set([...t.matchAll(/^(?:(?:async )?def|class) (\w+)|^(\w+)(?:: [^=]+)? = /gm)].map((m) => m[1] || m[2]))], long = (t) => t.split('\n').length > 16;
+/* The first check, when it stands on its own: it shows what goes in and what must come out. */
+export function example(q, l) {
+  const first = (q.tests?.[l] || '').split('\n')[0].replace(l === 'py' ? /\s{2,}#.*$/ : /\s{2,}\/\/.*$/, '').trim(), call = first.replace(/^near\(|^output\(/, ''); if (first.length > 170 || /;$|^(def|class|import|from|for|with|async|const|auto|var) |TestClient|raises\(|^near\((\w+\()?\)/.test(first) || !/ == |^near\(/.test(first) || !new RegExp(`\\b(${(q.code[l] || '').match(/[A-Za-z_]\w*/g)?.filter((x, i, a) => a.indexOf(x) === i && x.length > 1).join('|') || 'no'})\\(`).test(call)) return '';
+  if (q.ask.some((b) => (b.text || b.code || '').includes(first.split(' == ')[0]))) return ''; if (!first.startsWith('near(')) return first;
+  const parts = ['']; let deep = 0; for (const c of first.slice(5, -1)) { if ('([{'.includes(c)) deep++; if (')]}'.includes(c)) deep--; if (c === ',' && !deep) parts.push(''); else parts[parts.length - 1] += c; } return `${parts[0]}  ${l === 'py' ? '#' : '//'} about ${parts[1].trim()}`;
+}
 function pieces(q, lang) {
   const part = (t, say, shut) => { if (!t) return null; const n = lang === 'py' && shut ? named(t) : [], d = el(`<details class="given"${shut ? '' : ' open'}><summary>${say}${n.length ? ` <span>${n.slice(0, 8).map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>` : ''}</summary></details>`); d.append(code(t, lang)); return d; };
-  const head = q.head?.[lang] ? el('<div class="given"><p class="label">Write this</p></div>') : null; head?.append(code(q.head[lang], lang)); const g = q.given?.[lang], a = q.after?.[lang];
+  const head = q.head?.[lang] ? el('<div class="given told"><p class="label">Write this</p></div>') : null; head?.append(code(q.head[lang], lang)); const g = q.given?.[lang], a = q.after?.[lang];
   const now = q.now?.[lang] ? part(q.now[lang], 'The code today, only to read', false) : null; now?.append(el('<button class="link" data-take>Copy it into the editor</button>'));
-  return [now, head, part(g, 'Already there. It runs before your code', long(g || '')), part(a, 'Already there. It runs after your code', long(a || ''))];
+  const one = q.kind === 'code' ? example(q, lang) : '', eg = one ? el('<div class="given told"><p class="label">For example</p></div>') : null; eg?.append(code(one, lang));
+  return [now, head, eg, part(g, 'Already there. It runs before your code', long(g || '')), part(a, 'Already there. It runs after your code', long(a || ''))];
 }
 
 /* The answer of a question without code. */
 const solution = (q) => el(q.kind === 'choice' ? `<ul class="options shown">${q.choices.filter((c) => c.ok).map((c) => `<li><p class="hit">${inline(c.text)}</p><p class="because">${inline(c.why)}</p></li>`).join('')}</ul>` : q.kind === 'match' ? `<ul class="pairs shown">${q.pairs.map((p) => `<li class="yes"><span class="what">${inline(p.text)}</span><b>${inline(p.label)}</b><p class="because">${inline(p.why)}</p></li>`).join('')}</ul>` : q.kind === 'word' ? `<p class="hit"><b>${esc(q.answer.split(' | ')[0])}</b></p>` : `<ol class="built shown">${q.steps.map((s) => `<li>${inline(s)}</li>`).join('')}</ol>`);
 /* Editors used to open with half an answer in them. Whoever only pressed Check there has that text stored as an answer: it does not count. */
-const own = (q, codes) => Object.fromEntries(Object.entries(codes || {}).filter(([l, t]) => !(q.kind === 'code' && OLD.has(mark(`${q.id} ${l} ${t.trim()}`)))).map(([l, t]) => [l, q.kind === 'code' && l !== 'py' && q.given?.[l] && t.startsWith(q.given[l]) ? t.slice(q.given[l].length).replace(/^\n+/, '') : t]));
+const own = (q, codes) => Object.fromEntries(Object.entries(codes || {}).filter(([l, t]) => !(q.kind === 'code' && OLD.has(mark(`${q.id} ${l} ${t.trim()}`)))).map(([l, t]) => [l, q.kind === 'code' && l === 'cpp' && q.given?.cpp ? without(t, q.given.cpp) : t]));
+/* C++ allows a struct only once. What now stands above the answer leaves an older one, whatever the spaces in it. */
+export function without(text, given) {
+  const L = given.split('\n').filter((x) => !/^\s*#include/.test(x)), at = [...text].flatMap((c, i) => (/\s/.test(c) ? [] : [i])), bare = at.map((i) => text[i]).join('');
+  for (let k = 0; k < L.length; k++) { if (!/^(struct|enum|class|template)\b/.test(L[k])) continue; const want = L.slice(k).join('').replace(/\s/g, ''), i = bare.indexOf(want); if (i >= 0) return (text.slice(0, at[i]) + text.slice(at[i + want.length - 1] + 1).replace(/^\s*\n/, '')).trimStart(); } return text;
+}
 /* mode: 'practice' (help, stamps) or 'mock' (no help, no detail). next: { href, label } */
 export function mountQuestion(host, q, { mode = 'practice', next = null, saved = null, onAnswer = () => {}, note = '' } = {}) {
   const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = own(q, mock ? saved?.codes : back ? {} : past.code); const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false, slipped = false; const taps = TAPS.includes(q.kind), last3 = taps || q.steps || ['trace', 'number'].includes(q.kind) ? 'answer' : 'code';
@@ -72,7 +84,7 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   const wrong = () => { misses++; nudge(); };
 
   /* ---- code ---- */
-  const start = (l) => (q.kind === 'bug' ? q.buggy : q.starter?.[l] || '');
+  const start = (l) => (q.kind === 'bug' ? q.buggy : '');
   extra.addEventListener('click', (e) => { if (e.target.closest('[data-take]') && live) { live.ed.value = q.now[lang]; live.ed.focus(); } });
   async function write(doc, opts = {}) {
     live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { kept[lang] = v; if (!mock) { store.setCode(q.id, lang, v); at = codeAt(); } else onAnswer({ code: v, codes: { ...kept }, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',

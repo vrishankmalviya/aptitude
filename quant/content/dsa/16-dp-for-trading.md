@@ -185,10 +185,6 @@ part: A position is a state
 
 Write `best_with_rest(prices, fee)`: the largest profit when you hold at most one share, pay `fee` for each buy, and may not buy on the day after a sale. You may buy and sell as often as you like within these rules.
 
-```py starter
-def best_with_rest(prices, fee):
-    return sum(max(0, b - a) for a, b in zip(prices, prices[1:]))
-```
 ```py tests
 best_with_rest([1, 2, 3, 0, 2], 0) == 3
 best_with_rest([1, 2, 3, 0, 2], 1) == 1
@@ -198,12 +194,11 @@ best_with_rest([1, 9, 2, 9], 0) == 8
 best_with_rest([1, 9, 9, 2, 9], 0) == 15
 best_with_rest([6, 1, 3, 2, 4, 7], 0) == 6
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int best_with_rest(const std::vector<int>& prices, int fee) {
-    return 0;
-}
+```
+```cpp head
+int best_with_rest(const std::vector<int>& prices, int fee)
 ```
 ```cpp tests
 best_with_rest({1, 2, 3, 0, 2}, 0) == 3
@@ -214,11 +209,8 @@ best_with_rest({1, 9, 2, 9}, 0) == 8
 best_with_rest({1, 9, 9, 2, 9}, 0) == 15
 best_with_rest({6, 1, 3, 2, 4, 7}, 0) == 6
 ```
-```cs starter
+```cs head
 int BestWithRest(int[] prices, int fee)
-{
-    return 0;
-}
 ```
 ```cs tests
 BestWithRest([1, 2, 3, 0, 2], 0) == 3
@@ -250,7 +242,6 @@ def best_with_rest(prices, fee):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int best_with_rest(const std::vector<int>& prices, int fee) {
     const int never = -1'000'000'000;
@@ -282,10 +273,6 @@ part: A position is a state
 
 You know the return of the next days. On each day your position is -1, 0 or 1. Your profit on a day is position * return. Each change of the position by 1 costs `cost`, so from -1 to 1 it is twice the cost. You start at 0. Write `oracle(returns, cost)`: the largest total profit. The position at the end does not have to be 0.
 
-```py starter
-def oracle(returns, cost):
-    return sum(abs(r) for r in returns)
-```
 ```py tests
 oracle([5, -4, 3], 0) == 12
 oracle([5, -4, 3], 1) == 7
@@ -295,12 +282,11 @@ oracle([-3, -3], 1) == 5
 oracle([], 1) == 0
 oracle([1, 1, 1, -9], 1) == 9
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int oracle(const std::vector<int>& returns, int cost) {
-    return 0;
-}
+```
+```cpp head
+int oracle(const std::vector<int>& returns, int cost)
 ```
 ```cpp tests
 oracle({5, -4, 3}, 0) == 12
@@ -311,11 +297,8 @@ oracle({-3, -3}, 1) == 5
 oracle({}, 1) == 0
 oracle({1, 1, 1, -9}, 1) == 9
 ```
-```cs starter
+```cs head
 int Oracle(int[] returns, int cost)
-{
-    return 0;
-}
 ```
 ```cs tests
 Oracle([5, -4, 3], 0) == 12
@@ -347,7 +330,6 @@ def oracle(returns, cost):
 #include <algorithm>
 #include <array>
 #include <cstdlib>
-#include <vector>
 
 int oracle(const std::vector<int>& returns, int cost) {
     const int never = -1'000'000'000;
@@ -406,10 +388,6 @@ part: At most k round trips
 
 Write `best_trips(prices, k, fee)`: the largest profit with at most `k` round trips and a fee per round trip. At most one share at a time. `k` can be very large.
 
-```py starter
-def best_trips(prices, k, fee):
-    return max((b - a - fee for i, a in enumerate(prices) for b in prices[i:]), default=0)
-```
 ```py tests
 best_trips([3, 2, 6, 5, 0, 3], 2, 0) == 7
 best_trips([3, 2, 6, 5, 0, 3], 1, 0) == 4
@@ -422,12 +400,11 @@ best_trips([1, 5, 2, 8, 3, 9], 10**9, 2) == 10
 best_trips([], 2, 0) == 0
 best_trips([1, 9, 8, 7], 2, 1) == 7  # one trip is enough
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int best_trips(const std::vector<int>& prices, int k, int fee) {
-    return 0;
-}
+```
+```cpp head
+int best_trips(const std::vector<int>& prices, int k, int fee)
 ```
 ```cpp tests
 best_trips({3, 2, 6, 5, 0, 3}, 2, 0) == 7
@@ -441,11 +418,8 @@ best_trips({1, 5, 2, 8, 3, 9}, 1000000000, 2) == 10
 best_trips({}, 2, 0) == 0
 best_trips({1, 9, 8, 7}, 2, 1) == 7  // one trip is enough
 ```
-```cs starter
+```cs head
 int BestTrips(int[] prices, int k, int fee)
-{
-    return 0;
-}
 ```
 ```cs tests
 BestTrips([3, 2, 6, 5, 0, 3], 2, 0) == 7
@@ -482,7 +456,6 @@ def best_trips(prices, k, fee):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 int best_trips(const std::vector<int>& prices, int k, int fee) {
     k = std::min(k, static_cast<int>(prices.size() / 2));
@@ -518,10 +491,6 @@ part: Plan an order over the day
 
 Write `schedule(lots, impact, risk)`: `impact[t]` says how expensive step t is: selling `x` lots in it costs `impact[t] * x * x`. After each step except the last, every lot you still hold costs `risk`. After the last step nothing may be left. Return the smallest total cost.
 
-```py starter
-def schedule(lots, impact, risk):
-    return impact[0] * lots * lots
-```
 ```py tests
 schedule(6, [1, 1, 1], 0) == 12
 schedule(6, [1, 1, 1], 2) == 22
@@ -532,12 +501,11 @@ schedule(3, [1, 1], 100) == 9
 schedule(4, [1, 3], 0) == 12
 within(2.0, lambda: schedule(150, [1, 2, 1, 3] * 5, 1))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-long long schedule(int lots, const std::vector<long long>& impact, long long risk) {
-    return 0;
-}
+```
+```cpp head
+long long schedule(int lots, const std::vector<long long>& impact, long long risk)
 ```
 ```cpp tests
 schedule(6, {1, 1, 1}, 0) == 12
@@ -548,11 +516,8 @@ schedule(0, {1, 1}, 7) == 0
 schedule(3, {1, 1}, 100) == 9
 schedule(4, {1, 3}, 0) == 12
 ```
-```cs starter
+```cs head
 long Schedule(int lots, long[] impact, long risk)
-{
-    return 0;
-}
 ```
 ```cs tests
 Schedule(6, [1, 1, 1], 0) == 12L
@@ -583,7 +548,6 @@ def schedule(lots, impact, risk):
 ```
 ```cpp
 #include <algorithm>
-#include <vector>
 
 long long schedule(int lots, const std::vector<long long>& impact, long long risk) {
     std::vector<long long> cost(lots + 1);
@@ -642,10 +606,6 @@ part: The most likely hidden path
 
 Write `regimes(moves, large, stay)`. `moves` is a text with `s` and `L`. `large` holds the chance of a large move in regime 0 and in regime 1. With probability `stay` the regime stays the same from one day to the next. Both regimes are equally likely on the first day. Return the most likely sequence of regimes as a text of 0 and 1. It must also work for 5,000 days.
 
-```py starter
-def regimes(moves, large, stay):
-    return "".join("1" if m == "L" else "0" for m in moves)
-```
 ```py tests
 regimes("ssLLsLss", (0.1, 0.6), 0.8) == "00111100"
 regimes("ssLLsLss", (0.1, 0.6), 0.5) == "00110100"
@@ -653,12 +613,11 @@ regimes("ssLsss", (0.1, 0.6), 0.95) == "000000"
 regimes("L", (0.1, 0.6), 0.9) == "1"
 regimes("s" * 2500 + "L" * 2500, (0.1, 0.6), 0.9) == "0" * 2500 + "1" * 2500
 ```
-```cpp starter
+```cpp given
 #include <string>
-
-std::string regimes(const std::string& moves, double large0, double large1, double stay) {
-    return moves;
-}
+```
+```cpp head
+std::string regimes(const std::string& moves, double large0, double large1, double stay)
 ```
 ```cpp tests
 regimes("ssLLsLss", 0.1, 0.6, 0.8) == "00111100"
@@ -667,11 +626,8 @@ regimes("ssLsss", 0.1, 0.6, 0.95) == "000000"
 regimes("L", 0.1, 0.6, 0.9) == "1"
 regimes(std::string(2500, 's') + std::string(2500, 'L'), 0.1, 0.6, 0.9) == std::string(2500, '0') + std::string(2500, '1')
 ```
-```cs starter
+```cs head
 string Regimes(string moves, double large0, double large1, double stay)
-{
-    return moves;
-}
 ```
 ```cs tests
 Regimes("ssLLsLss", 0.1, 0.6, 0.8) == "00111100"
@@ -716,7 +672,6 @@ def regimes(moves, large, stay):
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <string>
 #include <vector>
 
 std::string regimes(const std::string& moves, double large0, double large1, double stay) {
@@ -803,10 +758,6 @@ part: Sets as states
 
 `fee[i][b]` is the fee when broker `b` handles order `i`. There are at least as many brokers as orders, at most 14, and each broker takes at most one order. Write `cheapest_brokers(fee)`: the smallest total fee.
 
-```py starter
-def cheapest_brokers(fee):
-    return sum(min(row) for row in fee)
-```
 ```py tests
 cheapest_brokers([[9, 2, 7], [6, 4, 3], [5, 8, 1]]) == 9
 cheapest_brokers([[1, 2], [1, 9]]) == 3  # both want broker 0
@@ -815,12 +766,11 @@ cheapest_brokers([[7]]) == 7
 cheapest_brokers([[(i * 7 + b * 5) % 11 + 1 for b in range(4)] for i in range(4)]) == 10
 within(2.5, lambda: cheapest_brokers([[(i * i + b * 5) % 23 for b in range(12)] for i in range(12)]))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int cheapest_brokers(const std::vector<std::vector<int>>& fee) {
-    return 0;
-}
+```
+```cpp head
+int cheapest_brokers(const std::vector<std::vector<int>>& fee)
 ```
 ```cpp tests
 cheapest_brokers({{9, 2, 7}, {6, 4, 3}, {5, 8, 1}}) == 9
@@ -829,11 +779,8 @@ cheapest_brokers({{5, 4, 3}}) == 3
 cheapest_brokers({{7}}) == 7
 cheapest_brokers({{4, 1, 3}, {2, 0, 5}}) == 3
 ```
-```cs starter
+```cs head
 int CheapestBrokers(int[][] fee)
-{
-    return 0;
-}
 ```
 ```cs tests
 CheapestBrokers([[9, 2, 7], [6, 4, 3], [5, 8, 1]]) == 9
@@ -872,7 +819,6 @@ def cheapest_brokers(fee):
 ```cpp
 #include <algorithm>
 #include <bit>
-#include <vector>
 
 int cheapest_brokers(const std::vector<std::vector<int>>& fee) {
     const int orders = static_cast<int>(fee.size()), brokers = static_cast<int>(fee[0].size()), never = 1'000'000'000;

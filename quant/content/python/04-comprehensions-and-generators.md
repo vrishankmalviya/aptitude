@@ -135,10 +135,6 @@ easy | 6 | comprehensions
 
 Orders are tuples `(symbol, qty, limit)`, and `limit` is `None` for a market order. Write `limit_notional(orders)` that returns a dictionary from symbol to `qty * limit` for the limit orders. Each symbol appears at most once.
 
-```py starter
-def limit_notional(orders):
-    ...
-```
 ```py tests
 limit_notional([("AAPL", 100, 190.5), ("MSFT", 50, None), ("XOM", 10, 105.0)]) == {"AAPL": 19050.0, "XOM": 1050.0}
 limit_notional([("CL", 5, 0.0)]) == {"CL": 0.0}  # a limit of zero is still a limit
@@ -197,10 +193,6 @@ medium | 9 | yield, streams
 
 Databases like inserts in batches. Write a generator `batches(items, size)` that yields lists of up to `size` items. `items` can be any iterable, including a generator that never ends, so you must not collect it first. Write it without `itertools.batched`.
 
-```py starter
-def batches(items, size):
-    ...
-```
 ```py tests
 list(batches([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]
 list(batches(iter("abcd"), 2)) == [["a", "b"], ["c", "d"]]  # no empty batch at the end
@@ -239,10 +231,6 @@ medium | 10 | accumulate, drawdown
 
 Write `max_drawdown(equity)` that returns the largest fall from an earlier peak, as a positive fraction of that peak. For `[100, 120, 90, 130]` that is 0.25. Return 0.0 for a list that never falls or is empty.
 
-```py starter
-def max_drawdown(equity):
-    ...
-```
 ```py tests
 max_drawdown([100, 120, 90, 130]) == 0.25
 max_drawdown([100, 110, 120]) == 0.0
@@ -325,10 +313,6 @@ avoid: heapq, sorted
 
 Two exchanges send ticks as `(time, exchange, price)`, each feed in time order. Write a generator `merge(a, b)` that yields all ticks in time order. On equal times, `a` goes first. Both inputs may be endless, so read only as far as you need. Do not use `heapq.merge` or `sorted`.
 
-```py starter
-def merge(a, b):
-    ...
-```
 ```py tests
 list(merge([(1, "N", 10), (4, "N", 11)], [(2, "Q", 12), (3, "Q", 13)])) == [(1, "N", 10), (2, "Q", 12), (3, "Q", 13), (4, "N", 11)]
 list(merge([(1, "N", 10)], [(1, "Q", 11)])) == [(1, "N", 10), (1, "Q", 11)]  # a first on ties

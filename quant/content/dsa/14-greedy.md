@@ -170,10 +170,6 @@ part: It works, or it does not
 
 A colleague wants to split trades between two accounts as evenly as possible, and says: "Go from the largest to the smallest, and always give the trade to the account that has less." Write `greedy_gap(sizes)`: the difference between the two accounts with this method. Then look at the tests: how far is it from the best split?
 
-```py starter
-def greedy_gap(sizes):
-    return 0
-```
 ```py tests
 greedy_gap([8, 7, 6, 5, 4]) == 4  # the best split is 8 + 7 and 6 + 5 + 4, a gap of 0
 greedy_gap([4, 3, 3]) == 2
@@ -182,12 +178,11 @@ greedy_gap([]) == 0
 greedy_gap([1, 1, 10]) == 8
 greedy_gap([3, 3, 2, 2, 2]) == 2  # 3 + 3 and 2 + 2 + 2 would be 0
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int greedy_gap(std::vector<int> sizes) {
-    return 0;
-}
+```
+```cpp head
+int greedy_gap(std::vector<int> sizes)
 ```
 ```cpp tests
 greedy_gap({8, 7, 6, 5, 4}) == 4  // the best split is 8 + 7 and 6 + 5 + 4, a gap of 0
@@ -197,11 +192,8 @@ greedy_gap({}) == 0
 greedy_gap({1, 1, 10}) == 8
 greedy_gap({3, 3, 2, 2, 2}) == 2
 ```
-```cs starter
+```cs head
 int GreedyGap(int[] sizes)
-{
-    return 0;
-}
 ```
 ```cs tests
 GreedyGap([8, 7, 6, 5, 4]) == 4  // the best split is 8 + 7 and 6 + 5 + 4, a gap of 0
@@ -232,7 +224,6 @@ def greedy_gap(sizes):
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
-#include <vector>
 
 int greedy_gap(std::vector<int> sizes) {
     std::ranges::sort(sizes, std::greater<>{});
@@ -252,10 +243,6 @@ part: Sort first, then take
 
 Write `most_auctions(auctions)`: each auction is `(start, end)`. You can only follow one at a time. An auction can start at the moment another one ends. Return the largest number of auctions you can follow completely.
 
-```py starter
-def most_auctions(auctions):
-    return len(auctions)
-```
 ```py tests
 most_auctions([(9, 16), (10, 11), (11, 12), (10, 13), (12, 14)]) == 3
 most_auctions([(1, 10), (9, 12), (11, 20)]) == 2  # the shortest one is not the best start
@@ -263,13 +250,12 @@ most_auctions([(1, 2), (2, 3), (3, 4)]) == 3
 most_auctions([(1, 5), (1, 5)]) == 1
 most_auctions([]) == 0
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-int most_auctions(std::vector<std::pair<int, int>> auctions) {
-    return static_cast<int>(auctions.size());
-}
+```
+```cpp head
+int most_auctions(std::vector<std::pair<int, int>> auctions)
 ```
 ```cpp tests
 most_auctions({{9, 16}, {10, 11}, {11, 12}, {10, 13}, {12, 14}}) == 3
@@ -278,11 +264,8 @@ most_auctions({{1, 2}, {2, 3}, {3, 4}}) == 3
 most_auctions({{1, 5}, {1, 5}}) == 1
 most_auctions({}) == 0
 ```
-```cs starter
+```cs head
 int MostAuctions(List<(int start, int end)> auctions)
-{
-    return auctions.Count;
-}
 ```
 ```cs tests
 MostAuctions([(9, 16), (10, 11), (11, 12), (10, 13), (12, 14)]) == 3
@@ -312,8 +295,6 @@ def most_auctions(auctions):
 ```cpp
 #include <algorithm>
 #include <limits>
-#include <utility>
-#include <vector>
 
 int most_auctions(std::vector<std::pair<int, int>> auctions) {
     std::ranges::sort(auctions, {}, &std::pair<int, int>::second);
@@ -371,14 +352,6 @@ part: Compare two neighbours
 
 A machine calculates risk reports one after the other. Report i takes `time` minutes, and each minute until it is ready costs `cost`. Write `least_cost(jobs)` with jobs as `(time, cost)`: the smallest possible sum of costs. All numbers are larger than 0. There can be 50,000 jobs.
 
-```py starter
-def least_cost(jobs):
-    now = total = 0
-    for time, cost in jobs:
-        now += time
-        total += now * cost
-    return total
-```
 ```py tests
 least_cost([(3, 1), (1, 5), (2, 4)]) == 23
 least_cost([(5, 2), (1, 1)]) == 13
@@ -388,18 +361,12 @@ from itertools import permutations
 def slow(jobs): return min(sum(c * sum(t for t, _ in p[: i + 1]) for i, (_, c) in enumerate(p)) for p in permutations(jobs))
 all(least_cost(j) == slow(j) for j in ([(2, 3), (3, 4), (5, 1), (1, 1)], [(7, 9), (2, 2), (6, 8), (3, 5)], [(1, 2), (2, 1), (2, 2)]))
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-long long least_cost(std::vector<std::pair<int, int>> jobs) {
-    long long now = 0, total = 0;
-    for (auto [time, cost] : jobs) {
-        now += time;
-        total += now * cost;
-    }
-    return total;
-}
+```
+```cpp head
+long long least_cost(std::vector<std::pair<int, int>> jobs)
 ```
 ```cpp tests
 least_cost({{3, 1}, {1, 5}, {2, 4}}) == 23
@@ -409,17 +376,8 @@ least_cost({}) == 0
 least_cost({{2, 3}, {3, 4}, {5, 1}, {1, 1}}) == 43
 least_cost({{7, 9}, {2, 2}, {6, 8}, {3, 5}}) == 267
 ```
-```cs starter
+```cs head
 long LeastCost(List<(int time, int cost)> jobs)
-{
-    long now = 0, total = 0;
-    foreach (var (time, cost) in jobs)
-    {
-        now += time;
-        total += now * cost;
-    }
-    return total;
-}
 ```
 ```cs tests
 LeastCost([(3, 1), (1, 5), (2, 4)]) == 23L
@@ -450,8 +408,6 @@ def least_cost(jobs):
 ```
 ```cpp
 #include <algorithm>
-#include <utility>
-#include <vector>
 
 long long least_cost(std::vector<std::pair<int, int>> jobs) {
     std::ranges::sort(jobs, [](const auto& a, const auto& b) {
@@ -515,10 +471,6 @@ part: Take back what turned out bad
 
 Each piece of research takes one day and is worthless after its last day. Write `best_value(tasks)` with tasks as `(last_day, value)`: the largest total value. The first day is day 1.
 
-```py starter
-def best_value(tasks):
-    return sum(value for day, value in tasks)
-```
 ```py tests
 best_value([(1, 40), (1, 60), (2, 30), (3, 10), (3, 90), (3, 50)]) == 200
 best_value([(2, 10), (2, 20), (2, 30)]) == 50
@@ -527,15 +479,12 @@ best_value([(1, 5)]) == 5
 best_value([]) == 0
 best_value([(3, 5), (1, 9), (3, 6), (3, 7)]) == 22
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-int best_value(std::vector<std::pair<int, int>> tasks) {
-    int sum = 0;
-    for (auto [day, value] : tasks) sum += value;
-    return sum;
-}
+```
+```cpp head
+int best_value(std::vector<std::pair<int, int>> tasks)
 ```
 ```cpp tests
 best_value({{1, 40}, {1, 60}, {2, 30}, {3, 10}, {3, 90}, {3, 50}}) == 200
@@ -545,11 +494,8 @@ best_value({{1, 5}}) == 5
 best_value({}) == 0
 best_value({{3, 5}, {1, 9}, {3, 6}, {3, 7}}) == 22
 ```
-```cs starter
+```cs head
 int BestValue(List<(int lastDay, int value)> tasks)
-{
-    return tasks.Sum(t => t.value);
-}
 ```
 ```cs tests
 BestValue([(1, 40), (1, 60), (2, 30), (3, 10), (3, 90), (3, 50)]) == 200
@@ -585,8 +531,6 @@ def best_value(tasks):
 #include <algorithm>
 #include <functional>
 #include <queue>
-#include <utility>
-#include <vector>
 
 int best_value(std::vector<std::pair<int, int>> tasks) {
     std::ranges::sort(tasks);
@@ -625,10 +569,6 @@ part: Take back what turned out bad
 
 A strategy starts with some capital and burns 1 unit per day. It must survive until day `goal`. On certain days an investor is ready to pay in: `offers` is a list of `(day, amount)`, sorted by day. You want to ask as few investors as possible. Write `fewest_investors(goal, capital, offers)`, or -1 if it cannot be done. An offer can be taken on a day that you reach, also with 0 units left.
 
-```py starter
-def fewest_investors(goal, capital, offers):
-    return 0 if capital >= goal else -1
-```
 ```py tests
 fewest_investors(100, 10, [(10, 60), (20, 30), (30, 30), (60, 40)]) == 2
 fewest_investors(5, 5, []) == 0
@@ -638,13 +578,12 @@ fewest_investors(10, 3, [(1, 1), (2, 5), (3, 2)]) == 2
 fewest_investors(10, 3, [(3, 7)]) == 1
 fewest_investors(10, 3, [(3, 6)]) == -1
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-int fewest_investors(int goal, int capital, const std::vector<std::pair<int, int>>& offers) {
-    return capital >= goal ? 0 : -1;
-}
+```
+```cpp head
+int fewest_investors(int goal, int capital, const std::vector<std::pair<int, int>>& offers)
 ```
 ```cpp tests
 fewest_investors(100, 10, {{10, 60}, {20, 30}, {30, 30}, {60, 40}}) == 2
@@ -655,11 +594,8 @@ fewest_investors(10, 3, {{1, 1}, {2, 5}, {3, 2}}) == 2
 fewest_investors(10, 3, {{3, 7}}) == 1
 fewest_investors(10, 3, {{3, 6}}) == -1
 ```
-```cs starter
+```cs head
 int FewestInvestors(int goal, int capital, List<(int day, int amount)> offers)
-{
-    return capital >= goal ? 0 : -1;
-}
 ```
 ```cs tests
 FewestInvestors(100, 10, [(10, 60), (20, 30), (30, 30), (60, 40)]) == 2
@@ -697,8 +633,6 @@ def fewest_investors(goal, capital, offers):
 ```
 ```cpp
 #include <queue>
-#include <utility>
-#include <vector>
 
 int fewest_investors(int goal, int capital, const std::vector<std::pair<int, int>>& offers) {
     std::priority_queue<int> passed;

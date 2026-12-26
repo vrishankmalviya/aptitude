@@ -164,10 +164,6 @@ easy | 7 | FIX, dict
 
 Write `parse_fix(msg)` that turns a message with `|` as separator into a dictionary from tag (an `int`) to value (a `str`). A value may contain `=`.
 
-```py starter
-def parse_fix(msg):
-    ...
-```
 ```py tests
 parse_fix("35=D|55=AAPL|54=1|38=100|") == {35: "D", 55: "AAPL", 54: "1", 38: "100"}
 parse_fix("35=8|58=limit=190|") == {35: "8", 58: "limit=190"}  # only the first = separates
@@ -234,10 +230,6 @@ medium | 10 | parsing, errors
 
 A vendor sends lines such as `" aapl , 190.25 , 100 "`. Write `parse_quote(line)` that returns `(symbol, price, qty)` with the symbol in capitals. Raise `ValueError` when there are not exactly three fields, when the symbol is empty, when a number cannot be read, or when price or quantity is not above zero.
 
-```py starter
-def parse_quote(line):
-    ...
-```
 ```py tests
 parse_quote(" aapl , 190.25 , 100 ") == ("AAPL", 190.25, 100)
 parse_quote("MSFT,412,5\n") == ("MSFT", 412.0, 5)
@@ -315,10 +307,6 @@ medium | 12 | slicing, dates
 
 US listed options have 21-character names: six for the root padded with spaces, six for the expiry as `YYMMDD`, one for `C` or `P`, and eight for the strike times 1000. Write `parse_option(name)` that returns `(root, expiry, kind, strike)` with `expiry` as `"2026-01-16"` and `strike` as a float.
 
-```py starter
-def parse_option(name):
-    ...
-```
 ```py tests
 parse_option("AAPL  260116C00190000") == ("AAPL", "2026-01-16", "C", 190.0)
 parse_option("SPXW  261231P05012500") == ("SPXW", "2026-12-31", "P", 5012.5)
@@ -357,10 +345,6 @@ hard | 14 | bytes, FIX, interview
 
 The last field of a FIX message is `10=NNN`. The number is the sum of all bytes before that field, separators included, modulo 256, written with three digits. The separator is byte 1. Write `checksum_ok(msg)` for a message given as `bytes`. A message without a proper checksum field is not valid.
 
-```py starter
-def checksum_ok(msg: bytes) -> bool:
-    ...
-```
 ```py tests
 checksum_ok(b"8=FIX.4.2\x019=5\x0135=0\x0110=161\x01") == True
 checksum_ok(b"8=FIX.4.2\x019=5\x0135=1\x0110=161\x01") == False  # one byte changed

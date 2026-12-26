@@ -209,11 +209,11 @@ medium | 9 | RAII, exceptions
 
 Write a class template `Restore<T>` that remembers the value of a variable and puts it back when the scope ends, however it ends. `Restore r(x, 5);` sets `x` to 5 and restores the old value later. It must not be possible to copy it.
 
-```cpp starter
+```cpp head
 template <class T>
 class Restore {
 public:
-    Restore(T& target, T temporary) { target = temporary; }
+    Restore(T& target, T temporary);
 };
 ```
 ```cpp tests
@@ -397,21 +397,17 @@ Write `Owner<T>`, a small version of `std::unique_ptr`:
 - It can be moved, but not copied. After a move the source is empty.
 - `get()`, `*`, `->` and use in `if` work. `release()` gives up ownership and returns the pointer. `reset(p)` deletes the old object and takes the new one, `nullptr` by default.
 
-```cpp starter
+```cpp head
 template <class T>
 class Owner {
 public:
-    explicit Owner(T* p = nullptr) : p_(p) {}
-
-    T* get() const { return p_; }
-    T& operator*() const { return *p_; }
-    T* operator->() const { return p_; }
-    explicit operator bool() const { return false; }
-    T* release() { return nullptr; }
-    void reset(T* = nullptr) {}
-
-private:
-    T* p_;
+    explicit Owner(T* p = nullptr);
+    T* get() const;
+    T& operator*() const;
+    T* operator->() const;
+    explicit operator bool() const;
+    T* release();
+    void reset(T* = nullptr);
 };
 ```
 ```cpp tests

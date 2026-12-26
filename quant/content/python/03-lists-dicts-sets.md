@@ -157,10 +157,6 @@ easy | 7 | dict, counting
 
 Write `net_positions(trades)` where each trade is `(symbol, side, qty)` and side is `"BUY"` or `"SELL"`. Return a dictionary from symbol to net quantity. Leave out symbols that end flat.
 
-```py starter
-def net_positions(trades):
-    ...
-```
 ```py tests
 net_positions([("AAPL", "BUY", 100), ("MSFT", "BUY", 50), ("AAPL", "SELL", 40)]) == {"AAPL": 60, "MSFT": 50}
 net_positions([("XOM", "BUY", 10), ("XOM", "SELL", 10)]) == {}  # flat symbols are left out
@@ -226,10 +222,6 @@ medium | 11 | reconciliation, sets
 
 Every evening you compare your positions with the broker's. Write `breaks(ours, theirs)` that takes two dictionaries from symbol to quantity and returns a list of `(symbol, our_qty, their_qty)` for every difference, sorted by symbol. A symbol missing on one side counts as 0 there.
 
-```py starter
-def breaks(ours, theirs):
-    ...
-```
 ```py tests
 breaks({"AAPL": 100, "MSFT": 50}, {"AAPL": 100, "MSFT": 40}) == [("MSFT", 50, 40)]
 breaks({"XOM": 10}, {"AAPL": 5}) == [("AAPL", 0, 5), ("XOM", 10, 0)]
@@ -265,10 +257,6 @@ medium | 9 | sorting, keys
 
 Write `most_active(trades, n)` where each trade is `(symbol, qty)`. Return the `n` symbols with the highest total quantity as a list of `(symbol, total)`, largest first. Symbols with equal totals go in alphabetical order.
 
-```py starter
-def most_active(trades, n):
-    ...
-```
 ```py tests
 most_active([("AAPL", 60), ("XOM", 120), ("AAPL", 40), ("JPM", 100)], 2) == [("XOM", 120), ("AAPL", 100)]
 most_active([("B", 5), ("A", 5), ("C", 9)], 3) == [("C", 9), ("A", 5), ("B", 5)]
@@ -338,10 +326,6 @@ hard | 15 | grouping, state
 
 Write `order_status(orders, fills)`. `orders` is a list of `(order_id, qty)` and `fills` a list of `(order_id, qty)`. Return a dictionary from order id to `"NEW"`, `"PARTIAL"` or `"FILLED"`. An order filled for more than its size is `"OVERFILL"`. A fill for an unknown order must raise `ValueError`.
 
-```py starter
-def order_status(orders, fills):
-    ...
-```
 ```py tests
 order_status([(1, 100), (2, 50), (3, 10)], [(1, 60), (1, 40), (2, 20)]) == {1: "FILLED", 2: "PARTIAL", 3: "NEW"}
 order_status([(1, 100)], [(1, 60), (1, 60)]) == {1: "OVERFILL"}

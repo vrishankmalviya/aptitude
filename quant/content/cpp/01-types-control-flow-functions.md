@@ -186,12 +186,11 @@ easy | 6 | integer types, overflow
 
 Write `notional_cents(qty, price_cents)` that returns quantity times price without overflowing, for quantities and prices that each fit in an `int`.
 
-```cpp starter
+```cpp given
 #include <cstdint>
-
-std::int64_t notional_cents(int qty, int price_cents) {
-    return 0;
-}
+```
+```cpp head
+std::int64_t notional_cents(int qty, int price_cents)
 ```
 ```cpp tests
 notional_cents(100, 19025) == 1902500
@@ -208,8 +207,6 @@ The return type is already 64 bits wide, but that is not enough. `qty * price_ce
 
 ### Code
 ```cpp
-#include <cstdint>
-
 std::int64_t notional_cents(int qty, int price_cents) {
     return static_cast<std::int64_t>(qty) * price_cents;
 }
@@ -221,12 +218,11 @@ easy | 7 | loops, vectors
 
 Write `up_days(closes)` that counts the days whose close is higher than the day before.
 
-```cpp starter
+```cpp given
 #include <vector>
-
-int up_days(const std::vector<double>& closes) {
-    return 0;
-}
+```
+```cpp head
+int up_days(const std::vector<double>& closes)
 ```
 ```cpp tests
 up_days({190.0, 191.5, 189.0, 192.25}) == 2
@@ -247,8 +243,6 @@ Starting at 1 also takes care of lists with no element or one element, because t
 
 ### Code
 ```cpp
-#include <vector>
-
 int up_days(const std::vector<double>& closes) {
     int count = 0;
     for (std::size_t i = 1; i < closes.size(); ++i) {
@@ -346,14 +340,12 @@ hard | 14 | integers, negatives, interview
 
 Prices are held as whole cents. Write `to_tick(cents, tick, side)`: a `Buy` rounds down to a multiple of `tick`, a `Sell` rounds up. Prices can be negative.
 
-```cpp starter
+```cpp given
 #include <cstdint>
-
 enum class Side { Buy, Sell };
-
-std::int64_t to_tick(std::int64_t cents, std::int64_t tick, Side side) {
-    return cents;
-}
+```
+```cpp head
+std::int64_t to_tick(std::int64_t cents, std::int64_t tick, Side side)
 ```
 ```cpp tests
 to_tick(19003, 5, Side::Buy) == 19000
@@ -376,10 +368,6 @@ On a grid of 5, the neighbours of 19003 are 19000 and 19005. A buy takes the low
 
 ### Code
 ```cpp
-#include <cstdint>
-
-enum class Side { Buy, Sell };
-
 std::int64_t to_tick(std::int64_t cents, std::int64_t tick, Side side) {
     const std::int64_t rest = cents % tick;
     std::int64_t grid = cents - rest;

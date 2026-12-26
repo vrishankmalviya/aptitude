@@ -276,16 +276,11 @@ part: Two structures, one class
 
 Files have different sizes. Write a cache with a limit for the **total size**, not for the number of entries. `get(name)` returns the size, or -1 for a miss. `put(name, size)` stores or replaces an entry. While the total is too large, throw out what was not used for the longest time. A file that is larger than the whole cache is not stored, and an older version of it is removed. Both calls count as a use.
 
-```py starter
+```py head
 class FileCache:
     def __init__(self, limit):
-        self.limit, self.d = limit, {}
-
     def get(self, name):
-        return self.d.get(name, -1)
-
     def put(self, name, size):
-        self.d[name] = size
 ```
 ```py tests
 c = FileCache(10)
@@ -303,18 +298,16 @@ c.put("f", 6)
 c.put("g", 10)
 [c.get(x) for x in "efg"] == [-1, -1, 10]  # fits exactly
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <unordered_map>
-
+```
+```cpp head
 class FileCache {
-    int limit;
-    std::unordered_map<std::string, int> d;
-
 public:
-    explicit FileCache(int limit) : limit(limit) {}
-    int get(const std::string& name) { return d.contains(name) ? d[name] : -1; }
-    void put(const std::string& name, int size) { d[name] = size; }
+    explicit FileCache(int limit);
+    int get(const std::string& name);
+    void put(const std::string& name, int size);
 };
 ```
 ```cpp tests
@@ -334,13 +327,11 @@ all({"a", "e", "f"}) == {-1, 4, 6}
 c.put("g", 10);
 all({"e", "f", "g"}) == {-1, -1, 10}  // fits exactly
 ```
-```cs starter
+```cs head
 public class FileCache(int limit)
 {
-    private readonly Dictionary<string, int> d = [];
-
-    public int Get(string name) => d.GetValueOrDefault(name, -1);
-    public void Put(string name, int size) => d[name] = size;
+    public int Get(string name) { ... }
+    public void Put(string name, int size) { ... }
 }
 ```
 ```cs tests
@@ -397,8 +388,6 @@ class FileCache:
 ```
 ```cpp
 #include <list>
-#include <string>
-#include <unordered_map>
 #include <utility>
 
 class FileCache {
@@ -535,19 +524,11 @@ part: Too old to use
 
 A feed sometimes sends the same message twice. Write a class with `is_new(id, now)`: it returns `False` if the same id was accepted in the last `window` seconds (`now - time < window`), otherwise it accepts the id and returns `True`. Also `size()`: the number of stored ids. Ids that are too old must be deleted, otherwise the memory fills up during the day. Times never go down.
 
-```py starter
+```py head
 class Filter:
     def __init__(self, window):
-        self.seen = set()
-
     def is_new(self, id, now):
-        if id in self.seen:
-            return False
-        self.seen.add(id)
-        return True
-
     def size(self):
-        return len(self.seen)
 ```
 ```py tests
 f = Filter(10)
@@ -559,16 +540,15 @@ for i in range(10000): _ = g.is_new(i, i)
 g.size() == 5
 within(1.0, lambda: [g.is_new(-i, 10000 + i) for i in range(20000)])
 ```
-```cpp starter
+```cpp given
 #include <unordered_set>
-
+```
+```cpp head
 class Filter {
-    std::unordered_set<int> seen;
-
 public:
-    explicit Filter(int window) {}
-    bool is_new(int id, int now) { return seen.insert(id).second; }
-    size_t size() const { return seen.size(); }
+    explicit Filter(int window);
+    bool is_new(int id, int now);
+    size_t size() const;
 };
 ```
 ```cpp tests
@@ -584,13 +564,11 @@ Filter g(5);
 for (int i = 0; i < 10000; ++i) { g.is_new(i, i); }
 g.size() == 5u
 ```
-```cs starter
+```cs head
 public class Filter(int window)
 {
-    private readonly HashSet<int> seen = [];
-
-    public bool IsNew(int id, int now) => seen.Add(id);
-    public int Size() => seen.Count;
+    public bool IsNew(int id, int now) { ... }
+    public int Size() { ... }
 }
 ```
 ```cs tests
@@ -637,7 +615,6 @@ class Filter:
 ```
 ```cpp
 #include <queue>
-#include <unordered_set>
 #include <utility>
 
 class Filter {
@@ -694,20 +671,12 @@ Write a class for `n` price levels, all 0 at the start:
 
 There are 100,000 levels and many snapshots, and between two of them only a few levels change. So you cannot copy all levels each time.
 
-```py starter
+```py head
 class Book:
     def __init__(self, n):
-        self.now, self.snaps = [0] * n, []
-
     def set(self, level, size):
-        self.now[level] = size
-
     def snap(self):
-        self.snaps.append(self.now[:])
-        return len(self.snaps) - 1
-
     def get(self, level, snap):
-        return self.snaps[snap][level]
 ```
 ```py tests
 b = Book(3)
@@ -726,15 +695,16 @@ big = Book(100000)
 within(0.4, lambda: [(big.set(i % 50, i), big.snap()) for i in range(3000)])
 [big.get(7, 6), big.get(7, 7), big.get(7, 56), big.get(7, 57), big.get(7, 2999)] == [0, 7, 7, 57, 2957]
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
+```
+```cpp head
 class Book {
 public:
-    explicit Book(int n) {}
-    void set(int level, int size) {}
-    int snap() { return 0; }
-    int get(int level, int snap) const { return 0; }
+    explicit Book(int n);
+    void set(int level, int size);
+    int snap();
+    int get(int level, int snap) const;
 };
 ```
 ```cpp tests
@@ -756,12 +726,12 @@ Book big(100000);
 within(100, [&] { for (int i = 0; i < 3000; ++i) { big.set(i % 50, i); big.snap(); } })
 std::vector<int>{big.get(7, 6), big.get(7, 7), big.get(7, 56), big.get(7, 57), big.get(7, 2999)} == {0, 7, 7, 57, 2957}
 ```
-```cs starter
+```cs head
 public class Book(int n)
 {
-    public void Set(int level, int size) { }
-    public int Snap() => 0;
-    public int Get(int level, int snap) => 0;
+    public void Set(int level, int size) { ... }
+    public int Snap() { ... }
+    public int Get(int level, int snap) { ... }
 }
 ```
 ```cs tests
@@ -823,7 +793,6 @@ class Book:
 ```cpp
 #include <algorithm>
 #include <utility>
-#include <vector>
 
 class Book {
     int count = 0;
@@ -911,23 +880,11 @@ part: One at random
 
 Write a class for a set of symbols: `add(x)` returns `False` if it is there already, `remove(x)` returns `False` if it is not there, and `pick(rand)` returns one of them, all equally likely. `rand(n)` returns a number from 0 to `n - 1`. All three in O(1).
 
-```py starter
+```py head
 class Pool:
-    def __init__(self):
-        self.d = set()
-
     def add(self, x):
-        if x in self.d: return False
-        self.d.add(x)
-        return True
-
     def remove(self, x):
-        if x not in self.d: return False
-        self.d.remove(x)
-        return True
-
     def pick(self, rand):
-        return sorted(self.d)[rand(len(self.d))]
 ```
 ```py tests
 p = Pool()
@@ -944,15 +901,16 @@ big = Pool()
 for i in range(20000): _ = big.add(i)
 within(0.5, lambda: [(big.pick(lambda n: n // 3), big.remove(i)) for i in range(5000)])
 ```
-```cpp starter
+```cpp given
 #include <functional>
 #include <string>
-
+```
+```cpp head
 class Pool {
 public:
-    bool add(const std::string& x) { return false; }
-    bool remove(const std::string& x) { return false; }
-    std::string pick(const std::function<int(int)>& rand) const { return ""; }
+    bool add(const std::string& x);
+    bool remove(const std::string& x);
+    std::string pick(const std::function<int(int)>& rand) const;
 };
 ```
 ```cpp tests
@@ -967,12 +925,12 @@ everything(2) == "BC"
 std::vector<bool>{p.remove("C"), p.remove("B"), p.add("E")} == {true, true, true}
 everything(1) == "E"
 ```
-```cs starter
+```cs head
 public class Pool
 {
-    public bool Add(string x) => false;
-    public bool Remove(string x) => false;
-    public string Pick(Func<int, int> rand) => "";
+    public bool Add(string x) { ... }
+    public bool Remove(string x) { ... }
+    public string Pick(Func<int, int> rand) { ... }
 }
 ```
 ```cs tests
@@ -1023,8 +981,6 @@ class Pool:
         return self.items[rand(len(self.items))]
 ```
 ```cpp
-#include <functional>
-#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -1112,16 +1068,11 @@ part: What to throw out
 
 Write an LFU cache for `size` entries (at least 1). `get(key)` returns the value or -1. `put(key, value)` stores or replaces. Both count as a use of the key. If a new key does not fit, throw out the key with the fewest uses. If several have the fewest, throw out the one of them that was not used for the longest time. All in O(1).
 
-```py starter
+```py head
 class Lfu:
     def __init__(self, size):
-        self.d = {}
-
     def get(self, key):
-        return self.d.get(key, -1)
-
     def put(self, key, value):
-        self.d[key] = value
 ```
 ```py tests
 c = Lfu(2)
@@ -1142,14 +1093,15 @@ one.put("B", 3)
 big = Lfu(3000)
 within(1.0, lambda: [(big.put(i, i), big.get(i // 2)) for i in range(15000)])
 ```
-```cpp starter
+```cpp given
 #include <string>
-
+```
+```cpp head
 class Lfu {
 public:
-    explicit Lfu(int size) {}
-    int get(const std::string& key) { return -1; }
-    void put(const std::string& key, int value) {}
+    explicit Lfu(int size);
+    int get(const std::string& key);
+    void put(const std::string& key, int value);
 };
 ```
 ```cpp tests
@@ -1171,11 +1123,11 @@ one.put("B", 3);
 one.get("A") == -1
 one.get("B") == 3
 ```
-```cs starter
+```cs head
 public class Lfu(int size)
 {
-    public int Get(string key) => -1;
-    public void Put(string key, int value) { }
+    public int Get(string key) { ... }
+    public void Put(string key, int value) { ... }
 }
 ```
 ```cs tests
@@ -1245,7 +1197,6 @@ class Lfu:
 ```
 ```cpp
 #include <list>
-#include <string>
 #include <unordered_map>
 
 class Lfu {

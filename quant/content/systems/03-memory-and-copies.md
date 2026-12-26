@@ -294,14 +294,6 @@ easy | 8 | encoding, hash maps
 
 A symbol as text needs dozens of bytes in every row. A small number needs two. Write a class `Codes`: `code(name)` returns the number of a name, and new names get 0, 1, 2 and so on, in the order in which they appear. `name(code)` goes the other way.
 
-```py starter
-class Codes:
-    def code(self, name):
-        return 0
-
-    def name(self, code):
-        return ""
-```
 ```py tests
 c = Codes()
 [c.code(s) for s in ["AAPL", "MSFT", "AAPL", "XOM", "MSFT"]] == [0, 1, 0, 2, 1]
@@ -314,14 +306,15 @@ def many():
     return k.code("S4999")
 many() == 4999
 ```
-```cpp starter
+```cpp given
 #include <cstdint>
 #include <string>
-
+```
+```cpp head
 class Codes {
 public:
-    std::uint16_t code(const std::string& name) { return 0; }
-    const std::string& name(std::uint16_t code) const { static const std::string none; return none; }
+    std::uint16_t code(const std::string& name);
+    const std::string& name(std::uint16_t code) const;
 };
 ```
 ```cpp tests
@@ -360,8 +353,6 @@ class Codes:
         return self.names[code]
 ```
 ```cpp
-#include <cstdint>
-#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -456,20 +447,6 @@ hard | 17 | memory management, free lists, interview
 
 Write a class `Arena(size)` that hands out parts of a block of `size` cells. `alloc(n)` finds the **first** free gap (lowest position) with at least `n` cells, takes its first `n` cells, and returns the position. If there is none, it returns -1. `release(start)` gives the part that began at `start` back, and gaps that touch each other become one. `n` is always above 0, and `release` only gets positions that are in use.
 
-```py starter
-class Arena:
-    def __init__(self, size):
-        self.size, self.next = size, 0
-
-    def alloc(self, n):
-        if self.next + n > self.size:
-            return -1
-        self.next += n
-        return self.next - n
-
-    def release(self, start):
-        pass
-```
 ```py tests
 a = Arena(10)
 [a.alloc(4), a.alloc(3), a.alloc(3), a.alloc(1)] == [0, 4, 7, -1]
@@ -483,19 +460,12 @@ a.alloc(7) == 0  # 0 to 3, 4 to 5 and cell 6 have become one gap
 a.release(7); a.release(0)
 a.alloc(10) == 0
 ```
-```cpp starter
+```cpp head
 class Arena {
 public:
-    explicit Arena(int size) : size_(size) {}
-    int alloc(int n) {
-        if (next_ + n > size_) return -1;
-        next_ += n;
-        return next_ - n;
-    }
-    void release(int start) {}
-
-private:
-    int size_, next_ = 0;
+    explicit Arena(int size);
+    int alloc(int n);
+    void release(int start);
 };
 ```
 ```cpp tests

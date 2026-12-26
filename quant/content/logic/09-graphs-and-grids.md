@@ -138,10 +138,6 @@ easy | 10 | BFS, shortest path
 
 `pairs` lists the currency pairs you can trade, in both directions. Write `conversions(pairs, start, goal)`, which returns the smallest number of trades to get from one currency to the other, or -1 if there is no way.
 
-```py starter
-def conversions(pairs, start, goal):
-    return -1
-```
 ```py tests
 fx = [("EUR", "USD"), ("USD", "JPY"), ("USD", "GBP"), ("CHF", "EUR"), ("BRL", "ARS")];
 conversions(fx, "CHF", "JPY") == 3
@@ -151,14 +147,13 @@ conversions(fx, "EUR", "BRL") == -1
 conversions(fx, "EUR", "XXX") == -1  # nobody trades it
 conversions(fx + [("CHF", "JPY")], "EUR", "JPY") == 2
 ```
-```cpp starter
+```cpp given
 #include <string>
 #include <utility>
 #include <vector>
-
-int conversions(const std::vector<std::pair<std::string, std::string>>& pairs, const std::string& start, const std::string& goal) {
-    return -1;
-}
+```
+```cpp head
+int conversions(const std::vector<std::pair<std::string, std::string>>& pairs, const std::string& start, const std::string& goal)
 ```
 ```cpp tests
 std::vector<std::pair<std::string, std::string>> fx{{"EUR", "USD"}, {"USD", "JPY"}, {"USD", "GBP"}, {"CHF", "EUR"}, {"BRL", "ARS"}};
@@ -203,10 +198,7 @@ def conversions(pairs, start, goal):
 ```
 ```cpp
 #include <queue>
-#include <string>
 #include <unordered_map>
-#include <utility>
-#include <vector>
 
 int conversions(const std::vector<std::pair<std::string, std::string>>& pairs, const std::string& start, const std::string& goal) {
     std::unordered_map<std::string, std::vector<std::string>> to;
@@ -234,10 +226,6 @@ medium | 10 | connected components, union-find
 
 If two accounts have ever sent money to each other, they are linked, and links add up: if A is linked to B and B to C, all three form a group. Write `groups(n, transfers)` for the accounts 0 to `n - 1`. It returns the sizes of all groups, from large to small.
 
-```py starter
-def groups(n, transfers):
-    return [1] * n
-```
 ```py tests
 groups(6, [(0, 1), (1, 2), (3, 4)]) == [3, 2, 1]
 groups(3, []) == [1, 1, 1]
@@ -246,13 +234,12 @@ groups(3, [(0, 1), (1, 0), (0, 0)]) == [2, 1]
 groups(0, []) == []
 within(2, lambda: groups(100000, [(i, i + 1) for i in range(99999)]))  # one long chain
 ```
-```cpp starter
+```cpp given
 #include <utility>
 #include <vector>
-
-std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& transfers) {
-    return std::vector<int>(n, 1);
-}
+```
+```cpp head
+std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& transfers)
 ```
 ```cpp tests
 groups(6, {{0, 1}, {1, 2}, {3, 4}}) == {3, 2, 1}
@@ -300,8 +287,6 @@ def groups(n, transfers):
 #include <algorithm>
 #include <functional>
 #include <numeric>
-#include <utility>
-#include <vector>
 
 std::vector<int> groups(int n, const std::vector<std::pair<int, int>>& transfers) {
     std::vector<int> leader(n), size(n, 0), out;
@@ -325,10 +310,6 @@ medium | 11 | topological sort, cycles
 
 `needs` lists pairs: the first job can only run after the second one is finished. Write `run_order(jobs, needs)`, which returns an order in which all jobs can run, one after the other. If several jobs are ready, take the one that comes first in the alphabet. If there is a circle, return an empty list.
 
-```py starter
-def run_order(jobs, needs):
-    return sorted(jobs)
-```
 ```py tests
 run_order(["report", "prices", "returns"], [("returns", "prices"), ("report", "returns")]) == ["prices", "returns", "report"]
 run_order(["b", "a", "c"], []) == ["a", "b", "c"]
@@ -337,16 +318,14 @@ run_order(["a", "b", "c", "d"], [("a", "d"), ("b", "d")]) == ["c", "d", "a", "b"
 run_order([], []) == []
 run_order(["a", "b"], [("a", "b"), ("a", "b")]) == ["b", "a"]  # the same pair twice
 ```
-```cpp starter
+```cpp given
 #include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
-
-std::vector<std::string> run_order(std::vector<std::string> jobs, const std::vector<std::pair<std::string, std::string>>& needs) {
-    std::sort(jobs.begin(), jobs.end());
-    return jobs;
-}
+```
+```cpp head
+std::vector<std::string> run_order(std::vector<std::string> jobs, const std::vector<std::pair<std::string, std::string>>& needs)
 ```
 ```cpp tests
 run_order({"report", "prices", "returns"}, {{"returns", "prices"}, {"report", "returns"}}) == {"prices", "returns", "report"}
@@ -392,9 +371,6 @@ def run_order(jobs, needs):
 ```cpp
 #include <map>
 #include <set>
-#include <string>
-#include <utility>
-#include <vector>
 
 std::vector<std::string> run_order(std::vector<std::string> jobs, const std::vector<std::pair<std::string, std::string>>& needs) {
     std::map<std::string, int> waits;
@@ -426,10 +402,6 @@ medium | 10 | grids, DFS
 
 A heat map shows profit by price and volatility. Cells with a loss are marked `1`, all others `0`. Loss cells that touch above, below, left or right form a cluster. Write `largest_cluster(grid)`, which returns the number of cells in the largest one.
 
-```py starter
-def largest_cluster(grid):
-    return sum(sum(row) for row in grid)
-```
 ```py tests
 largest_cluster([[1, 1, 0], [0, 1, 0], [1, 0, 1]]) == 3
 largest_cluster([[0, 0], [0, 0]]) == 0
@@ -438,15 +410,11 @@ largest_cluster([[1, 1, 1], [1, 0, 1], [1, 1, 1]]) == 8
 largest_cluster([]) == 0
 within(3, lambda: largest_cluster([[1] * 300 for _ in range(300)]))
 ```
-```cpp starter
+```cpp given
 #include <vector>
-
-int largest_cluster(std::vector<std::vector<int>> grid) {
-    int all = 0;
-    for (const auto& row : grid)
-        for (int cell : row) all += cell;
-    return all;
-}
+```
+```cpp head
+int largest_cluster(std::vector<std::vector<int>> grid)
 ```
 ```cpp tests
 largest_cluster({{1, 1, 0}, {0, 1, 0}, {1, 0, 1}}) == 3
@@ -490,7 +458,6 @@ def largest_cluster(grid):
 ```cpp
 #include <algorithm>
 #include <utility>
-#include <vector>
 
 int largest_cluster(std::vector<std::vector<int>> grid) {
     const int rows = static_cast<int>(grid.size()), cols = rows ? static_cast<int>(grid[0].size()) : 0;
@@ -523,10 +490,6 @@ hard | 14 | Dijkstra, heaps
 
 Moving money between accounts costs a fee that depends on the direction. Each route is `(from, to, fee)` with a fee of 0 or more. Write `cheapest(routes, start, goal)`, which returns the smallest total fee, or -1 if the goal cannot be reached.
 
-```py starter
-def cheapest(routes, start, goal):
-    return -1
-```
 ```py tests
 r = [("A", "B", 10), ("A", "C", 3), ("C", "B", 4), ("B", "D", 2), ("C", "D", 8)];
 cheapest(r, "A", "D") == 9  # A C B D
@@ -542,10 +505,8 @@ cheapest([("A", "B", 5), ("A", "B", 2)], "A", "B") == 2
 
 struct Route { std::string from, to; int fee; };
 ```
-```cpp starter
-int cheapest(const std::vector<Route>& routes, const std::string& start, const std::string& goal) {
-    return -1;
-}
+```cpp head
+int cheapest(const std::vector<Route>& routes, const std::string& start, const std::string& goal)
 ```
 ```cpp tests
 const std::vector<Route> r{{"A", "B", 10}, {"A", "C", 3}, {"C", "B", 4}, {"B", "D", 2}, {"C", "D", 8}};
@@ -621,11 +582,6 @@ hard | 16 | arbitrage, Bellman-Ford
 
 `rates` holds `(from, to, rate)`: for one unit of the first currency you get `rate` units of the second. Write `has_arbitrage(currencies, rates)`, which says whether there is a circle of trades that ends with more than it started with. Ignore gains below one millionth.
 
-```py starter
-def has_arbitrage(currencies, rates):
-    table = {(a, b): r for a, b, r in rates}
-    return any(r * table.get((b, a), 0) > 1.000001 for (a, b), r in table.items())
-```
 ```py tests
 has_arbitrage(["USD", "EUR", "GBP"], [("USD", "EUR", 0.9), ("EUR", "GBP", 0.9), ("GBP", "USD", 1.3)]) == True  # 1.053
 has_arbitrage(["USD", "EUR", "GBP"], [("USD", "EUR", 0.9), ("EUR", "GBP", 0.9), ("GBP", "USD", 1.2)]) == False
@@ -640,13 +596,8 @@ has_arbitrage(["A", "B", "C", "D"], [("A", "B", 1.0), ("B", "C", 2.0), ("C", "D"
 
 struct Rate { std::string from, to; double rate; };
 ```
-```cpp starter
-bool has_arbitrage(const std::vector<std::string>& currencies, const std::vector<Rate>& rates) {
-    for (const Rate& a : rates)
-        for (const Rate& b : rates)
-            if (a.from == b.to && a.to == b.from && a.rate * b.rate > 1.000001) return true;
-    return false;
-}
+```cpp head
+bool has_arbitrage(const std::vector<std::string>& currencies, const std::vector<Rate>& rates)
 ```
 ```cpp tests
 has_arbitrage({"USD", "EUR", "GBP"}, {{"USD", "EUR", 0.9}, {"EUR", "GBP", 0.9}, {"GBP", "USD", 1.3}}) == true  // 1.053
@@ -658,7 +609,7 @@ has_arbitrage({"A", "B", "C", "D"}, {{"A", "B", 1.0}, {"B", "C", 2.0}, {"C", "D"
 ```
 
 ### Question
-0.9 times 0.9 times 1.3 is 1.053. One dollar becomes 1.053 dollars, again and again. The starter only looks at circles of two trades.
+0.9 times 0.9 times 1.3 is 1.053. One dollar becomes 1.053 dollars, again and again. A circle can have two trades, or many.
 
 ### Logic
 1. Imagine you own one unit of **every** currency. Let `best[c]` be the largest amount of currency `c` you can hold so far.

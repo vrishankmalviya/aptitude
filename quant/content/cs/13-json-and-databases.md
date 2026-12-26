@@ -237,17 +237,13 @@ part: JSON in, JSON out
 Write `ReadOrder(text)`. It returns the order, or `null` if anything is wrong: no valid JSON, a field missing, an unknown field, a symbol that is empty or null, a quantity that is not above 0, a price that is not above 0. Names come in camelCase, `side` as text, `"Buy"` or `"Sell"`. No exception may come out.
 
 ```cs given
+using System.Text.Json;
+using System.Text.Json.Serialization;
 public enum Side { Buy, Sell }
 public record Order(string Symbol, int Quantity, decimal Price, Side Side);
 ```
-```cs starter
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
+```cs head
 Order? ReadOrder(string text)
-{
-    return JsonSerializer.Deserialize<Order>(text);
-}
 ```
 ```cs tests
 ReadOrder("""{"symbol":"AAPL","quantity":5,"price":190.5,"side":"Sell"}""") == new Order("AAPL", 5, 190.5m, Side.Sell)
@@ -276,9 +272,6 @@ Which of these mistakes can the reader find by itself, if you give it the right 
 
 ### Code
 ```cs
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 Order? ReadOrder(string text)
 {
     Order? order;
@@ -309,19 +302,11 @@ part: Large files, line by line
 
 Write `Volumes(file, maxBroken)`. Each line is a JSON object with `symbol` and `quantity`. Return the sum of the quantities per symbol. Empty lines are skipped. Lines that are not valid JSON are skipped and counted. If there are more than `maxBroken` of them, throw an `InvalidDataException` at once, without reading on.
 
-```cs starter
+```cs given
 using System.Text.Json;
-
+```
+```cs head
 Dictionary<string, long> Volumes(TextReader file, int maxBroken)
-{
-    var result = new Dictionary<string, long>();
-    foreach (string line in file.ReadToEnd().Split('\n'))
-    {
-        var trade = JsonSerializer.Deserialize<JsonElement>(line);
-        result[trade.GetProperty("symbol").GetString()!] = trade.GetProperty("quantity").GetInt64();
-    }
-    return result;
-}
 ```
 ```cs tests
 StringReader File(params string[] lines) => new(string.Join("\n", lines));
@@ -338,7 +323,7 @@ Volumes(File(A(2_000_000_000), A(2_000_000_000)), 0)["AAPL"] == 4_000_000_000L
 ```
 
 ### Question
-Which part of the starter needs memory for the whole file? What happens to the second trade of a symbol?
+Why does `file.ReadToEnd().Split('\n')` need memory for the whole file, and what can you do instead? What happens to the second trade of a symbol?
 
 ### Logic
 1. `while (file.ReadLine() is string line)` holds only one line in memory.
@@ -348,8 +333,6 @@ Which part of the starter needs memory for the whole file? What happens to the s
 
 ### Code
 ```cs
-using System.Text.Json;
-
 Dictionary<string, long> Volumes(TextReader file, int maxBroken)
 {
     var result = new Dictionary<string, long>();
@@ -436,12 +419,8 @@ A screen has three optional filters. Write `Build(symbol, minQuantity, traders)`
 
 No value may appear in the text.
 
-```cs starter
+```cs head
 (string sql, Dictionary<string, object> parameters) Build(string? symbol, int? minQuantity, string[]? traders)
-{
-    var parameters = new Dictionary<string, object>();
-    return ($"SELECT * FROM trades WHERE symbol = '{symbol}'", parameters);
-}
 ```
 ```cs tests
 Build(null, null, null).sql == "SELECT * FROM trades"
@@ -524,7 +503,7 @@ All five give the same result. On your computer, with 200 test rows, all five ar
 hard | 9 | n+1, performance
 part: Entity Framework
 
-`Report` lists each order with the sum of its fills. With 1,000 orders it sends 1,001 queries. `Db` is a small stand-in that counts them. Rewrite `Report` so that it needs two queries, no matter how many orders there are. Orders without fills get 0. Keep the order of the orders.
+`Report` below lists each order with the sum of its fills. With 1,000 orders it sends 1,001 queries. `Db` is a small stand-in that counts them. Rewrite `Report` so that it needs two queries, no matter how many orders there are. Orders without fills get 0. Keep the order of the orders.
 
 ```cs given
 public record Order(int Id, string Symbol);
@@ -537,7 +516,7 @@ public class Db(List<Order> orders, List<Fill> fills)
     public List<Fill> FillsOf(IEnumerable<int> orderIds) { Queries++; var ids = orderIds.ToHashSet(); return fills.Where(f => ids.Contains(f.OrderId)).ToList(); }
 }
 ```
-```cs starter
+```cs now
 List<string> Report(Db db)
 {
     var lines = new List<string>();

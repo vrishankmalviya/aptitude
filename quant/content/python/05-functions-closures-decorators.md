@@ -162,10 +162,6 @@ easy | 7 | functions as values
 
 Write `first_failure(order, rules)`. `rules` is a list of functions that take the order and return `True` when it is fine. Return the name of the first rule that does not pass, or `None` when all pass. Rules after a failure must not run.
 
-```py starter
-def first_failure(order, rules):
-    ...
-```
 ```py tests
 def has_qty(o): return o["qty"] > 0
 def small(o): return o["qty"] * o["price"] < 1000
@@ -232,10 +228,6 @@ medium | 10 | closures, state
 
 An exponential moving average gives recent prices more weight: `new = alpha * price + (1 - alpha) * old`. The first price is the first average. Write `make_ema(alpha)` that returns a function. Each call of that function takes a price and returns the updated average.
 
-```py starter
-def make_ema(alpha):
-    ...
-```
 ```py tests
 ema = make_ema(0.5)
 ema(100.0) == 100.0  # the first price starts the average
@@ -277,9 +269,8 @@ medium | 10 | decorators
 
 Write a decorator `counted`. The decorated function works as before and has an attribute `calls` with the number of times it was called. Calls that raise an error count too. The name of the function must survive.
 
-```py starter
+```py head
 def counted(fn):
-    ...
 ```
 ```py tests
 @counted
@@ -376,10 +367,6 @@ hard | 16 | decorators, errors, interview
 
 Write `retry(times, on)`, a decorator with settings. The function is tried up to `times` times. When it raises an error of type `on`, try again. After the last try let the error through. Any other error passes at once.
 
-```py starter
-def retry(times, on):
-    ...
-```
 ```py tests
 log = []
 @retry(3, ConnectionError)

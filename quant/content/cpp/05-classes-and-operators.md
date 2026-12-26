@@ -209,15 +209,16 @@ easy | 9 | classes, const
 
 Write a class `Position` with `trade(qty, price)`, where `qty` is negative for a sell, and three functions that can be called on a constant object: `qty()`, `cash()`, and `value(price)`, the profit if everything were closed at this price: cash plus quantity times price. A trade with quantity 0 or a price that is not positive throws `std::invalid_argument` and changes nothing.
 
-```cpp starter
+```cpp given
 #include <stdexcept>
-
+```
+```cpp head
 class Position {
 public:
-    void trade(int qty, double price) {}
-    int qty() const { return 0; }
-    double cash() const { return 0; }
-    double value(double price) const { return 0; }
+    void trade(int qty, double price);
+    int qty() const;
+    double cash() const;
+    double value(double price) const;
 };
 ```
 ```cpp tests
@@ -246,8 +247,6 @@ Buy 100 at 190: cash is -19,000. At a price of 191 the shares are worth 19,100, 
 
 ### Code
 ```cpp
-#include <stdexcept>
-
 class Position {
 public:
     void trade(int qty, double price) {
@@ -277,18 +276,18 @@ Write a struct `Price` that holds a number of ticks as `std::int64_t ticks`. It 
 
 `price + price` must not compile, and a plain number must not turn into a `Price` by itself.
 
-```cpp starter
+```cpp given
 #include <compare>
 #include <cstdint>
-
+```
+```cpp head
 struct Price {
     std::int64_t ticks = 0;
-
-    bool operator==(const Price&) const { return false; }
-    std::strong_ordering operator<=>(const Price&) const { return std::strong_ordering::equal; }
-    friend Price operator+(Price p, std::int64_t) { return p; }
-    friend Price operator-(Price p, std::int64_t) { return p; }
-    friend std::int64_t operator-(Price, Price) { return 0; }
+    bool operator==(const Price&) const;
+    std::strong_ordering operator<=>(const Price&) const;
+    friend Price operator+(Price p, std::int64_t);
+    friend Price operator-(Price p, std::int64_t);
+    friend std::int64_t operator-(Price, Price);
 };
 ```
 ```cpp tests
@@ -310,7 +309,7 @@ std::max(Price{3}, Price{7}).ticks == 7
 A price is a point on a scale, and a number of ticks is a distance. Point minus point is a distance, point plus distance is a point, point plus point has no meaning. Times work the same way.
 
 ### Logic
-1. Let the compiler write the comparisons: one defaulted `<=>` replaces both functions of the starter.
+1. Let the compiler write the comparisons: one defaulted `<=>` gives you `==` as well.
 2. Add `+` and `-` with a number.
 3. Add `-` between two prices, which returns the number.
 4. Do not write `+` between prices.
@@ -319,9 +318,6 @@ A struct without constructors never converts from a plain number, so the last wi
 
 ### Code
 ```cpp
-#include <compare>
-#include <cstdint>
-
 struct Price {
     std::int64_t ticks = 0;
 
@@ -417,17 +413,18 @@ hard | 15 | ring buffer, classes, running statistics
 
 Write a class `RollingStats` for the last `n` values of a stream. `add(x)` takes a value and, when the window is full, drops the oldest. `mean()` and `max()` describe the values in the window, and `count()` says how many there are. `add` and `mean` take constant time, and `add` allocates nothing after construction. `mean()` and `max()` of an empty window return 0.
 
-```cpp starter
+```cpp given
 #include <cstddef>
 #include <vector>
-
+```
+```cpp head
 class RollingStats {
 public:
-    explicit RollingStats(std::size_t n) {}
-    void add(double x) {}
-    std::size_t count() const { return 0; }
-    double mean() const { return 0; }
-    double max() const { return 0; }
+    explicit RollingStats(std::size_t n);
+    void add(double x);
+    std::size_t count() const;
+    double mean() const;
+    double max() const;
 };
 ```
 ```cpp tests
@@ -464,8 +461,6 @@ With a window of 3 and the values 5, 1, 3, 2, the 5 has left when 2 arrives. The
 ### Code
 ```cpp
 #include <algorithm>
-#include <cstddef>
-#include <vector>
 
 class RollingStats {
 public:
