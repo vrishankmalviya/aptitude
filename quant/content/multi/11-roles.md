@@ -242,17 +242,12 @@ part: Roles and permissions
 
 Somebody can have more than one role. Write `may(roles, what)`. It gets a list of roles and answers `True` if at least one of them allows it, otherwise `False`. A role that is not in the table allows nothing.
 
-```py starter
+```py given
 ROLES = {
     "user": {"alerts", "dashboard"},
     "analyst": {"signals"},
     "admin": {"alerts", "dashboard", "users", "log"},
 }
-
-def may(roles, what):
-    for role in roles:
-        ...
-    return False
 ```
 ```py tests
 may(["user"], "alerts") == True
@@ -271,16 +266,10 @@ Go through the roles one after the other. As soon as one of them allows it, the 
 ### Logic
 1. For each role, get its set from `ROLES`. Use `.get(role, set())`, so that an unknown role gives an empty set.
 2. Is `what` in the set? Then `return True` at once.
-3. If the loop ends without that, no role allows it. The `return False` at the end is already there.
+3. If the loop ends without that, no role allows it. So the last line is `return False`.
 
 ### Code
 ```py
-ROLES = {
-    "user": {"alerts", "dashboard"},
-    "analyst": {"signals"},
-    "admin": {"alerts", "dashboard", "users", "log"},
-}
-
 def may(roles, what):
     for role in roles:
         if what in ROLES.get(role, set()):
@@ -346,7 +335,7 @@ The page should react in different ways: with a 401 it goes to the login page, w
 medium | 9 | Depends, 401, 403
 part: 401 or 403
 
-Complete `require(permission)`. Somebody whose role does not have the permission gets a 403. `ROLES` says what each role may do, and a role that is not in the table may do nothing. The 401 for strangers already comes from `current_user`.
+Write `require(permission)`. It returns a function for `Depends`, and that function returns the user. Somebody whose role does not have the permission gets a 403. `ROLES` says what each role may do, and a role that is not in the table may do nothing. The 401 for strangers already comes from `current_user`.
 
 ```py given
 from typing import Annotated
@@ -361,13 +350,7 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 
 app = FastAPI()
 ```
-```py starter
-def require(permission):
-    def check(user: Annotated[dict, Depends(current_user)]):
-        ...   # may this user do it?
-        return user
-    return check
-
+```py after
 @app.post("/signals")
 def publish(user: Annotated[dict, Depends(require("signals"))]):
     return f"published by {user['name']}"
@@ -385,12 +368,13 @@ TestClient(app, cookies={"session": "3"}).post("/signals").json() == "published 
 ```
 
 ### Question
-Only the line with the dots is missing. At that point you have the user (`user["role"]`) and the word that `require` was called with (`permission`). The tests ask as a stranger, Mia, Ben, Asha and Noor, in this order.
+A function that builds another function, as in the lesson. The inner one has the user (`user["role"]`) and still knows the word that `require` was called with (`permission`). The tests ask as a stranger, Mia, Ben, Asha and Noor, in this order.
 
 ### Logic
-1. Look the role up in the table: `ROLES.get(user["role"], set())`.
-2. If the permission is **not** in there, `raise HTTPException(403, "...")`.
-3. Otherwise nothing has to happen, and the function goes on to `return user`.
+1. Inside `require`, write `def check(user: Annotated[dict, Depends(current_user)]):`. At the end `require` returns `check`, without brackets.
+2. In `check`, look the role up in the table: `ROLES.get(user["role"], set())`.
+3. If the permission is **not** in there, `raise HTTPException(403, "...")`.
+4. Otherwise `return user`.
 
 ### Code
 ```py
@@ -400,14 +384,6 @@ def require(permission):
             raise HTTPException(403, "You may not do this")
         return user
     return check
-
-@app.post("/signals")
-def publish(user: Annotated[dict, Depends(require("signals"))]):
-    return f"published by {user['name']}"
-
-@app.get("/users")
-def users(user: Annotated[dict, Depends(require("users"))]):
-    return len(USERS)
 ```
 Noor has the role `boss`, which nobody put into the table. She gets a 403 and not an error page. That is what the empty set is for.
 
@@ -502,7 +478,10 @@ The second version is a common trap, also in code written by AI: the address say
 medium | 8 | APIRouter, dependencies
 part: Closed unless opened
 
-These admin endpoints are all open. Protect them with **one** change on the router, not on each function. Also move the export into the group, so that its address becomes `/admin/export`. `require_admin` is given.
+The code after yours needs a router with the name `admin` for all admin endpoints. Write two things:
+
+- The router `admin`. All its addresses begin with `/admin`, and **all** its endpoints are only for admins, with one setting on the router and not on each function. `require_admin` is given.
+- The endpoint for `/admin/export` in this group. It returns `"everything"`.
 
 ```py given
 from typing import Annotated
@@ -514,11 +493,9 @@ def require_admin(session: Annotated[str | None, Cookie()] = None):
         raise HTTPException(401, "Please sign in")
     if USERS[int(session)]["role"] != "admin":
         raise HTTPException(403, "Only for admins")
-```
-```py starter
 app = FastAPI()
-admin = APIRouter(prefix="/admin")
-
+```
+```py after
 @admin.get("/users")
 def users():
     return [u["name"] for u in USERS.values()]
@@ -526,10 +503,6 @@ def users():
 @admin.delete("/users/{user_id}")
 def switch_off(user_id: int):
     return f"{USERS[user_id]['name']} is switched off"
-
-@app.get("/export")
-def export():
-    return "everything"
 
 app.include_router(admin)
 ```
@@ -548,27 +521,16 @@ A router can carry a list of dependencies. They run for every endpoint of the gr
 
 ### Logic
 1. `APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])`.
-2. Change `@app.get("/export")` into `@admin.get("/export")`. The prefix makes `/admin/export` of it.
-3. `app.include_router(admin)` stays at the end.
+2. The label of the endpoint is `@admin.get("/export")`. The prefix makes `/admin/export` of it.
+3. `app.include_router(admin)` in the code after yours connects the group with the app.
 
 ### Code
 ```py
-app = FastAPI()
 admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
-
-@admin.get("/users")
-def users():
-    return [u["name"] for u in USERS.values()]
-
-@admin.delete("/users/{user_id}")
-def switch_off(user_id: int):
-    return f"{USERS[user_id]['name']} is switched off"
 
 @admin.get("/export")
 def export():
     return "everything"
-
-app.include_router(admin)
 ```
 Exports are the addresses that are forgotten most. They are built quickly for one person who needs a file, and they hold everything.
 

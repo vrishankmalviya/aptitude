@@ -368,10 +368,10 @@ With `if (document.hidden) return;` in the page only the tab in front asks, and 
 medium | 9 | polling, global variables
 part: Ask again and again: polling
 
-This endpoint is left over from the time with one user. The server remembers in `LAST` what it has already shown. With two users, the one who asks first gets the new signal, and the other one never sees it. Change it:
+The endpoint below is left over from the time with one user. The server remembers in `LAST` what it has already shown. With two users, the one who asks first gets the new signal, and the other one never sees it. Write the new version of `GET /signals`:
 
 - the page sends `after`, and 0 is used if it is missing. The server remembers nothing
-- everybody gets only the signals of the rules they have subscribed to
+- everybody gets only the signals of the rules they have subscribed to, with a number higher than `after`
 - somebody without subscriptions gets an empty list
 
 ```py given
@@ -387,7 +387,7 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 User = Annotated[int, Depends(current_user)]
 app = FastAPI()
 ```
-```py starter
+```py now
 LAST = 0
 
 @app.get("/signals")
@@ -436,7 +436,7 @@ Now the same question always gives the same answer. That also helps when an answ
 medium | 10 | server-sent events, Last-Event-ID
 part: Keep the line open: server-sent events
 
-`GET /live` sends the alerts that have gone off as a stream. At the moment everybody gets the alerts of everybody, and after a lost connection everything comes once more. Change it:
+Write the endpoint for `GET /live`. It sends the alerts in `FIRED` that have gone off as a stream (`text/event-stream`), one message after the other, with an empty line after each:
 
 - only for people who are signed in, all others get a 401
 - everybody gets only their own alerts
@@ -456,14 +456,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 User = Annotated[int, Depends(current_user)]
 app = FastAPI()
 ```
-```py starter
-@app.get("/live")
-def live():
-    def events():
-        for alert in FIRED:
-            yield f"data: {alert['text']}\n\n"
-    return StreamingResponse(events(), media_type="text/event-stream")
-```
 ```py tests
 from fastapi.testclient import TestClient
 def live_of(session, **headers): return TestClient(app, cookies={"session": session}).get("/live", headers=headers)
@@ -480,12 +472,12 @@ live_of("s-nobody").status_code == 401
 ```
 
 ### Question
-Three things are missing: who is listening, which alerts are theirs, and where the stream should go on. Where does each of them come from?
+Three things decide what is sent: who is listening, which alerts are theirs, and where the stream should go on. Where does each of them come from?
 
 ### Logic
 1. The user comes from the session: `user_id: User`.
 2. The starting point comes from a header: `last_event_id: Annotated[int, Header()] = 0`.
-3. In the loop, leave out alerts of others and alerts whose number is not higher.
+3. Write a small function with `yield` inside the endpoint, and return `StreamingResponse(events(), media_type="text/event-stream")`. In its loop, leave out alerts of others and alerts whose number is not higher.
 4. The message begins with `id: ...` and `\n`, then comes the `data:` line, then the empty line.
 
 ### Code
@@ -529,11 +521,11 @@ Write `while session in SESSIONS` or ask the database every minute. When the str
 hard | 12 | WebSocket, hub
 part: Both directions: WebSockets
 
-This hub sends every message to everybody, and it stops at the first line that is dead. Repair `send`:
+Write the class `Hub`. It knows all open lines, and one dead line must not stop the others. `hub.lines` is a dictionary: the number of a user, and the set of their lines.
 
-- it sends only to the lines of `user_id`. If this user has none, nothing happens
-- if `send_json` raises an error, the line is removed from the hub, and the others still get the message
-- when a user has no line left, the user disappears from `lines` too
+- `add(user_id, socket)` adds a line.
+- `remove(user_id, socket)` takes it out. When a user has no line left, the user disappears from `lines` too.
+- `await hub.send(user_id, message)` sends only to the lines of `user_id`, with `await socket.send_json(message)`. If this user has none, nothing happens. If `send_json` raises an error, the line is removed from the hub, and the others still get the message.
 
 `FakeLine` plays a line, so you can test the hub without a browser.
 
@@ -548,24 +540,6 @@ class FakeLine:
         if self.dead:
             raise RuntimeError("this line is closed")
         self.got.append(message)
-```
-```py starter
-class Hub:
-    def __init__(self):
-        self.lines = {}
-
-    def add(self, user_id, socket):
-        self.lines.setdefault(user_id, set()).add(socket)
-
-    def remove(self, user_id, socket):
-        self.lines[user_id].discard(socket)
-        if not self.lines[user_id]:
-            del self.lines[user_id]
-
-    async def send(self, user_id, message):
-        for sockets in self.lines.values():
-            for socket in sockets:
-                await socket.send_json(message)
 ```
 ```py tests
 FakeLine.__hash__ = lambda self: 0 if self.dead else 1   # the dead line comes first in every set
@@ -588,10 +562,11 @@ sorted(hub.lines) == [2, 3]
 The loop goes through the lines of one user. What has to happen with one line that fails, so that the loop still reaches the others?
 
 ### Logic
-1. `self.lines.get(user_id, set())` gives the lines of this user, or an empty set.
-2. Loop over a copy: `list(...)`. You are going to remove lines while the loop runs.
-3. Put `try` **inside** the loop, around the one `send_json`. Around the whole loop, the first error would end it.
-4. In the `except`, call `self.remove(user_id, socket)`. It also takes the user out when the set is empty.
+1. `add` is one line: `self.lines.setdefault(user_id, set()).add(socket)`. `remove` uses `.discard(socket)`, and then `del self.lines[user_id]` if the set is empty.
+2. In `send`, `self.lines.get(user_id, set())` gives the lines of this user, or an empty set.
+3. Loop over a copy: `list(...)`. You are going to remove lines while the loop runs.
+4. Put `try` **inside** the loop, around the one `send_json`. Around the whole loop, the first error would end it.
+5. In the `except`, call `self.remove(user_id, socket)`. It also takes the user out when the set is empty.
 
 ### Code
 ```py
@@ -620,7 +595,7 @@ Without the `try`, one closed laptop is enough, and everybody behind it in the l
 hard | 13 | WebSocket, session, Origin
 part: Both directions: WebSockets
 
-An AI tool has written this endpoint. Asha's number is 3, so everybody who opens `/ws/3` reads along with her. Change it:
+An AI tool has written the endpoint below. Asha's number is 3, so everybody who opens `/ws/3` reads along with her. Write a safe version:
 
 - the address is `/ws`, and the user comes from the session. Strangers are refused
 - a line from another page than `https://desk.example` is refused
@@ -647,7 +622,7 @@ app = FastAPI()
 @app.post("/tell/{user_id}")
 async def tell(user_id: int, text: str): await hub.send(user_id, text)      # only for the tests
 ```
-```py starter
+```py now
 @app.websocket("/ws/{user_id}")
 async def line(socket: WebSocket, user_id: int):
     await socket.accept()
@@ -685,7 +660,7 @@ hub.lines == {}
 ```
 
 ### Question
-Who decides at the moment whose messages arrive? And what happens to the hub when somebody closes the page?
+Who decides in the code of today whose messages arrive? And what happens to the hub when somebody closes the page?
 
 ### Logic
 1. Remove the number from the address and take `user_id: User`. The 401 for strangers comes with it.

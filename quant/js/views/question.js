@@ -7,6 +7,7 @@ import * as engines from '../run/index.js';
 import { parseThreads, Machine } from '../run/threads.js';
 import * as store from '../store.js';
 import * as picks from './picks.js';
+import { OLD, mark } from '../old.js';
 import { $, $$, KIND, code, colours, el, esc, facts, inline, item, nameOfDay, prose, table, when } from '../ui.js';
 
 /* Kinds that are answered with a tap or a word, so there is no code to write or to show. */
@@ -19,14 +20,23 @@ function tables(q, lang) {
   return box;
 }
 /* What there is before the learner starts: tables, the repository, code that is given. */
-const before = (q, lang) => { const box = lang === 'git' && q.kind !== 'trace' && (q.setup || !TAPS.includes(q.kind)) ? el('<div></div>') : null; if (box) import('../picture.js').then((m) => m.atStart(q)).then((x) => box.append(x)); return [tables(q, lang), box, given(q, lang)].filter(Boolean); };
-const given = (q, lang) => (q.given?.[lang] ? (() => { const d = el(`<details class="given"><summary>Code you are given</summary></details>`); d.append(code(q.given[lang], lang)); return d; })() : null);
+const before = (q, lang) => { const box = lang === 'git' && q.kind !== 'trace' && (q.setup || !TAPS.includes(q.kind)) ? el('<div></div>') : null; if (box) import('../picture.js').then((m) => m.atStart(q)).then((x) => box.append(x)); return [tables(q, lang), box, ...pieces(q, lang)].filter(Boolean); };
+/* The code around the answer, only to read. It runs together with the answer, so nobody has to type it. */
+const named = (t) => [...new Set([...t.matchAll(/^(?:(?:async )?def|class) (\w+)|^(\w+)(?:: [^=]+)? = /gm)].map((m) => m[1] || m[2]))], long = (t) => t.split('\n').length > 16;
+function pieces(q, lang) {
+  const part = (t, say, shut) => { if (!t) return null; const n = lang === 'py' && shut ? named(t) : [], d = el(`<details class="given"${shut ? '' : ' open'}><summary>${say}${n.length ? ` <span>${n.slice(0, 8).map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>` : ''}</summary></details>`); d.append(code(t, lang)); return d; };
+  const head = q.head?.[lang] ? el('<div class="given"><p class="label">Write this</p></div>') : null; head?.append(code(q.head[lang], lang)); const g = q.given?.[lang], a = q.after?.[lang];
+  const now = q.now?.[lang] ? part(q.now[lang], 'The code today, only to read', false) : null; now?.append(el('<button class="link" data-take>Copy it into the editor</button>'));
+  return [now, head, part(g, 'Already there. It runs before your code', long(g || '')), part(a, 'Already there. It runs after your code', long(a || ''))];
+}
 
 /* The answer of a question without code. */
 const solution = (q) => el(q.kind === 'choice' ? `<ul class="options shown">${q.choices.filter((c) => c.ok).map((c) => `<li><p class="hit">${inline(c.text)}</p><p class="because">${inline(c.why)}</p></li>`).join('')}</ul>` : q.kind === 'match' ? `<ul class="pairs shown">${q.pairs.map((p) => `<li class="yes"><span class="what">${inline(p.text)}</span><b>${inline(p.label)}</b><p class="because">${inline(p.why)}</p></li>`).join('')}</ul>` : q.kind === 'word' ? `<p class="hit"><b>${esc(q.answer.split(' | ')[0])}</b></p>` : `<ol class="built shown">${q.steps.map((s) => `<li>${inline(s)}</li>`).join('')}</ol>`);
+/* Editors used to open with half an answer in them. Whoever only pressed Check there has that text stored as an answer: it does not count. */
+const own = (q, codes) => Object.fromEntries(Object.entries(codes || {}).filter(([l, t]) => !(q.kind === 'code' && OLD.has(mark(`${q.id} ${l} ${t.trim()}`)))).map(([l, t]) => [l, q.kind === 'code' && l !== 'py' && q.given?.[l] && t.startsWith(q.given[l]) ? t.slice(q.given[l].length).replace(/^\n+/, '') : t]));
 /* mode: 'practice' (help, stamps) or 'mock' (no help, no detail). next: { href, label } */
 export function mountQuestion(host, q, { mode = 'practice', next = null, saved = null, onAnswer = () => {}, note = '' } = {}) {
-  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = { ...(mock ? saved?.codes : back ? {} : past.code) }; const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false, slipped = false; const taps = TAPS.includes(q.kind), last3 = taps || q.steps || ['trace', 'number'].includes(q.kind) ? 'answer' : 'code';
+  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = own(q, mock ? saved?.codes : back ? {} : past.code); const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false, slipped = false; const taps = TAPS.includes(q.kind), last3 = taps || q.steps || ['trace', 'number'].includes(q.kind) ? 'answer' : 'code';
   const page = el(`<article class="work ${paper(q, lang)}">
     <section class="ticket">
       <header class="slip"><div><h1>${esc(q.title)}</h1><p class="facts">${facts(q)}</p></div><div class="stamp-at"></div></header>
@@ -63,6 +73,7 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
 
   /* ---- code ---- */
   const start = (l) => (q.kind === 'bug' ? q.buggy : q.starter?.[l] || '');
+  extra.addEventListener('click', (e) => { if (e.target.closest('[data-take]') && live) { live.ed.value = q.now[lang]; live.ed.focus(); } });
   async function write(doc, opts = {}) {
     live?.destroy(); live = await bench(stage, { lang, doc, q, reset: start(lang), onChange: (v) => { kept[lang] = v; if (!mock) { store.setCode(q.id, lang, v); at = codeAt(); } else onAnswer({ code: v, codes: { ...kept }, lang }); }, check: true, checkLabel: mock ? 'Submit' : 'Check',
       onResult: (r, src, out, { jump }) => { const ok = verdict(r, lang, out, { jump, brief: mock }); if (mock) { onAnswer({ code: src, lang, ok, passed: r.checks.filter((c) => c.ok).length, total: r.checks.length }); return; } store.tried(q.id, src, lang); if (ok) finish(); else if (!r.stopped) wrong(); }, ...opts }); return live;
@@ -112,7 +123,7 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   };
   /* Something changed on another device: show its code, unless something newer was typed here, and its result. */
   function update() {
-    if (mock) return; const s = store.get(q.id), was = at, plan = $('.plan textarea', page); at = codeAt(); for (const l of Object.keys(at)) if (at[l] > (was[l] || 0)) { kept[l] = s.code[l]; if (l === lang && live && live.ed.value !== s.code[l]) live.ed.value = s.code[l]; }
+    if (mock) return; const s = store.get(q.id), was = at, plan = $('.plan textarea', page); at = codeAt(); for (const l of Object.keys(at)) if (at[l] > (was[l] || 0)) { kept[l] = own(q, { [l]: s.code[l] })[l] ?? ''; if (l === lang && live && live.ed.value !== kept[l]) live.ed.value = kept[l]; }
     if (plan && document.activeElement !== plan && plan.value !== (s.plan || '') && !back) plan.value = s.plan || ''; if (!done && s.done && s.done !== past.done) $('.stamp-at', page).replaceChildren(stamp(s.s === 'solved' ? 'solved' : 'helped', s.done));
   }
   if (taps) { extra.replaceChildren(...before(q, lang)); picks[q.kind]({ q, stage, mock, saved, finish, wrong, slip: () => { slipped = true; help = Math.max(help, 1); }, report: (ok, value, passed = ok ? 1 : 0, total = 1) => { store.tried(q.id, undefined, lang); if (mock) onAnswer({ code: value, lang, ok, passed, total }); } }); } else kinds[q.kind](); return { update, destroy: () => { live?.destroy(); } };

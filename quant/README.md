@@ -71,7 +71,7 @@ The tests need Node 22 or newer:
     npm run check -- sql/      # only the files whose path contains sql/
     npm test                   # content rules, T-SQL against SQL Server, sync, the app in a browser
 
-`npm run check` makes sure that each solution passes its own tests, that each starting code and each planted bug fails them, and that each printed output in a lesson is what the code really prints. It keeps what it has already checked in `node_modules/.cache`. `--fresh` runs everything again, `--write` updates the outputs in the lessons.
+`npm run check` makes sure that each solution passes its own tests, that an empty answer and each planted bug fail them, and that each printed output in a lesson is what the code really prints. It keeps what it has already checked in `node_modules/.cache`. `--fresh` runs everything again, `--write` updates the outputs in the lessons.
 
 `node tools/mutants.mjs` measures how well wrong queries are noticed. It plants typical mistakes in every SQL and T-SQL answer, one at a time, and lists those that still count as right. Of 1,410 it finds 1,242 to be wrong. Most of the others change nothing, for example a `LEFT JOIN` where every row has a partner.
 
@@ -88,10 +88,6 @@ Lessons are text files in `content/`. After the lesson comes the line `# Practic
 
     Write `bought(trades)`, which adds up the quantities of all trades with side `"B"`.
 
-    ```py starter
-    def bought(trades):
-        return 0
-    ```
     ```py tests
     bought([("B", 100), ("S", 40), ("B", 10)]) == 110
     bought([]) == 0
@@ -108,6 +104,8 @@ Lessons are text files in `content/`. After the lesson comes the line `# Practic
     def bought(trades):
         return sum(qty for side, qty in trades if side == "B")
     ```
+
+The editor is empty at the start, so the question has to say every name that the tests use. Blocks before the tests show what belongs to it: `py given` is code that runs before the answer (data, imports, helpers), `py after` runs after it, `py head` shows a signature, and `py now` shows the present code of a question that asks for a better version. It is only read, and not run.
 
 Below the line with level, minutes and topics there can be more settings, for example `order: qty` (only this column decides the order, so ties may come in any order), `kind: bug`, `kind: trace`, `kind: number`, `kind: order`, `kind: interleave`, `kind: choice`, `kind: match`, `kind: word` or `tables: orders, fills`. With `part: Name of a heading` a question belongs to that part of the lesson, and the lesson leads to it there. A block `sql hidden` or `tsql hidden` adds a case to the hidden rows. The existing files show each kind. Afterwards run `npm run check` and `npm run index`, which updates `content/index.json`.
 

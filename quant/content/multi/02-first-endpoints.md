@@ -249,17 +249,13 @@ A model checks the kind of a value, not its sense. -5 is a number, so it passes 
 easy | 5 | path parameter, type hint
 part: Values from the address
 
-`USERS` holds three people under their numbers. Change the endpoint so that `/users/2` answers with the name of user 2, and `/users/3` with the name of user 3.
+`USERS` holds three people under their numbers. Write one endpoint for all of them: `/users/2` answers with the name of user 2, and `/users/3` with the name of user 3.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
 USERS = {1: "Mia", 2: "Ben", 3: "Asha"}
-
-@app.get("/users")
-def name():
-    return "?"
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -280,11 +276,6 @@ The number stands in the address. How does it get from there into the function, 
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-USERS = {1: "Mia", 2: "Ben", 3: "Asha"}
-
 @app.get("/users/{user_id}")
 def name(user_id: int):
     return USERS[user_id]
@@ -345,9 +336,9 @@ There was no error message, and that is typical. When something that exists cann
 easy | 7 | query, None
 part: Values from the address
 
-`/alerts` shows all alerts. Add an option: `/alerts?symbol=AAPL` shows only the alerts for that symbol. Without the option it still shows all.
+Write the endpoint for `/alerts`. It shows all alerts. And it has an option: `/alerts?symbol=AAPL` shows only the alerts for that symbol.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -356,10 +347,6 @@ ALERTS = [
     {"id": 56, "symbol": "MSFT"},
     {"id": 57, "symbol": "AAPL"},
 ]
-
-@app.get("/alerts")
-def alerts():
-    return ALERTS
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -382,15 +369,6 @@ The symbol may be there or not. What does the function get when it is not there,
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-ALERTS = [
-    {"id": 55, "symbol": "AAPL"},
-    {"id": 56, "symbol": "MSFT"},
-    {"id": 57, "symbol": "AAPL"},
-]
-
 @app.get("/alerts")
 def alerts(symbol: str | None = None):
     if symbol is None:
@@ -430,18 +408,19 @@ Changing and removing have kinds of their own. They come in the next module.
 easy | 5 | Pydantic, model
 part: Send data to the server
 
-People can add a symbol to their watchlist and write a note to it. The endpoint is ready, but the model `NewItem` is not. A `symbol` has to be there. A `note` is a text that may be left out, and then it is empty.
+People can add a symbol to their watchlist and write a note to it. The endpoint is ready, but the model `NewItem` is still missing. Write it:
 
-```py starter
+- `symbol` is a text and has to be there.
+- `note` is a text that may be left out, and then it is empty.
+
+```py given
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI()
 WATCHLIST = []
-
-class NewItem(BaseModel):
-    symbol: str
-
+```
+```py after
 @app.post("/watchlist")
 def add(item: NewItem):
     entry = {"symbol": item.symbol, "note": item.note}
@@ -458,30 +437,18 @@ len(WATCHLIST) == 2
 ```
 
 ### Question
-The form has one box so far. Which one is missing, what kind of value belongs into it, and what is in it when nobody fills it in?
+The form needs two boxes. What kind of value belongs into each, and what is in the second one when nobody fills it in?
 
 ### Logic
 1. A box is one line in the class: name, colon, kind of value.
 2. A box that may stay empty gets a default, with `=` behind the kind.
-3. An empty text is `""`. The box for the symbol stays as it is, because it has to be filled in.
+3. An empty text is `""`. The box for the symbol gets no such value, because it has to be filled in.
 
 ### Code
 ```py
-from fastapi import FastAPI
-from pydantic import BaseModel
-
-app = FastAPI()
-WATCHLIST = []
-
 class NewItem(BaseModel):
     symbol: str
     note: str = ""
-
-@app.post("/watchlist")
-def add(item: NewItem):
-    entry = {"symbol": item.symbol, "note": item.note}
-    WATCHLIST.append(entry)
-    return entry
 ```
 A model is also the best description of your backend. Whoever builds the page can read in it what has to be sent.
 
@@ -495,7 +462,7 @@ The list of alerts can be shown, but nobody can add one yet. Write the endpoint 
 - It puts a dictionary with `symbol` and `price` at the end of `ALERTS`.
 - It answers with the number of alerts there are now, for example `{"alerts": 2}`.
 
-```py starter
+```py given
 from fastapi import FastAPI
 from pydantic import BaseModel
 
@@ -509,8 +476,6 @@ class NewAlert(BaseModel):
 @app.get("/alerts")
 def show():
     return ALERTS
-
-# your endpoint for POST /alerts
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -532,20 +497,6 @@ Two functions may have the same address, if one answers GET and the other POST. 
 
 ### Code
 ```py
-from fastapi import FastAPI
-from pydantic import BaseModel
-
-app = FastAPI()
-ALERTS = [{"symbol": "AAPL", "price": 200.0}]
-
-class NewAlert(BaseModel):
-    symbol: str
-    price: float
-
-@app.get("/alerts")
-def show():
-    return ALERTS
-
 @app.post("/alerts")
 def create(alert: NewAlert):
     ALERTS.append({"symbol": alert.symbol, "price": alert.price})
@@ -597,17 +548,13 @@ Two of the lines give a 404 for different reasons. The text in `detail` tells th
 easy | 5 | HTTPException, 404
 part: When something is wrong
 
-For an alert that does not exist, this endpoint fails with a Python error. Make it answer with the status code 404 and the text "No such alert".
+Write the endpoint for `GET /alerts/{alert_id}`. It answers with the text of the alert, for example `"AAPL above 200"`. For an alert that does not exist, it answers with the status code 404 and the text "No such alert".
 
-```py starter
+```py given
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 ALERTS = {55: "AAPL above 200", 56: "MSFT above 400"}
-
-@app.get("/alerts/{alert_id}")
-def show(alert_id: int):
-    return ALERTS[alert_id]
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -623,15 +570,10 @@ Before the function takes the alert out of the dictionary, it has to know whethe
 ### Logic
 1. `if alert_id not in ALERTS:` asks the question.
 2. A `return` would send a 200 with it. An error is raised, not returned.
-3. After the `raise` nothing below runs, so the last line stays as it is.
+3. After the `raise` nothing below runs, so the last line can simply return the text.
 
 ### Code
 ```py
-from fastapi import FastAPI, HTTPException
-
-app = FastAPI()
-ALERTS = {55: "AAPL above 200", 56: "MSFT above 400"}
-
 @app.get("/alerts/{alert_id}")
 def show(alert_id: int):
     if alert_id not in ALERTS:
@@ -644,9 +586,12 @@ Check first, then work. Nearly every endpoint in this course has this form: some
 medium | 7 | HTTPException, 422
 part: When something is wrong
 
-Somebody saved an alert for a price of 0, and it never fires. The model lets it through, because 0 is a number. Extend `create`: if the price is not above 0, the answer has the status code 422 and the text "The price must be above 0", and nothing is saved.
+Somebody saved an alert for a price of 0, and it never fires. The model lets it through, because 0 is a number. Write the endpoint for `POST /alerts` so that this cannot happen. It receives a `NewAlert`:
 
-```py starter
+- If the price is not above 0, the answer has the status code 422 and the text "The price must be above 0", and nothing is saved.
+- Otherwise it puts a dictionary with `symbol` and `price` at the end of `ALERTS` and answers with the number of alerts there are now, for example `{"alerts": 1}`.
+
+```py given
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -656,11 +601,6 @@ ALERTS = []
 class NewAlert(BaseModel):
     symbol: str
     price: float
-
-@app.post("/alerts")
-def create(alert: NewAlert):
-    ALERTS.append({"symbol": alert.symbol, "price": alert.price})
-    return {"alerts": len(ALERTS)}
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -683,16 +623,6 @@ Which prices are not allowed, and at which point of the function do you have to 
 
 ### Code
 ```py
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-
-app = FastAPI()
-ALERTS = []
-
-class NewAlert(BaseModel):
-    symbol: str
-    price: float
-
 @app.post("/alerts")
 def create(alert: NewAlert):
     if alert.price <= 0:
@@ -711,7 +641,7 @@ Now put everything together. `NOTES` holds the watchlist: under each symbol ther
 - `GET /watchlist/{symbol}` answers with `{"symbol": "AAPL", "note": "news on Friday"}`. If the symbol is not on the list, the status code is 404.
 - `POST /watchlist` receives a `NewItem`, saves the note under the symbol, and answers with the same kind of dictionary.
 
-```py starter
+```py given
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -725,10 +655,6 @@ class NewItem(BaseModel):
 @app.get("/watchlist")
 def symbols():
     return list(NOTES)
-
-# GET /watchlist/{symbol}
-
-# POST /watchlist
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -753,20 +679,6 @@ Two endpoints, each about four lines. For each one: where does the value come fr
 
 ### Code
 ```py
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-
-app = FastAPI()
-NOTES = {"AAPL": "news on Friday"}
-
-class NewItem(BaseModel):
-    symbol: str
-    note: str = ""
-
-@app.get("/watchlist")
-def symbols():
-    return list(NOTES)
-
 @app.get("/watchlist/{symbol}")
 def one(symbol: str):
     if symbol not in NOTES:

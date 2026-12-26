@@ -206,7 +206,7 @@ All four together are cheap. If one is missing, the others do not make up for it
 medium | 10 | password reset, tokens
 part: A link that works once
 
-Complete the two functions behind the "forgot password" page.
+Write the two functions behind the "forgot password" page.
 
 - `ask(email, now)` makes a token for a known address, valid for 30 minutes. It stores only the `digest` of the token and puts the pair `(email, token)` into the list `MAILS`. For an unknown address it does nothing. It always returns `SENT`.
 - `reset(token, password, now)` sets the new password with `set_password(user_id, password)`, ends all sessions of the user and returns `True`. If the token is unknown, used or too old, it returns `False`. Exactly after 30 minutes it is too old.
@@ -221,20 +221,7 @@ MAILS = []
 SENT = "If this address has an account, we sent a link."
 def digest(token): return hashlib.sha256(token.encode()).hexdigest()
 def set_password(user_id, password): PASSWORDS[user_id] = password
-```
-```py starter
 RESETS = {}   # digest -> {"user_id": ..., "expires": ...}
-
-def ask(email, now):
-    user_id = USERS.get(email)
-    if user_id is not None:
-        token = secrets.token_urlsafe(32)
-        # store it, and send the mail
-    return SENT
-
-def reset(token, password, now):
-    # find the entry, check it, set the password, end the sessions
-    return False
 ```
 ```py tests
 def at(hour, minute): return datetime(2026, 1, 12, hour, minute)
@@ -259,7 +246,7 @@ SESSIONS == {"s3": 3}
 Two halves of one story. The first writes a row and a mail, the second uses up the row.
 
 ### Logic
-1. In `ask` two lines are missing. One stores `RESETS[digest(token)]` with the user id and `now + timedelta(minutes=30)`. The other is `MAILS.append((email, token))`.
+1. In `ask`, look the address up with `USERS.get(email)`. If there is a user, make a token with `secrets.token_urlsafe(32)`, store `RESETS[digest(token)]` with the user id and `now + timedelta(minutes=30)`, and add the mail with `MAILS.append((email, token))`. `return SENT` stands outside the `if`.
 2. In `reset`, start with `entry = RESETS.pop(digest(token), None)`. This makes sure that the link works once.
 3. If `entry` is `None`, or `now >= entry["expires"]`, return `False`.
 4. Otherwise call `set_password`. Then make a list of the session ids of this user and delete them, as in the module about logout.
@@ -267,8 +254,6 @@ Two halves of one story. The first writes a row and a mail, the second uses up t
 
 ### Code
 ```py
-RESETS = {}   # digest -> {"user_id": ..., "expires": ...}
-
 def ask(email, now):
     user_id = USERS.get(email)
     if user_id is not None:
@@ -394,25 +379,14 @@ A list with 10 million common passwords would take almost 300 years. That is why
 medium | 10 | rate limiting, login
 part: Slow down guessing
 
-Complete the three functions of the brake. `key` is an email address or an IP address, and times are plain numbers in seconds.
+Write the three functions of the brake. `key` is an email address or an IP address, and times are plain numbers in seconds.
 
 - `failed(key, now)` counts a failure and remembers its time.
 - `wait(key, now)` returns how many seconds are left, 0 if a try is allowed. After 5 failures it is 30 seconds from the last failure on, after 6 it is 60, then 120, always double, but never more than 900.
 - `worked(key)` forgets the failures.
 
-```py starter
+```py given
 FAILURES = {}   # key -> (how many failures, time of the last one)
-
-def failed(key, now):
-    count, last = FAILURES.get(key, (0, 0))
-    ...
-
-def wait(key, now):
-    count, last = FAILURES.get(key, (0, 0))
-    return 0
-
-def worked(key):
-    ...
 ```
 ```py tests
 def after(key, failures, now=0): [failed(key, now) for _ in range(failures)]; return wait(key, now)
@@ -436,7 +410,7 @@ done = worked("nobody")
 For each key you need two things: how many failures, and when the last one was. Everything else can be worked out from them.
 
 ### Logic
-1. `FAILURES.get(key, (0, 0))` gives the pair for this key, or `(0, 0)` if there was no failure yet. That line is already there.
+1. `FAILURES.get(key, (0, 0))` gives the pair for this key, or `(0, 0)` if there was no failure yet.
 2. `failed` stores a new pair: `(count + 1, now)`.
 3. `wait`: with fewer than 5 failures return 0. Otherwise the length is `min(30 * 2 ** (count - 5), 900)`, as in the lesson.
 4. The wait ends at `last + length`. So `last + length - now` is left. This can fall below 0, so take `max(0, ...)`.
@@ -444,8 +418,6 @@ For each key you need two things: how many failures, and when the last one was. 
 
 ### Code
 ```py
-FAILURES = {}   # key -> (how many failures, time of the last one)
-
 def failed(key, now):
     count, last = FAILURES.get(key, (0, 0))
     FAILURES[key] = (count + 1, now)
@@ -516,9 +488,9 @@ A common mistake: the session starts after the password, and only the page asks 
 hard | 11 | TOTP, replay
 part: A second factor
 
-`code(secret, seconds)` is given. Complete `check(user, typed, now)`. It returns `True` if `typed` is the code of the current step, of the one before or of the one after. Each code works only once, and after a code was accepted, no older one works either.
+`code(secret, seconds)` is given. Write `check(user, typed, now)`. It returns `True` if `typed` is the code of the current step, of the one before or of the one after. Each code works only once, and after a code was accepted, no older one works either.
 
-`user` is a dictionary. `user["secret"]` is the shared secret, `user["last_step"]` is the step of the last code that was accepted.
+`now` counts in seconds, and a step is 30 seconds long. `user` is a dictionary. `user["secret"]` is the shared secret, `user["last_step"]` is the step of the last code that was accepted.
 
 ```py given
 import base64, hashlib, hmac, struct
@@ -526,14 +498,6 @@ def code(secret, seconds):
     mac = hmac.new(base64.b32decode(secret), struct.pack(">Q", int(seconds) // 30), hashlib.sha1).digest()
     at = mac[-1] & 15
     return f"{(struct.unpack('>I', mac[at:at + 4])[0] & 0x7FFFFFFF) % 1_000_000:06d}"
-```
-```py starter
-def check(user, typed, now):
-    current = now // 30
-    for step in [current]:
-        if typed == code(user["secret"], step * 30):
-            return True
-    return False
 ```
 ```py tests
 SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
@@ -558,10 +522,10 @@ check(asha, shown_at(1030), now=1001) == False  # the same code again
 ```
 
 ### Question
-The starter knows only the current step, and it forgets which codes were used. Which steps are allowed, and which of them have to be left out?
+The number of the current step is `now // 30`. Which steps are allowed, and which of them have to be left out?
 
 ### Logic
-1. Three steps are allowed: `current - 1`, `current` and `current + 1`. Put them into the list of the loop.
+1. Three steps are allowed: `current - 1`, `current` and `current + 1`. Go through them in a loop. `code(user["secret"], step * 30)` is the code of one step.
 2. A step is used up if it is not greater than `user["last_step"]`. This covers the same code and all older ones.
 3. So the condition has two halves: `step > user["last_step"]` **and** the code fits.
 4. Before you return `True`, remember the step: `user["last_step"] = step`.

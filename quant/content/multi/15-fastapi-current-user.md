@@ -480,7 +480,7 @@ The rule behind it: FastAPI always works from the inside to the outside. Whateve
 easy | 8 | Depends, 404
 part: What Depends really does
 
-Three endpoints take a symbol. Each of them should accept `aapl` as well as `AAPL`, and answer 404 for a symbol that the desk does not know. Do not repeat this three times. Write it once in `known_symbol`, which returns the symbol in capitals.
+Three endpoints take a symbol. Each of them should accept `aapl` as well as `AAPL`, and answer 404 for a symbol that the desk does not know. Do not repeat this three times. Write it once in `known_symbol(symbol)`, which returns the symbol in capitals.
 
 ```py given
 from typing import Annotated
@@ -489,10 +489,7 @@ PRICES = {"AAPL": 201.5, "MSFT": 418.0, "NVDA": 141.2}
 SIGNALS = {"AAPL": ["breakout"], "MSFT": [], "NVDA": ["volume", "gap"]}
 app = FastAPI()
 ```
-```py starter
-def known_symbol(symbol: str):
-    return symbol
-
+```py after
 Symbol = Annotated[str, Depends(known_symbol)]
 
 @app.get("/price")
@@ -536,20 +533,6 @@ def known_symbol(symbol: str):
     if symbol not in PRICES:
         raise HTTPException(404, "Unknown symbol")
     return symbol
-
-Symbol = Annotated[str, Depends(known_symbol)]
-
-@app.get("/price")
-def price(symbol: Symbol):
-    return PRICES[symbol]
-
-@app.get("/signals")
-def signals(symbol: Symbol):
-    return SIGNALS[symbol]
-
-@app.get("/signals/count")
-def count(symbol: Symbol):
-    return len(SIGNALS[symbol])
 ```
 A dependency does not have to be about users. Everything that several endpoints need before they start can go into one: a clean symbol, the page number of a long list, the database.
 
@@ -557,11 +540,11 @@ A dependency does not have to be about users. Everything that several endpoints 
 medium | 10 | session, user, role
 part: The chain: session, user, role
 
-The first link is given: `current_session` finds the session or answers 401. Finish the other two, and protect the list of users.
+The first link is given: `Session` finds the session or answers 401. Write the other two, and the list of users.
 
-1. `current_user` answers 401 if the user is not in `USERS` any more, or is not active.
-2. `admin_only` answers 403 if the role is not `admin`.
-3. `/users` is only for admins.
+1. `current_user` returns the user of the session from `USERS`. It answers 401 if the user is not in `USERS` any more, or is not active.
+2. `admin_only` gets the user from `current_user` and returns it. It answers 403 if the role is not `admin`.
+3. `GET /users` returns a list with all names. It is only for admins.
 
 ```py given
 from typing import Annotated
@@ -574,24 +557,10 @@ def current_session(session: Annotated[str | None, Cookie()] = None):
 Session = Annotated[dict, Depends(current_session)]
 app = FastAPI()
 ```
-```py starter
-def current_user(session: Session):
-    return USERS[session["user_id"]]
-
-User = Annotated[dict, Depends(current_user)]
-
-def admin_only(user: User):
-    return user
-
-Admin = Annotated[dict, Depends(admin_only)]
-
+```py after
 @app.get("/me")
-def me(user: User):
+def me(user: Annotated[dict, Depends(current_user)]):
     return user["name"]
-
-@app.get("/users")
-def users():
-    return [u["name"] for u in USERS.values()]
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -608,8 +577,8 @@ Six browsers visit both addresses: one without a cookie, one with a made-up cook
 ### Logic
 1. `USERS[99]` stops the program with a `KeyError`, and the browser gets a 500. `USERS.get(99)` gives `None`, which you can test.
 2. If there is no user, or the user is not active: 401.
-3. `admin_only` already gets the user from the link before. It only compares the role.
-4. An endpoint is protected as soon as `Admin` stands in its brackets.
+3. Give the link a short name: `User = Annotated[dict, Depends(current_user)]`. With `user: User` in its brackets, `admin_only` gets the user and only has to compare the role.
+4. Do the same for `admin_only` with `Admin`. An endpoint is protected as soon as `Admin` stands in its brackets.
 
 ### Code
 ```py
@@ -627,10 +596,6 @@ def admin_only(user: User):
     return user
 
 Admin = Annotated[dict, Depends(admin_only)]
-
-@app.get("/me")
-def me(user: User):
-    return user["name"]
 
 @app.get("/users")
 def users(admin: Admin):
@@ -711,7 +676,7 @@ If the endpoint raises an error, one step is different: `rollback` takes the pla
 hard | 11 | yield, commit, rollback
 part: One database connection per request
 
-The rules of the desk send their signals in one go: `POST /signals` with a list of symbols. Either all of them are stored, or none. Finish `get_db`:
+The rules of the desk send their signals in one go: `POST /signals` with a list of symbols. Either all of them are stored, or none. Write `get_db`, the function with a `yield` that hands the connection to the endpoint:
 
 - If the endpoint gets to its end, the changes are kept.
 - If it raises an error, everything is taken back, and the browser still gets the right status code.
@@ -731,11 +696,7 @@ if os.path.exists("signals.db"): os.remove("signals.db")
 first = sqlite3.connect("signals.db"); first.execute("CREATE TABLE signals (symbol TEXT)"); first.execute("INSERT INTO signals VALUES ('GLD')"); first.commit(); first.close()
 app = FastAPI()
 ```
-```py starter
-def get_db():
-    db = connect()
-    yield db
-
+```py after
 Db = Annotated[sqlite3.Connection, Depends(get_db, scope="function")]
 
 @app.post("/signals")
@@ -764,7 +725,7 @@ stored() == ["GLD", "AAPL", "NVDA", "MSFT"]
 Three things can stand behind the `yield`: what happens after success, what happens after an error, and what happens in any case. Which Python words separate the three?
 
 ### Logic
-1. Put the `yield` into a `try`. An error in the endpoint comes back at exactly this place.
+1. Open the connection with `db = connect()`. Then put `yield db` into a `try`. An error in the endpoint comes back at exactly this place.
 2. Directly behind the `yield`, still inside the `try`: `db.commit()`. This line is only reached if nothing went wrong.
 3. `except Exception:` takes back the changes with `db.rollback()`. Then a `raise` on its own passes the error on.
 4. `finally:` closes the connection.
@@ -781,16 +742,6 @@ def get_db():
         raise
     finally:
         db.close()
-
-Db = Annotated[sqlite3.Connection, Depends(get_db, scope="function")]
-
-@app.post("/signals")
-def store(symbols: list[str], db: Db):
-    for symbol in symbols:
-        if symbol == "XXXX":
-            raise HTTPException(404, "Unknown symbol")
-        db.execute("INSERT INTO signals VALUES (?)", [symbol])
-    return "saved"
 ```
 A common mistake is to put the `commit` into `finally`. Then the half that was written before the error is kept, and nobody notices until the numbers do not add up.
 
@@ -798,13 +749,13 @@ A common mistake is to put the `commit` into `finally`. Then the half that was w
 medium | 10 | APIRouter, dependencies
 part: Protect a whole group
 
-Everything hangs directly on `app`, and two addresses are open that should not be. Sort them into the three groups:
+Below you see the code of today. Everything hangs directly on `app`, and two addresses are open that should not be. Write it anew and sort the endpoints into three groups:
 
 - prices are public
 - alerts and the watchlist are for everybody who is signed in
 - the log is for admins
 
-Give `member` and `admin` their check, and move every endpoint into its group. The addresses stay the same as now.
+The router `public` is there. Make the routers `member` and `admin`, give each its check, and put every endpoint into its group. The addresses and the answers stay the same as now.
 
 ```py given
 from typing import Annotated
@@ -817,10 +768,10 @@ User = Annotated[dict, Depends(current_user)]
 def admin_only(user: User):
     if user["role"] != "admin": raise HTTPException(403, "Admins only")
     return user
-```
-```py starter
 app = FastAPI()
 public = APIRouter()
+```
+```py now
 member = APIRouter()
 admin = APIRouter(prefix="/admin")
 
@@ -839,7 +790,8 @@ def watchlist():
 @app.get("/admin/log")
 def log():
     return ["Mia changed a role"]
-
+```
+```py after
 for group in [public, member, admin]:
     app.include_router(group)
 ```
@@ -861,14 +813,12 @@ A router can carry checks that run for its whole group. Which check does `member
 
 ### Logic
 1. `member` gets `dependencies=[Depends(current_user)]`, `admin` gets `dependencies=[Depends(admin_only)]`.
-2. Replace `@app.get` by `@public.get`, `@member.get` or `@admin.get`.
+2. In place of `@app.get`, the labels are `@public.get`, `@member.get` and `@admin.get`.
 3. The group `admin` puts `/admin` in front by itself. So its endpoint is only called `/log`.
 4. `alerts` keeps `user: User`, because it needs the name.
 
 ### Code
 ```py
-app = FastAPI()
-public = APIRouter()
 member = APIRouter(dependencies=[Depends(current_user)])
 admin = APIRouter(prefix="/admin", dependencies=[Depends(admin_only)])
 
@@ -887,9 +837,6 @@ def watchlist():
 @admin.get("/log")
 def log():
     return ["Mia changed a role"]
-
-for group in [public, member, admin]:
-    app.include_router(group)
 ```
 On a real site each group gets its own file. Then the name of the file already says who may use what is in it.
 

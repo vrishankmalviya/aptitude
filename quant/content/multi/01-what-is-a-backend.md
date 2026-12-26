@@ -277,7 +277,7 @@ part: Read your first backend
 
 The alert desk has a list of trading signals. Write an endpoint for the address `/signals` that returns the list `SIGNALS`. The endpoint for `/alerts` is done and shows you the form.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -286,8 +286,6 @@ SIGNALS = ["AAPL breakout", "NVDA volume", "GLD breakout"]
 @app.get("/alerts")
 def alerts():
     return ["AAPL above 200"]
-
-# your endpoint for /signals
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -297,7 +295,7 @@ browser.get("/alerts").json() == ["AAPL above 200"]
 ```
 
 ### Question
-Three lines are missing: a label with the address, a function, and what it gives back. Which address belongs into the label, and which variable into the `return`?
+You need three lines: a label with the address, a function, and what it gives back. Which address belongs into the label, and which variable into the `return`?
 
 ### Logic
 1. A function becomes an endpoint when `@app.get("/address")` stands directly above it.
@@ -306,15 +304,6 @@ Three lines are missing: a label with the address, a function, and what it gives
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-SIGNALS = ["AAPL breakout", "NVDA volume", "GLD breakout"]
-
-@app.get("/alerts")
-def alerts():
-    return ["AAPL above 200"]
-
 @app.get("/signals")
 def signals():
     return SIGNALS
@@ -327,7 +316,7 @@ part: Read your first backend
 
 The home page wants to show how many signals there are. Write a second endpoint for `/signals/count`. It answers with a dictionary: `{"count": 3}`. The number must always be right, also when a signal is added while the program runs.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -336,8 +325,6 @@ SIGNALS = ["AAPL breakout", "NVDA volume", "GLD breakout"]
 @app.get("/signals")
 def signals():
     return SIGNALS
-
-# your endpoint for /signals/count
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -358,15 +345,6 @@ The answer is a dictionary with one entry. When do you have to count so that the
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-SIGNALS = ["AAPL breakout", "NVDA volume", "GLD breakout"]
-
-@app.get("/signals")
-def signals():
-    return SIGNALS
-
 @app.get("/signals/count")
 def count():
     return {"count": len(SIGNALS)}

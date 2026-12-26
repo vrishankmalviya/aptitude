@@ -226,12 +226,9 @@ part: A menu that fits
 
 Write `menu_for(role)`. It returns the titles of the entries this person should see, in the order of `MENU`. `role` is `None` for a stranger, `"user"` or `"admin"`. Strangers see what is `public`, users see `public` and `user`, admins see everything.
 
-```py starter
+```py given
 MENU = [("Home", "public"), ("Signals", "user"), ("My alerts", "user"), ("Users", "admin"), ("Help", "public"), ("Log", "admin")]
 SEES = {None: ["public"], "user": ["public", "user"], "admin": ["public", "user", "admin"]}
-
-def menu_for(role):
-    return [title for title, level in MENU]
 ```
 ```py tests
 menu_for(None) == ["Home", "Help"]
@@ -245,13 +242,10 @@ menu_for("boss") == []
 
 ### Logic
 1. Get the levels of this role with `SEES.get(role, [])`. An unknown role gets an empty list.
-2. Add a condition to the list in the starter: keep the title if its level is one of them.
+2. Go through `MENU` and keep the title if its level is one of them.
 
 ### Code
 ```py
-MENU = [("Home", "public"), ("Signals", "user"), ("My alerts", "user"), ("Users", "admin"), ("Help", "public"), ("Log", "admin")]
-SEES = {None: ["public"], "user": ["public", "user"], "admin": ["public", "user", "admin"]}
-
 def menu_for(role):
     levels = SEES.get(role, [])
     return [title for title, level in MENU if level in levels]
@@ -289,7 +283,7 @@ You want both. The page without protection is dangerous, and protection without 
 medium | 7 | redirect, Depends
 part: To the login and back
 
-Complete `page_user`. Whoever is signed in is returned as before. A stranger is sent to the login with status 303, and the header `Location` is `/login?next=` with the address they wanted, rewritten by `quote`.
+Write `page_user`, a function for `Depends`. It reads the cookie `session`. For somebody who is signed in it returns the dictionary of the user. A stranger is sent to the login with status 303, and the header `Location` is `/login?next=` with the address they wanted, rewritten by `quote`.
 
 ```py given
 from typing import Annotated
@@ -301,11 +295,7 @@ USERS = {1: {"id": 1, "name": "Mia"}, 2: {"id": 2, "name": "Ben"}}
 SESSIONS = {"s-mia": 1, "s-ben": 2}
 app = FastAPI()
 ```
-```py starter
-def page_user(request: Request, session: Annotated[str | None, Cookie()] = None):
-    user = USERS.get(SESSIONS.get(session))
-    return user or {"name": "a stranger"}
-
+```py after
 @app.get("/alerts")
 def alerts(user: Annotated[dict, Depends(page_user)]):
     return "Alerts of " + user["name"]
@@ -328,10 +318,11 @@ browser_of("nobody").get("/alerts").status_code == 303
 How does a dependency stop a request, and how can this answer carry a header?
 
 ### Logic
-1. If `user` is `None`, raise an `HTTPException` with 303.
-2. Give it `headers={"Location": ...}`.
-3. The address that was opened is `request.url.path`. Put it through `quote`.
-4. Otherwise return the user.
+1. Two parameters: `request: Request`, and the cookie with `session: Annotated[str | None, Cookie()] = None`. `USERS.get(SESSIONS.get(session))` is the user or `None`.
+2. If it is `None`, raise an `HTTPException` with 303.
+3. Give it `headers={"Location": ...}`.
+4. The address that was opened is `request.url.path`. Put it through `quote`.
+5. Otherwise return the user.
 
 ### Code
 ```py
@@ -340,14 +331,6 @@ def page_user(request: Request, session: Annotated[str | None, Cookie()] = None)
     if user is None:
         raise HTTPException(303, headers={"Location": "/login?next=" + quote(request.url.path)})
     return user
-
-@app.get("/alerts")
-def alerts(user: Annotated[dict, Depends(page_user)]):
-    return "Alerts of " + user["name"]
-
-@app.get("/lists/{title}")
-def one_list(title: str, user: Annotated[dict, Depends(page_user)]):
-    return title + " of " + user["name"]
 ```
 Use this only for pages. For data keep the 401, or the code of the page gets the HTML of the login where it expects a list of alerts.
 
@@ -415,12 +398,6 @@ part: When the answer is no
 
 Write the heart of the function `api` as a Python function. `reaction(status)` returns `"login"` for a 401, `"message"` for a 403, `"try again"` for every status from 500 on, and `"show"` for all others.
 
-```py starter
-def reaction(status):
-    if status == 401 or status == 403:
-        return "login"
-    return "show"
-```
 ```py tests
 [reaction(200), reaction(201)] == ["show", "show"]
 reaction(401) == "login"
@@ -430,7 +407,7 @@ reaction(404) == "show"
 ```
 
 ### Question
-Which of the four cases does the starter mix up, and which one is missing?
+Which of the four cases are single numbers, and which one is a whole group?
 
 ### Logic
 1. 401 and 403 need a branch each.
@@ -530,7 +507,7 @@ def change(user_id, field, value):
 easy | 5 | DELETE, sessions
 part: A dashboard for each person
 
-Add `DELETE /dashboard`. It throws away the settings of the person who asks, so that they get the default again. It must also work for somebody who has never saved any. The answer is `"reset"`.
+Write the endpoint for `DELETE /dashboard`. It throws away the settings of the person who asks, so that they get the default again. It must also work for somebody who has never saved any. The answer is `"reset"`.
 
 ```py given
 from typing import Annotated
@@ -552,11 +529,6 @@ app = FastAPI()
 def show(user_id: User):
     return DASHBOARDS.get(user_id, {"theme": "light"})
 ```
-```py starter
-@app.delete("/dashboard")
-def reset(user_id: User):
-    return "reset"
-```
 ```py tests
 def browser_of(name=None): return TestClient(app, raise_server_exceptions=False, cookies={"session": "s-" + name} if name else {})
 browser_of().delete("/dashboard").status_code == 401
@@ -570,7 +542,7 @@ browser_of("ben").delete("/dashboard").status_code == 200
 Which method of a dictionary removes an entry and does not mind if there is none?
 
 ### Logic
-1. The number of the user is already there, from the session.
+1. The number of the user comes from the session: `user_id: User`.
 2. `DASHBOARDS.pop(user_id, None)` removes the entry. The `None` is for the case that there was none.
 3. `show` gives the default to everybody without an entry, so there is nothing else to do.
 

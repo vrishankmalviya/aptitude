@@ -247,15 +247,17 @@ Two things are still missing. After a restart the filters are gone, so they belo
 medium | 9 | per-user data
 part: Where one user is built in
 
-This is the watchlist of the alert desk, with the name of the person in the address. The name is not used yet, so everybody shares one list. Change it:
+Below you see the watchlist of today. The name of the person is in the address, but it is not used, so everybody shares one list. Write the new version:
 
 - `PUT /watchlist/ben/NVDA` puts NVDA on Ben's list and on no other. A symbol is on a list only once.
 - `GET /watchlist/ben` shows Ben's list. For a person who has added nothing yet it is an empty list.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
+```
+```py now
 WATCHLIST = []
 
 @app.put("/watchlist/{user}/{symbol}")
@@ -286,14 +288,11 @@ Instead of one list you need many, one for each name. In which kind of variable 
 
 ### Logic
 1. A dictionary: the key is the name, the value is that person's list.
-2. Adding: if the name is not in the dictionary yet, put an empty list there first. Then add the symbol as before.
+2. Adding: if the name is not in the dictionary yet, put an empty list there first. Then add the symbol, if it is not on this list yet.
 3. Showing: `LISTS.get(user, [])` gives the list, or an empty one if there is none.
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
 LISTS = {}
 
 @app.put("/watchlist/{user}/{symbol}")
@@ -367,17 +366,13 @@ This is the most common hole in websites with many users, also in code that was 
 medium | 8 | authorization, levels
 part: Who may do what
 
-Write the function that answers the second question. `level` is `"public"`, `"user"` or `"admin"`. `person` is `None` for somebody who is not signed in, otherwise a dictionary such as `{"name": "Ben", "admin": False}`. The function returns `True` or `False`.
+Write the function `allowed(level, person)`. It answers the second question. `level` is `"public"`, `"user"` or `"admin"`. `person` is `None` for somebody who is not signed in, otherwise a dictionary such as `{"name": "Ben", "admin": False}`. The function returns `True` or `False`.
 
 - Public is for everybody.
 - User is for everybody who is signed in, also for the admin.
 - Admin is only for people with `"admin": True`.
 - Any other level, for example a typing mistake, is refused for everybody.
 
-```py starter
-def allowed(level, person):
-    return True
-```
 ```py tests
 ben = {"name": "Ben", "admin": False}
 mia = {"name": "Mia", "admin": True}
@@ -475,21 +470,14 @@ part: Three decisions first
 
 The decision is made: everything that has no owner belongs to Mia, user 1. In the new version every alert has a `user_id`. In the old ones it is still `None`. Ben has already tried the new version, so one alert is his.
 
-`give_owner` should fill in the missing owners and return how many it has changed. At the moment it gives Mia everything, also Ben's alert.
+Write `give_owner(alerts, user_id)`. It fills in the missing owners with this `user_id` and returns how many it has changed. Ben's alert stays his.
 
-```py starter
+```py given
 ALERTS = [
     {"alert_id": 55, "symbol": "AAPL", "user_id": None},
     {"alert_id": 56, "symbol": "MSFT", "user_id": 2},
     {"alert_id": 57, "symbol": "GLD", "user_id": None},
 ]
-
-def give_owner(alerts, user_id):
-    changed = 0
-    for alert in alerts:
-        alert["user_id"] = user_id
-        changed = changed + 1
-    return changed
 ```
 ```py tests
 give_owner(ALERTS, 1) == 2
@@ -508,12 +496,6 @@ Which alerts may be changed, and which must stay as they are? What should happen
 
 ### Code
 ```py
-ALERTS = [
-    {"alert_id": 55, "symbol": "AAPL", "user_id": None},
-    {"alert_id": 56, "symbol": "MSFT", "user_id": 2},
-    {"alert_id": 57, "symbol": "GLD", "user_id": None},
-]
-
 def give_owner(alerts, user_id):
     changed = 0
     for alert in alerts:

@@ -261,22 +261,13 @@ With SHA-256 and ten billion tries per second, the same list takes a thousandth 
 easy | 5 | pwdlib, registration
 part: Hash and verify
 
-This sign-up works, but it stores the password itself. Change it so that `USERS` holds only the hash, under the key `"hash"`. The rest is fine: the address is written in small letters, and for an address that is taken the answer is `False`.
+Write the sign-up: `register(email, password)`. The address is written in small letters and without spaces around it. If it is already in `USERS`, the answer is `False`. Otherwise store it and answer `True`. `USERS` never holds the password itself, only its hash, under the key `"hash"`.
 
 ```py given
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
 passwords = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8192, parallelism=1),))  # small settings, so the tests are quick
-```
-```py starter
 USERS = {}   # email -> {"hash": ...}
-
-def register(email, password):
-    email = email.strip().lower()
-    if email in USERS:
-        return False
-    USERS[email] = {"password": password}
-    return True
 ```
 ```py tests
 register("Ben@Desk.example ", "correct horse battery") == True
@@ -291,17 +282,16 @@ USERS["asha@desk.example"]["hash"] != USERS["ben@desk.example"]["hash"]
 ```
 
 ### Question
-One line writes into the table. What should stand there instead of the password?
+What is the key in the table, and what may stand behind it, if not the password itself?
 
 ### Logic
-1. `passwords.hash(password)` makes the text to store, with its own salt.
-2. Store it under the key `"hash"`.
-3. The password itself must not be kept, not under another name and not "for now".
+1. Clean the address first: `email.strip().lower()`. Is it in `USERS`? Then return `False`.
+2. `passwords.hash(password)` makes the text to store, with its own salt.
+3. Store it under the key `"hash"`, and return `True`.
+4. The password itself must not be kept, not under another name and not "for now".
 
 ### Code
 ```py
-USERS = {}   # email -> {"hash": ...}
-
 def register(email, password):
     email = email.strip().lower()
     if email in USERS:
@@ -393,7 +383,9 @@ For a site that only colleagues can reach this matters less than for a public on
 medium | 9 | login, timing
 part: Say as little as possible
 
-This login answers at once when the address is unknown or the account is switched off, and slowly when it has to check a hash. Change it so that it calls `passwords.verify` **exactly once** in every case. Without a user it checks against `DUMMY`. The result stays the same: the user id, or `None`.
+Write `login(email, password)`. It returns the user id if the password is right and the account is active, otherwise `None`.
+
+A simple version answers at once when the address is unknown or the account is switched off, and slowly when it has to check a hash. So a stranger can find out with a clock who has an account. Yours calls `passwords.verify` **exactly once** in every case. Without a user it checks against `DUMMY`.
 
 ```py given
 CHECKS = []
@@ -404,15 +396,6 @@ class Slow:
 passwords = Slow()
 DUMMY = passwords.hash("nobody has this password")
 USERS = {"ben@desk.example": {"id": 2, "hash": passwords.hash("correct horse"), "active": True}, "noor@desk.example": {"id": 4, "hash": passwords.hash("old password"), "active": False}}
-```
-```py starter
-def login(email, password):
-    user = USERS.get(email)
-    if user is None or not user["active"]:
-        return None
-    if not passwords.verify(password, user["hash"]):
-        return None
-    return user["id"]
 ```
 ```py tests
 def attempt(email, password): CHECKS.clear(); return login(email, password), len(CHECKS)
@@ -472,7 +455,7 @@ Many sites still have the old rules. If somebody asks for them, show them the do
 medium | 7 | validation, NIST
 part: Rules for new passwords
 
-`problem(password)` is called on the sign-up page. It returns a text if something is wrong, or `None` if the password is fine. The password is the only protection here. Change the function so that the text begins with:
+Write `problem(password)` for the sign-up page. It returns a text if something is wrong, or `None` if the password is fine. The password is the only protection here. The text begins with:
 
 - `short:` for fewer than 15 characters
 - `long:` for more than 128 characters
@@ -480,13 +463,8 @@ part: Rules for new passwords
 
 Nothing else is refused.
 
-```py starter
+```py given
 COMMON = {"passwordpassword", "123456789012345", "correct horse battery staple", "qwertyuiopasdfgh"}
-
-def problem(password):
-    if len(password) < 8:
-        return "short: use at least 8 characters"
-    return None
 ```
 ```py tests
 def begin(p): return (problem(p) or "fine").split(":")[0]
@@ -507,12 +485,10 @@ Three checks in a row. The first one that fits decides what the person reads.
 ### Logic
 1. `len(password)` counts the characters. "Fewer than 15" is `< 15`, "more than 128" is `> 128`.
 2. `COMMON` is a set, a collection you can ask with `in`: `"abc" in COMMON`. Its words are in small letters, so ask with `password.lower()`.
-3. The `return None` stays at the end. It is reached when no check has fitted.
+3. The last line is `return None`. It is reached when no check has fitted.
 
 ### Code
 ```py
-COMMON = {"passwordpassword", "123456789012345", "correct horse battery staple", "qwertyuiopasdfgh"}
-
 def problem(password):
     if len(password) < 15:
         return "short: use at least 15 characters, a few words are fine"
@@ -553,7 +529,7 @@ Some people never come back. After a few months, delete their old hashes. If the
 medium | 7 | rehash, verify_and_update
 part: When the settings get old
 
-Your old site stored hashes with weak settings. Change `login` so that a user with an old hash gets a new one at the next successful login. A wrong password must change nothing.
+Your old site stored hashes with weak settings. Write `login(name, password)`. It returns the user id, or `None` if the password is wrong. A user with an old hash gets a new one at the next successful login. A wrong password must change nothing.
 
 ```py given
 from pwdlib import PasswordHash
@@ -561,13 +537,6 @@ from pwdlib.hashers.argon2 import Argon2Hasher
 OLD = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=1024, parallelism=1),))
 passwords = PasswordHash((Argon2Hasher(time_cost=2, memory_cost=8192, parallelism=1),))
 USERS = {"ben": {"id": 2, "hash": OLD.hash("correct horse battery")}, "asha": {"id": 3, "hash": passwords.hash("winter in Lisbon 7")}}
-```
-```py starter
-def login(name, password):
-    user = USERS[name]
-    if not passwords.verify(password, user["hash"]):
-        return None
-    return user["id"]
 ```
 ```py tests
 def settings(name): return USERS[name]["hash"].split("$")[3]
@@ -586,7 +555,7 @@ There is one moment when you know the password of a user. Which function checks 
 
 ### Logic
 1. `good, new_hash = passwords.verify_and_update(password, user["hash"])` gives you both results.
-2. If `good` is `False`, return `None` as before.
+2. If `good` is `False`, return `None`.
 3. If there is a `new_hash`, store it in `user["hash"]`.
 4. If `new_hash` is `None`, the old one is up to date. Then store nothing, or you would throw the good hash away.
 

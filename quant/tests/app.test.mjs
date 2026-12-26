@@ -9,6 +9,7 @@ import { open, playwright } from './browser.mjs';
 const content = fileURLToPath(new URL('../content/', import.meta.url)), modules = JSON.parse(fs.readFileSync(`${content}index.json`)).modules;
 const full = (id) => { const [track, slug, short] = id.split('/'), m = modules.find((x) => x.id === `${track}/${slug}`), parsed = parseModule(fs.readFileSync(content + m.file, 'utf8'), track, m.file.split('/')[1]); return parsed.questions.find((q) => q.id === id || q.id === short || q.id.endsWith(`/${short}`)); };
 /* The first question that fits, those of the multi-user course first. */
+const OLD_TEXT = "from fastapi import FastAPI\n\napp = FastAPI()\nALERTS = [\n    {\"id\": 55, \"symbol\": \"AAPL\"},\n    {\"id\": 56, \"symbol\": \"MSFT\"},\n    {\"id\": 57, \"symbol\": \"AAPL\"},\n]\n\n@app.get(\"/alerts\")\ndef alerts():\n    return ALERTS"; // what this question opened with before the editors were empty
 const some = (test) => [...modules].sort((a, b) => b.id.startsWith('multi/') - a.id.startsWith('multi/')).flatMap((m) => parseModule(fs.readFileSync(content + m.file, 'utf8'), m.id.split('/')[0], m.file.split('/')[1]).questions.map((q) => ({ ...q, id: q.id.includes('/') ? q.id : `${m.id}/${q.id}` }))).find(test);
 const app = (name, options, body) => test(name, { timeout: 240000 }, async () => {
   const t = await open({ timeout: 90000, ...options }), { page } = t;
@@ -21,9 +22,17 @@ const app = (name, options, body) => test(name, { timeout: 240000 }, async () =>
 describe('the app', { skip: !playwright && 'Playwright is not installed', concurrency: 3 }, () => {
   app('solves a question in every language', {}, async (t) => {
     for (const [lang, id] of [['py', 'python/values-loops-functions/longest-losing-streak'], ['sql', 'sql/select-filter-sort/orders-of-the-first-week'], ['tsql', 'tsql/from-sql-to-tsql/top-three-sells-ties-included'], ['cpp', 'cpp/types-control-flow-functions/count-the-up-days'], ['cs', 'cs/values-and-methods/count-the-up-days']]) {
-      await t.go(`/q/${id}`); await t.page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), `${id}: the starter must not pass`);
+      await t.go(`/q/${id}`); await t.page.waitForSelector('.cm-content'); await t.check(); assert.ok(!(await t.shown('.stamp')), `${id}: nothing must not pass`);
       await t.write(full(id).code[lang]); assert.match(await t.check(), /sql/.test(lang) ? /^Your query is right\.$/ : /pass/, id); assert.match(await t.say('.stamp'), /^Filled/); assert.match(await t.say('.done p'), /^Solved on your own\.$/);
     }
+  });
+
+  app('leaves the writing to the reader', {}, async (t) => {
+    const { page } = t, id = 'multi/first-endpoints/complete-the-form', text = () => page.locator('.cm-content').innerText(), open = async (x) => { await page.goto('about:blank'); await t.go(`/q/${x}`); await page.waitForSelector('.cm-content'); };
+    await open(id); assert.match(await text(), /^\s*Write your code here\s*$/); const around = await page.locator('details.given').allInnerTexts(); assert.equal(around.length, 2); assert.match(around[0], /before your code[\s\S]*app = FastAPI/); assert.match(around[1], /after your code[\s\S]*def add/); assert.doesNotMatch(await page.locator('body').innerText(), /class NewItem/, 'the answer is nowhere to be seen');
+    assert.equal(await t.check(), 'It does not run yet.'); assert.match(await t.say('.out'), /comes after yours uses NewItem/); await t.write(full(id).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('.stamp');
+    const old = 'multi/first-endpoints/alerts-for-one-symbol'; await open(old); await t.write(OLD_TEXT); await open(old); assert.match(await text(), /^\s*Write your code here\s*$/, 'what the editor used to open with is not an answer'); await t.write(`${OLD_TEXT}\n# mine`); await open(old); assert.match(await text(), /# mine/, 'what somebody has typed stays');
+    const now = 'multi/the-whole-change/from-somebody-to-ben'; await open(now); assert.match(await text(), /^\s*Write your code here\s*$/); await page.click('[data-take]'); assert.match(await text(), /def login/, 'the code of today comes only on request'); await page.click('[data-reset]'); assert.match(await text(), /^\s*Write your code here\s*$/);
   });
 
   app('shows the line of a C# mistake and comes back after a crash', {}, async (t) => {
@@ -81,7 +90,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
 
   app('runs FastAPI in the page', {}, async (t) => {
     const { page } = t, id = some((x) => (x.kind || 'code') === 'code' && /fastapi/.test(x.given?.py))?.id; assert.ok(id, 'the course has a question with FastAPI'); await t.go(`/q/${id}`); await page.waitForSelector('.cm-content'); await page.evaluate(() => { window.told = new Set(); new MutationObserver(() => { const s = document.querySelector('.bench')?.innerText.match(/Getting [^\n]+/); if (s) window.told.add(s[0]); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
-    await t.check(); assert.ok(!(await t.shown('.stamp')), 'the starter must not pass'); assert.ok((await page.evaluate(() => [...window.told])).some((s) => /Getting FastAPI/.test(s)), 'says what takes so long the first time'); await t.write(full(id).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('.stamp');
+    await t.check(); assert.ok(!(await t.shown('.stamp')), 'nothing must not pass'); assert.ok((await page.evaluate(() => [...window.told])).some((s) => /Getting FastAPI/.test(s)), 'says what takes so long the first time'); await t.write(full(id).code.py); assert.match(await t.check(), /pass/); await page.waitForSelector('.stamp');
     await t.write('import sqlite3\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\napp = FastAPI()\n\n@app.get("/hi")\ndef hi(name: str = "you"):\n    return f"hi {name}"\n\nprint(TestClient(app).get("/hi?name=Ben").json())'); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out > *'); assert.match(await page.locator('.bench .out').innerText(), /hi Ben/);
   });
 

@@ -25,7 +25,7 @@ export const LEVELS = ['easy', 'medium', 'hard'];
 export const slug = (s) => s.toLowerCase().replace(/c\+\+/g, 'cpp').replace(/c#/g, 'csharp').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /* The parts of a question that an engine needs to run and judge code. */
-const NEEDED = ['tables', 'given', 'setup', 'hidden', 'verify', 'tests', 'code', 'uses', 'avoid', 'order', 'output', 'stops'];
+const NEEDED = ['tables', 'given', 'after', 'setup', 'hidden', 'verify', 'tests', 'code', 'uses', 'avoid', 'order', 'output', 'stops'];
 export const forEngine = (q) => (q ? Object.fromEntries(NEEDED.map((k) => [k, q[k]])) : {});
 
 /* Splits text into prose and fenced blocks. */
@@ -42,16 +42,16 @@ export function blocks(src) {
   return out;
 }
 
-const ROLES = new Set(['starter', 'tests', 'given', 'setup', 'hidden', 'verify', 'alt', 'buggy', 'trace', 'extra', 'threads', 'out', 'choices', 'pairs', 'steps']);
+const ROLES = new Set(['starter', 'tests', 'given', 'after', 'head', 'now', 'setup', 'hidden', 'verify', 'alt', 'buggy', 'trace', 'extra', 'threads', 'out', 'choices', 'pairs', 'steps']);
 function question(src, mod) {
   const nl = src.indexOf('\n'), title = src.slice(0, nl).trim(); let rest = src.slice(nl + 1);
-  const q = { id: `${mod.id}/${slug(title)}`, title, track: mod.track, module: mod.slug, kind: 'code', lang: mod.lang, tables: mod.tables, code: {}, starter: {}, tests: {}, given: {}, alt: {}, notes: [] };
+  const q = { id: `${mod.id}/${slug(title)}`, title, track: mod.track, module: mod.slug, kind: 'code', lang: mod.lang, tables: mod.tables, code: {}, starter: {}, tests: {}, given: {}, after: {}, head: {}, now: {}, alt: {}, notes: [] };
   const head = /^\s*(easy|medium|hard)\s*\|\s*(\d+)\s*(?:\|\s*(.*))?\n/.exec(rest); if (!head) throw new Error(`${q.id}: the first line must be "level | minutes | tags"`);
   Object.assign(q, { level: head[1], minutes: Number(head[2]), tags: (head[3] || '').split(',').map((t) => t.trim()).filter(Boolean) }); rest = rest.slice(head[0].length);
   for (let m; (m = /^(kind|lang|part|tables|uses|avoid|answer|tolerance|unit|order|output|stops|labels): *(.*)\n/.exec(rest));) { q[m[1]] = m[1] === 'tables' ? m[2].split(',').map((t) => t.trim()).filter(Boolean) : m[2].trim(); rest = rest.slice(m[0].length); }
   const parts = rest.split(/^### /m); const take = (b, where) => {
     const l = LANGS[b.lang] ? b.lang : q.lang, role = LANGS[b.lang] ? b.role : b.role || b.lang;
-    if (role === 'starter' || role === 'tests' || role === 'given' || role === 'alt') { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }
+    if (['starter', 'tests', 'given', 'after', 'head', 'now', 'alt'].includes(role)) { if (role === 'alt') (q.alt[l] ||= []).push(b.code); else q[role][l] = b.code; return true; }
     if (role === 'buggy') { const lines = b.code.split('\n'); q.bugLines = lines.flatMap((x, i) => (/\s*(#|--|\/\/)!bug\s*$/.test(x) ? [i + 1] : [])); q.buggy = lines.map((x) => x.replace(/\s*(#|--|\/\/)!bug\s*$/, '')).join('\n'); q.lang = l; return true; }
     if (role === 'trace') { q.trace = b.code; q.lang = l; return true; }
     if (role === 'choices') { q.choices = b.code.split('\n').filter((x) => x.trim()).map((x) => { const m = /^([+-]) (.*?) \| (.*)$/.exec(x); if (!m) throw new Error(`${q.id}: write a choice as "+ text | why" or "- text | why": ${x}`); return { ok: m[1] === '+', text: m[2], why: m[3] }; }); return true; }

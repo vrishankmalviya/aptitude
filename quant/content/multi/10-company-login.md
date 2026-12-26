@@ -277,19 +277,16 @@ You do not have to know the three by heart. It is enough if you look for them in
 medium | 8 | state, CSRF
 part: State, nonce and PKCE
 
-`begin(browser)` makes a random `state` and remembers it for this browser. `finish(browser, state)` is called when the browser comes back. `browser` is a dictionary that belongs to one browser.
+`begin(browser)` makes a random `state` and remembers it for this browser. Write `finish(browser, state)`. It is called when the browser comes back, and returns `True` only if `state` is the one that was remembered. `browser` is a dictionary that belongs to one browser.
 
-An AI wrote `finish`, and it has two holes. A browser that never started a login and sends no `state` gets in. And a value can be used again and again. Fix both. A value is gone after the first try, also after a wrong one.
+Two holes are easy to miss. A browser that never started a login and sends no `state` (then it is `None`) must not get in. And a value may not be used twice: it is gone after the first try, also after a wrong one.
 
-```py starter
+```py given
 import secrets
 
 def begin(browser):
     browser["state"] = secrets.token_urlsafe(24)
     return browser["state"]
-
-def finish(browser, state):
-    return browser.get("state") == state
 ```
 ```py tests
 asha, thief = {}, {}
@@ -310,18 +307,12 @@ finish(thief, None) == False
 What does `browser.get("state")` return if nothing was stored? And what is `None == None`?
 
 ### Logic
-1. `.pop("state", None)` instead of `.get("state")` reads the value and removes it at the same time. That closes the second hole.
+1. `browser.pop("state", None)` reads the value and removes it at the same time. That closes the second hole.
 2. If nothing was stored, the result is `None`. Then the answer must be `False`, whatever was sent.
 3. Only if there is a stored value, compare it with the one that came.
 
 ### Code
 ```py
-import secrets
-
-def begin(browser):
-    browser["state"] = secrets.token_urlsafe(24)
-    return browser["state"]
-
 def finish(browser, state):
     stored = browser.pop("state", None)
     if stored is None:
@@ -384,7 +375,7 @@ Four questions, four claims: by whom, for whom, until when, about whom.
 medium | 9 | JWT, claims
 part: Check the ID token
 
-The signature is already checked. Complete `problem(claims, nonce, now)` for the rest. It returns the name of the first claim that is wrong, in the order `iss`, `aud`, `exp`, `nonce`, `sub`, or `None` if all is well.
+The signature is already checked. Write `problem(claims, nonce, now)` for the rest. It returns the name of the first claim that is wrong, in the order `iss`, `aud`, `exp`, `nonce`, `sub`, or `None` if all is well.
 
 - `iss` must be `ISSUER`, and `aud` must be `CLIENT_ID`.
 - `exp` is a number of seconds. The token is good while `now` is smaller.
@@ -396,13 +387,6 @@ A missing claim counts as wrong, also if `nonce` is `None`.
 ```py given
 ISSUER = "https://login.provider.example"
 CLIENT_ID = "alert-desk"
-```
-```py starter
-def problem(claims, nonce, now):
-    if claims.get("iss") != ISSUER:
-        return "iss"
-    # aud, exp, nonce and sub are still missing
-    return None
 ```
 ```py tests
 good = {"iss": ISSUER, "aud": CLIENT_ID, "exp": 2000, "nonce": "n1", "sub": "a-31"}
@@ -423,10 +407,10 @@ problem({"iss": ISSUER, "aud": CLIENT_ID, "exp": 2000, "sub": "a-31"}, None, 100
 ```
 
 ### Question
-Four more checks like the first one, in a fixed order. What does `claims.get(...)` give you when a claim is missing?
+Five checks, one after the other, in a fixed order. What does `claims.get(...)` give you when a claim is missing?
 
 ### Logic
-1. `aud` works like `iss`: compare with `!=` and return the name.
+1. `iss`: `if claims.get("iss") != ISSUER: return "iss"`. `aud` works the same way.
 2. `exp`: a missing one is `None`, and `None` cannot be compared with a number. So ask first: `if not claims.get("exp") or now >= claims["exp"]`.
 3. `nonce`: if it is missing **and** your server remembers none, both are `None` and look equal. So ask for `not claims.get("nonce")` first here too.
 4. `sub`: `not claims.get("sub")` is true for a missing one and for an empty text.
@@ -536,12 +520,12 @@ Before there is any admin, the first one is set by hand, with one `UPDATE` in th
 medium | 9 | users, provisioning
 part: From token to user
 
-This `sign_in(claims)` finds people by their email address. So a new colleague with Mia's old address is the admin. Change it:
+Write `sign_in(claims)`. `claims` is a dictionary with `iss`, `sub` and `email`. An older version looked for people by their email address, so a new colleague with Mia's old address was the admin. Yours does it like this:
 
 - It finds the user by `issuer` **and** `subject`.
 - If `active` is `False`, it raises `HTTPException(403, "Switched off")` and changes nothing.
 - Otherwise it stores the email address from the token and returns the id.
-- Somebody new is still added with `add_user`.
+- Somebody new is added with `add_user`, and their id is returned.
 
 ```py given
 from fastapi import HTTPException
@@ -553,14 +537,6 @@ def add_user(issuer, subject, email):
     user = {"id": max(u["id"] for u in USERS) + 1, "issuer": issuer, "subject": subject, "email": email, "role": "user", "active": True}
     USERS.append(user)
     return user
-```
-```py starter
-def sign_in(claims):
-    for user in USERS:
-        if user["email"] == claims["email"]:
-            return user["id"]
-    user = add_user(claims["iss"], claims["sub"], claims["email"])
-    return user["id"]
 ```
 ```py tests
 P = "https://login.provider.example"
@@ -583,10 +559,10 @@ len(USERS) == 5
 Two people can have the same address, one after the other. Two providers can use the same `sub`. Which pair belongs to exactly one person?
 
 ### Logic
-1. Change the condition in the loop: `user["issuer"] == claims["iss"] and user["subject"] == claims["sub"]`.
+1. Go through `USERS` in a loop. The condition is `user["issuer"] == claims["iss"] and user["subject"] == claims["sub"]`.
 2. Inside the `if` you have found the user. Look at `user["active"]` first, before you change anything.
 3. Then store the address and return the id.
-4. The two lines after the loop stay. They are for people who were not found.
+4. After the loop come the people who were not found: call `add_user` and return the id of the new user.
 
 ### Code
 ```py

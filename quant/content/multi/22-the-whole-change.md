@@ -316,14 +316,8 @@ part: Find what is built in
 
 Write `unowned(files)`. `files` is a dictionary: the name of a file, and its text. Return a list of texts such as `"alerts.py:12"` for every line that names a table from `OWNED` but contains no `user_id`. Capital letters make no difference, and lines that are only a comment (they begin with `#`) do not count. Keep the order of the files and of the lines.
 
-```py starter
+```py given
 OWNED = ["price_alerts", "watchlist"]
-
-def unowned(files):
-    found = []
-    for name, text in files.items():
-        ...
-    return found
 ```
 ```py tests
 unowned({"a.py": 'db.execute("SELECT symbol FROM price_alerts")'}) == ["a.py:1"]
@@ -349,8 +343,6 @@ It is the search from the lesson with three changes: several files, small and ca
 
 ### Code
 ```py
-OWNED = ["price_alerts", "watchlist"]
-
 def unowned(files):
     found = []
     for name, text in files.items():
@@ -440,12 +432,12 @@ Write the clean-up into the plan with a date. A crutch that nobody planned to re
 medium | 13 | login, sessions, logout
 part: Then the code
 
-Step 4. The old site has one password for everybody, and a cookie `ok=yes`. Change it:
+Step 4. The old site below has one password for everybody, and a cookie `ok=yes`. Write the new version:
 
 - `POST /login` takes `email` and `password` from the form. `check(email, password)` is given. It returns the user, or `None`.
 - A good login makes a new random session id, stores it in `SESSIONS` with the id of the user, and sends it as the cookie `session`, with `httponly=True`, `secure=True` and `samesite="lax"`. A bad one gets a 401.
-- `GET /me` returns the name of the person. Without a valid session, or if the user was switched off (`active` is `False`), the answer is 401.
-- `POST /logout` ends the session on the server.
+- `current_user` is the function for `Depends`. It returns the user of the session. Without a valid session, or if the user was switched off (`active` is `False`), it raises a 401. `GET /me` in the code after yours uses it.
+- `POST /logout` ends the session on the server. Its status code is 204.
 
 ```py given
 import secrets
@@ -468,10 +460,9 @@ def check(email, password):
     user = next((u for u in USERS.values() if u["email"] == email.strip().lower()), None)
     good = passwords.verify(password, user["hash"] if user else DUMMY)
     return user if user and user["active"] and good else None
-```
-```py starter
 app = FastAPI()
-
+```
+```py now
 @app.post("/login")
 def login(password: Annotated[str, Form()], response: Response):
     if password != "desk":
@@ -483,13 +474,14 @@ def current_user(ok: Annotated[str | None, Cookie()] = None):
         raise HTTPException(401, "Please sign in")
     return {"name": "somebody"}
 
-@app.get("/me")
-def me(user: Annotated[dict, Depends(current_user)]):
-    return user["name"]
-
 @app.post("/logout", status_code=204)
 def logout(response: Response):
     response.delete_cookie("ok")
+```
+```py after
+@app.get("/me")
+def me(user: Annotated[dict, Depends(current_user)]):
+    return user["name"]
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -526,8 +518,6 @@ Four functions, and each of them changes. The word "somebody" has to become a pe
 
 ### Code
 ```py
-app = FastAPI()
-
 @app.post("/login")
 def login(email: Annotated[str, Form()], password: Annotated[str, Form()], response: Response):
     user = check(email, password)
@@ -543,10 +533,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
         raise HTTPException(401, "Please sign in")
     return user
 
-@app.get("/me")
-def me(user: Annotated[dict, Depends(current_user)]):
-    return user["name"]
-
 @app.post("/logout", status_code=204)
 def logout(response: Response, session: Annotated[str | None, Cookie()] = None):
     SESSIONS.pop(session, None)
@@ -558,7 +544,7 @@ On your site `SESSIONS` and `USERS` are tables, so that a restart does not sign 
 hard | 15 | ownership, SQL
 part: Then the code
 
-Step 5. The tables have an owner already, and `User` gives you the number of the person who asks. Change all six endpoints:
+Step 5. The tables have an owner already, and `User` gives you the number of the person who asks. But the six endpoints below do not use it. Write all six anew:
 
 - A stranger gets a 401 everywhere.
 - Everybody sees, adds and deletes only their own rows.
@@ -595,10 +581,9 @@ User = Annotated[int, Depends(current_user)]
 class NewAlert(BaseModel):
     symbol: str
     price: float
-```
-```py starter
 app = FastAPI()
-
+```
+```py now
 @app.get("/alerts")
 def alerts():
     return rows("SELECT alert_id, symbol, price FROM alerts ORDER BY alert_id")
@@ -660,8 +645,6 @@ Each function needs the two changes from the lesson: who is asking, and whose ro
 
 ### Code
 ```py
-app = FastAPI()
-
 @app.get("/alerts")
 def alerts(user_id: User):
     return rows("SELECT alert_id, symbol, price FROM alerts WHERE user_id = ? ORDER BY alert_id", user_id)
@@ -723,7 +706,7 @@ Every one of these lines passes a test with one user. That is why "all tests pas
 hard | 15 | code review, ownership, roles
 part: Read what the AI wrote
 
-This is the change that the AI wrote. It runs, and Mia is happy with it. Close the holes, so that all checks pass. Everything that is right should stay as it is.
+Below is the change that the AI wrote. It runs, and Mia is happy with it. Close the holes, so that all checks pass. Everything that is right should stay as it is. Write the safe version yourself, or copy the code into the editor and repair it there.
 
 ```py given
 import sqlite3
@@ -749,8 +732,9 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
     return SESSIONS[session]
 
 User = Annotated[int, Depends(current_user)]
+app = FastAPI()
 ```
-```py starter
+```py now
 class NewAlert(BaseModel):
     user_id: int
     symbol: str
@@ -759,9 +743,6 @@ class NewAlert(BaseModel):
 def require_admin(user_id: User):
     if USERS[user_id]["role"] != "admin":
         HTTPException(403, "Only for admins")
-
-app = FastAPI()
-admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 
 @app.get("/alerts")
 def alerts(user_id: User, text: str = ""):
@@ -781,6 +762,9 @@ def remove(alert_id: int, user_id: User):
 @app.post("/logout", status_code=204)
 def logout(response: Response):
     response.delete_cookie("session")
+```
+```py after
+admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 
 @admin.get("/users")
 def users():
@@ -829,9 +813,6 @@ def require_admin(user_id: User):
     if USERS[user_id]["role"] != "admin":
         raise HTTPException(403, "Only for admins")
 
-app = FastAPI()
-admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
-
 @app.get("/alerts")
 def alerts(user_id: User, text: str = ""):
     like = f"%{text}%"
@@ -851,12 +832,6 @@ def remove(alert_id: int, user_id: User):
 def logout(response: Response, session: Annotated[str | None, Cookie()] = None):
     SESSIONS.pop(session, None)
     response.delete_cookie("session")
-
-@admin.get("/users")
-def users():
-    return [u["name"] for u in USERS.values()]
-
-app.include_router(admin)
 ```
 Five small changes, and none of them is visible on the page. This is why the tests with a second user are the most valuable part of the whole project.
 

@@ -410,10 +410,6 @@ part: Users, roles and the link between them
 
 Mia asks for a list of everybody who can use the admin page at the moment. Show `name` and `email` of all users who have the role `admin` and are not switched off, sorted by `name`.
 
-```tsql starter
-SELECT u.name, u.email
-FROM users AS u;
-```
 ```tsql hidden
 UPDATE dbo.roles SET name = CASE role_id WHEN 1 THEN 'user' WHEN 2 THEN 'admin' ELSE name END;
 ```
@@ -506,9 +502,6 @@ The table `notes` has the columns `note_id` and `body`, and all old notes are fr
 CREATE TABLE dbo.notes (note_id INT IDENTITY(1,1) PRIMARY KEY, body NVARCHAR(200) NOT NULL);
 INSERT INTO dbo.notes (body) VALUES (N'AAPL looks strong'), (N'Ask about GLD'), (N'NVDA reports on Wednesday');
 ```
-```tsql starter
-SELECT * FROM notes;
-```
 ```tsql verify
 SELECT note_id, user_id, body FROM dbo.notes ORDER BY note_id;
 BEGIN TRY INSERT INTO dbo.notes (body) VALUES (N'Whose is this?'); SELECT 'stored' AS note_without_owner; END TRY BEGIN CATCH SELECT 'refused' AS note_without_owner; END CATCH;
@@ -580,9 +573,6 @@ This `watchlist` still knows only Mia. It has the columns `symbol` and `added_on
 CREATE TABLE dbo.watchlist (symbol VARCHAR(10) NOT NULL CONSTRAINT pk_watchlist PRIMARY KEY, added_on DATE NOT NULL);
 INSERT INTO dbo.watchlist (symbol, added_on) VALUES ('AAPL', '2026-01-02'), ('NVDA', '2026-01-03'), ('GLD', '2026-01-09');
 ```
-```tsql starter
-SELECT * FROM watchlist;
-```
 ```tsql verify
 SELECT user_id, symbol, added_on FROM dbo.watchlist ORDER BY user_id, symbol;
 BEGIN TRY INSERT INTO dbo.watchlist (user_id, symbol, added_on) VALUES (2, 'AAPL', '2026-01-13'); SELECT 'stored' AS ben_follows_aapl; END TRY BEGIN CATCH SELECT 'refused' AS ben_follows_aapl; END CATCH;
@@ -622,11 +612,6 @@ medium | 7 | sessions, JOIN
 part: When a user leaves
 
 Somebody switched off a few users in the past and may have forgotten their sessions. Show `session_id`, `name` and `expires_at` of every session that belongs to a user who is switched off, sorted by `session_id`.
-
-```tsql starter
-SELECT s.session_id, s.expires_at
-FROM sessions AS s;
-```
 
 ### Question
 A session only knows the number of its user. Where do you find out whether this user is switched off, and what they are called?
@@ -688,13 +673,6 @@ The admin page gets a button "switch off". Write the procedure `dbo.switch_off_u
 ```tsql setup
 CREATE TABLE dbo.audit (log_id INT IDENTITY(1,1) PRIMARY KEY, at DATETIME2 NOT NULL DEFAULT SYSDATETIME(), actor_id INT NOT NULL REFERENCES dbo.users (user_id), action VARCHAR(20) NOT NULL, target_id INT NOT NULL REFERENCES dbo.users (user_id));
 ```
-```tsql starter
-CREATE PROCEDURE dbo.switch_off_user
-    @user_id INT,
-    @actor_id INT
-AS
-UPDATE dbo.users SET is_active = 0 WHERE user_id = @user_id;
-```
 ```tsql verify
 EXEC dbo.switch_off_user @user_id = 2, @actor_id = 1;
 EXEC dbo.switch_off_user @actor_id = 1, @user_id = 3;
@@ -704,10 +682,10 @@ SELECT log_id, actor_id, action, target_id FROM dbo.audit ORDER BY log_id;
 ```
 
 ### Question
-The first step is there. Which rows does the second one remove, and what does somebody want to read in the log next year?
+Three steps, three statements. Which rows does the second one remove, and what does somebody want to read in the log next year?
 
 ### Logic
-1. The `DELETE` for the sessions needs the same condition as the `UPDATE`: this user, and nobody else.
+1. The first step is `UPDATE dbo.users SET is_active = 0 WHERE user_id = @user_id;`. The `DELETE` for the sessions needs the same condition as the `UPDATE`: this user, and nobody else.
 2. The `INSERT` names three columns. `log_id` and `at`, the time, are filled in by the database.
 3. Do not mix up the two numbers. `@actor_id` did it, `@user_id` is who it happened to.
 

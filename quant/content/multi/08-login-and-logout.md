@@ -393,7 +393,7 @@ Test this once on purpose: sign in, delete the cookie in the developer tools, an
 easy | 5 | Depends, current user
 part: Who is asking
 
-Everybody can open `GET /watchlist`, even without signing in, and sees the symbols of all people. `current_user` is already there. Use it, so that a stranger gets a 401 and everybody else sees only their own symbols.
+Write the endpoint for `GET /watchlist`. It returns a list with the symbols of the person who is signed in, and with nobody else's. A stranger gets a 401. `current_user` is already there.
 
 ```py given
 from typing import Annotated
@@ -407,11 +407,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
     return user
 app = FastAPI()
 ```
-```py starter
-@app.get("/watchlist")
-def watchlist():
-    return [row["symbol"] for row in WATCHLIST]
-```
 ```py tests
 from fastapi.testclient import TestClient
 def ask(session): r = TestClient(app, cookies={"session": session}).get("/watchlist"); return r.json() if r.status_code == 200 else r.status_code
@@ -423,12 +418,12 @@ TestClient(app).get("/watchlist").status_code == 401
 ```
 
 ### Question
-The endpoint has no parameter at the moment. Which one tells FastAPI to find the user first?
+The endpoint needs one parameter. Which one tells FastAPI to find the user first?
 
 ### Logic
-1. Add the parameter `user: Annotated[dict, Depends(current_user)]`. With it strangers already get their 401.
+1. The parameter is `user: Annotated[dict, Depends(current_user)]`. With it strangers get their 401.
 2. `user["id"]` is the id of the person who asks.
-3. Add an `if` to the list, so that only rows with this `user_id` stay.
+3. Build the list of symbols from `WATCHLIST`, with an `if`, so that only rows with this `user_id` stay.
 
 ### Code
 ```py
@@ -442,20 +437,16 @@ Both halves are needed. The parameter alone keeps strangers out, but Ben would s
 medium | 9 | Depends, current user
 part: Who is asking
 
-Now write `current_user` yourself. It reads the cookie `session`, looks up the session and then the user, and returns the dictionary of the user. In all other cases it raises a 401: no cookie, an unknown session, a user who no longer exists, or a user with `active` set to `False`.
+Now write `current_user` yourself. It is a function for `Depends`. It reads the cookie `session`, looks up the session and then the user, and returns the dictionary of the user. In all other cases it raises a 401: no cookie, an unknown session, a user who no longer exists, or a user with `active` set to `False`.
 
 ```py given
 from typing import Annotated
 from fastapi import Cookie, Depends, FastAPI, HTTPException
 USERS = {1: {"id": 1, "name": "Mia", "active": True}, 2: {"id": 2, "name": "Ben", "active": True}, 4: {"id": 4, "name": "Noor", "active": False}}
 SESSIONS = {"s-mia": 1, "s-ben": 2, "s-noor": 4, "s-gone": 77}
-```
-```py starter
 app = FastAPI()
-
-def current_user():
-    return USERS[1]
-
+```
+```py after
 @app.get("/me")
 def me(user: Annotated[dict, Depends(current_user)]):
     return user["name"]
@@ -474,7 +465,7 @@ ask("s-ben") == 401  # Mia has switched Ben off a moment ago
 ```
 
 ### Question
-At the moment everybody is Mia. Two lookups replace that: from the cookie to the user id, from the id to the user. Each can find nothing.
+It takes two lookups: from the cookie to the user id, from the id to the user. Each can find nothing.
 
 ### Logic
 1. The parameter `session: Annotated[str | None, Cookie()] = None` receives the cookie. The name of the parameter is the name of the cookie.
@@ -484,17 +475,11 @@ At the moment everybody is Mia. Two lookups replace that: from the cookie to the
 
 ### Code
 ```py
-app = FastAPI()
-
 def current_user(session: Annotated[str | None, Cookie()] = None):
     user = USERS.get(SESSIONS.get(session))
     if user is None or not user["active"]:
         raise HTTPException(401, "Please sign in")
     return user
-
-@app.get("/me")
-def me(user: Annotated[dict, Depends(current_user)]):
-    return user["name"]
 ```
 Do not store `active` in the session. Then the server would only see an old copy, and Ben would stay in after he was switched off.
 
@@ -527,24 +512,14 @@ You can check any site for this. Copy the cookie, log out, put the cookie back i
 medium | 9 | logout, sessions
 part: Logout means the server forgets
 
-Complete three functions of the session store:
+Write three functions of the session store:
 
 - `logout(session_id)` ends one session. An unknown id is no error.
 - `logout_everywhere(user_id)` ends all sessions of this user and returns how many there were.
 - `password_changed(user_id, session_id)` is called when a user has changed their password in this session. It ends all **other** sessions of the user.
 
-```py starter
+```py given
 SESSIONS = {}   # session id -> user id
-
-def logout(session_id):
-    ...
-
-def logout_everywhere(user_id):
-    mine = []
-    return len(mine)
-
-def password_changed(user_id, session_id):
-    ...
 ```
 ```py tests
 SESSIONS.update({"a": 2, "b": 2, "c": 3, "d": 2, "e": 1})
@@ -571,8 +546,6 @@ One dictionary, three ways to remove entries: by the id, by the user, by the use
 
 ### Code
 ```py
-SESSIONS = {}   # session id -> user id
-
 def logout(session_id):
     SESSIONS.pop(session_id, None)
 
@@ -620,25 +593,18 @@ The right limits depend on your site. A bank takes minutes, a site for reading n
 medium | 9 | timeouts, sessions
 part: Sessions run out
 
-Complete `user_of(session_id, now)`. A session ends 30 minutes after the last request and 12 hours after its start. Exactly at the limit it is over.
+Write `user_of(session_id, now)`. A session ends 30 minutes after the last request and 12 hours after its start. Exactly at the limit it is over.
 
+- If there is no such session, return `None`.
 - If the session has run out, remove it and return `None`.
 - If it is still good, set its `last_seen` to `now` and return the user id.
 
-```py starter
+```py given
 from datetime import datetime, timedelta
 
 SESSIONS = {}   # session id -> {"user_id", "started", "last_seen"}
 IDLE = timedelta(minutes=30)
 TOTAL = timedelta(hours=12)
-
-def user_of(session_id, now):
-    entry = SESSIONS.get(session_id)
-    if entry is None:
-        return None
-    # has it run out?
-    # if not, remember this request
-    return entry["user_id"]
 ```
 ```py tests
 def at(hour, minute): return datetime(2026, 1, 12, hour, minute)
@@ -666,12 +632,6 @@ There are two limits, counted from different moments: the last request, and the 
 
 ### Code
 ```py
-from datetime import datetime, timedelta
-
-SESSIONS = {}   # session id -> {"user_id", "started", "last_seen"}
-IDLE = timedelta(minutes=30)
-TOTAL = timedelta(hours=12)
-
 def user_of(session_id, now):
     entry = SESSIONS.get(session_id)
     if entry is None:

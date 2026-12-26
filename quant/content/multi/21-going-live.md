@@ -311,21 +311,12 @@ At the login count twice, per IP address and per email address that was typed. O
 medium | 9 | rate limiting, sliding window
 part: Not too many requests
 
-Complete the counter for `Retry-After`. `seconds_to_wait(who, now)` returns 0 if the request may pass, and remembers its time. Otherwise it returns in how many seconds the next one may pass. That is when the oldest request that it remembers is 60 seconds old.
+Write the counter for `Retry-After`: `seconds_to_wait(who, now)`. Everybody has `LIMIT` requests in `WINDOW` seconds. If the request may pass, the function remembers its time and returns 0. Otherwise it returns in how many seconds the next one may pass. That is when the oldest request that it remembers is 60 seconds old.
 
-This version has two mistakes. It never forgets an old request, and it always says 60.
-
-```py starter
+```py given
 LIMIT = 3
 WINDOW = 60   # seconds
 SEEN = {}     # who -> times of the requests that have passed
-
-def seconds_to_wait(who, now):
-    recent = SEEN.get(who, [])
-    if len(recent) < LIMIT:
-        SEEN[who] = recent + [now]
-        return 0
-    return 60
 ```
 ```py tests
 [seconds_to_wait("ben", second) for second in [0, 10, 20]] == [0, 0, 0]
@@ -343,16 +334,12 @@ Which of the remembered times still take a place at `now`? And when does the fir
 
 ### Logic
 1. Keep only the times that are less than 60 seconds old: `[t for t in ... if now - t < WINDOW]`, as in the lesson.
-2. If fewer than 3 are left, everything stays as it is.
+2. If fewer than `LIMIT` are left, store them together with `now` in `SEEN[who]` and return 0.
 3. Otherwise `recent[0]` is the oldest. Its place becomes free at `recent[0] + WINDOW`.
 4. So the time to wait is `recent[0] + WINDOW - now`.
 
 ### Code
 ```py
-LIMIT = 3
-WINDOW = 60   # seconds
-SEEN = {}     # who -> times of the requests that have passed
-
 def seconds_to_wait(who, now):
     recent = [t for t in SEEN.get(who, []) if now - t < WINDOW]
     if len(recent) < LIMIT:
@@ -393,11 +380,11 @@ Look at your own site: F12, then "Network", then click on the first line. All he
 medium | 7 | security headers, middleware
 part: Locks on the way
 
-Complete the middleware, so that every answer has these four headers, also a 404:
+Write a middleware, so that every answer has these four headers, also a 404:
 
-- `X-Content-Type-Options`: do not guess types
-- `Strict-Transport-Security`: only HTTPS, for one year (31536000 seconds)
-- `Content-Security-Policy`: everything only from the own site
+- `X-Content-Type-Options`: `nosniff`, which means: do not guess types
+- `Strict-Transport-Security`: `max-age=31536000`, which means: only HTTPS, for one year
+- `Content-Security-Policy`: `default-src 'self'`, which means: everything only from the own site
 - `Referrer-Policy`: `same-origin`
 
 ```py given
@@ -407,16 +394,6 @@ app = FastAPI()
 def home(): return "Alert desk"
 @app.get("/alerts")
 def alerts(): return ["AAPL above 200"]
-```
-```py starter
-HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-}
-
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    return response
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -432,11 +409,11 @@ web.get("/alerts").json() == ["AAPL above 200"]
 ```
 
 ### Question
-Two things are missing: three entries in the dictionary, and the line that writes the dictionary into the answer.
+Two steps: a dictionary with the four headers, and a middleware that writes it into every answer.
 
 ### Logic
 1. The table in the lesson has the value for each header. The names must be exact, or the browser ignores them without a word.
-2. The answer is there after `await call_next(request)`. Between this line and the `return` you can still change it.
+2. A middleware is an `async` function with `request` and `call_next`, below `@app.middleware("http")`. The answer is there after `response = await call_next(request)`. Between this line and the `return` you can still change it.
 3. `response.headers.update(HEADERS)` writes all of them.
 
 ### Code
@@ -484,21 +461,15 @@ There are free programs that search a repository for secrets. Run one before the
 easy | 6 | pydantic_settings, secrets
 part: Secrets stay out of the code
 
-In these settings the password of the database is the default value. So it is in git, and nobody notices if the server forgets to set the right one. Change the class:
+In the old settings the password of the database was a default value in the code. So it was in git, and nobody noticed when the server forgot to set the right one. Write the class `Settings` (a `BaseSettings`) with two fields:
 
-- `database_password` has no default any more. Without the variable `DATABASE_PASSWORD` the program does not start.
-- When the settings are printed, the password is hidden.
-- `session_hours` stays as it is.
+- `database_password` has no default. Without the variable `DATABASE_PASSWORD` the program does not start. When the settings are printed, the password is hidden.
+- `session_hours` is a whole number, and 8 if nobody sets it.
 
 ```py given
 import os
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings
-```
-```py starter
-class Settings(BaseSettings):
-    database_password: str = "Winter2025"
-    session_hours: int = 8
 ```
 ```py tests
 from pydantic import ValidationError
@@ -518,8 +489,9 @@ start(DATABASE_PASSWORD="blue-7", SESSION_HOURS="12").session_hours == 12
 What makes a field of a model required, and which type hides its value?
 
 ### Logic
-1. A field without `= ...` is required. Take the default away.
-2. The type `SecretStr` instead of `str` shows only stars when it is printed.
+1. A field without `= ...` is required.
+2. The type `SecretStr` shows only stars when it is printed.
+3. The second field has the type `int` and the default 8.
 
 ### Code
 ```py
@@ -610,9 +582,9 @@ Add, fill, use, require, remove. This order fits every change of a table that is
 medium | 10 | migration, checks
 part: Switch over without locking anybody out
 
-Before Mia puts the new code online, she runs a small program that looks for problems. An empty list means: go. Complete `problems(db)`. It adds these texts, in this order:
+Before Mia puts the new code online, she runs a small program that looks for problems. An empty list means: go. Write `problems(db)`. It returns a list with these texts, in this order, each one only if it is true:
 
-- `"2 alerts without an owner"`, with the right number. This one is done.
+- `"2 alerts without an owner"`, with the right number: rows in `price_alerts` whose `user_id` is `NULL`
 - `"1 alerts of unknown users"`: alerts whose `user_id` is not in the table `users`
 - `"no active admin"`: nobody in `users` has the role `admin` **and** `active = 1`
 
@@ -630,16 +602,6 @@ def desk(alerts, users):
     return db
 def count(db, query): return db.execute(query).fetchone()[0]
 ```
-```py starter
-def problems(db):
-    found = []
-    n = count(db, "SELECT COUNT(*) FROM price_alerts WHERE user_id IS NULL")
-    if n > 0:
-        found.append(f"{n} alerts without an owner")
-    # alerts of unknown users
-    # no active admin
-    return found
-```
 ```py tests
 MIA, BEN, NOOR = (1, "admin", 1), (2, "user", 1), (4, "user", 0)
 problems(desk([(55, 1), (56, 2)], [MIA, BEN])) == []
@@ -652,12 +614,13 @@ problems(desk([(55, None), (56, 9), (57, 8)], [NOOR])) == ["1 alerts without an 
 ```
 
 ### Question
-Two more questions to the database. Which one counts something that must not be there, and which one counts something that must be there?
+Three questions to the database. Which ones count something that must not be there, and which one counts something that must be there?
 
 ### Logic
-1. Unknown users: `SELECT COUNT(*) FROM price_alerts WHERE user_id NOT IN (SELECT user_id FROM users)`. Add the text if the number is greater than 0, as above.
-2. An alert without an owner is not counted a second time, because `NULL` is never "not in" a list.
-3. Admin: count the users with `role = 'admin' AND active = 1`. Here the problem is there if the number **is** 0.
+1. No owner: `SELECT COUNT(*) FROM price_alerts WHERE user_id IS NULL`. Add the text if the number is greater than 0.
+2. Unknown users: `SELECT COUNT(*) FROM price_alerts WHERE user_id NOT IN (SELECT user_id FROM users)`. The rest works in the same way.
+3. An alert without an owner is not counted a second time, because `NULL` is never "not in" a list.
+4. Admin: count the users with `role = 'admin' AND active = 1`. Here the problem is there if the number **is** 0.
 
 ### Code
 ```py

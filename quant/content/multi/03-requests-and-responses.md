@@ -307,14 +307,14 @@ Look at real ones: press F12 in your browser, open "Network", load a page and cl
 medium | 7 | FastAPI, query
 part: Read a request
 
-Give `GET /signals` two options:
+Write the endpoint for `GET /signals`. It returns all signals, and it has two options:
 
 - `?symbol=NVDA` returns only the signals of that symbol. `?symbol=nvda` does the same.
 - `?limit=2` returns only the first two of what is left.
 
 Both may be used at once, and both may be missing.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -325,11 +325,6 @@ SIGNALS = [
     {"id": 4, "symbol": "GLD"},
     {"id": 5, "symbol": "NVDA"},
 ]
-
-@app.get("/signals")
-def signals():
-    rows = SIGNALS
-    return rows
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -355,17 +350,6 @@ Two options, each with the default "not used". In which order do you apply them 
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-SIGNALS = [
-    {"id": 1, "symbol": "AAPL"},
-    {"id": 2, "symbol": "NVDA"},
-    {"id": 3, "symbol": "NVDA"},
-    {"id": 4, "symbol": "GLD"},
-    {"id": 5, "symbol": "NVDA"},
-]
-
 @app.get("/signals")
 def signals(symbol: str | None = None, limit: int | None = None):
     rows = SIGNALS
@@ -381,19 +365,13 @@ def signals(symbol: str | None = None, limit: int | None = None):
 easy | 5 | header, Annotated
 part: Read a request
 
-Browsers send a header `Accept-Language` with the language somebody likes to read, for example `de-DE`. The page should greet people in German if the header starts with `de`, and in English otherwise, also when the header is missing. At the moment it is always English, because FastAPI looks for the value in the wrong place. Change that.
+Browsers send a header `Accept-Language` with the language somebody likes to read, for example `de-DE`. Write the endpoint for `GET /hello`. It answers `"Hallo"` if the header starts with `de`, and `"Hello"` otherwise, also when the header is missing.
 
-```py starter
+```py given
 from typing import Annotated
 from fastapi import FastAPI, Header
 
 app = FastAPI()
-
-@app.get("/hello")
-def hello(accept_language: str = "en"):
-    if accept_language.startswith("de"):
-        return "Hallo"
-    return "Hello"
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -409,15 +387,11 @@ Where does FastAPI look for a simple parameter without a gap in the address? And
 ### Logic
 1. A simple parameter comes from the query. Here it should come from the headers.
 2. `Annotated` has two halves: the kind of value, and the place it comes from.
-3. The default stays where it is, behind the `=`. It counts when the header is missing.
+3. The default stands behind the `=`: `= "en"`. It counts when the header is missing.
+4. `accept_language.startswith("de")` decides between the two words.
 
 ### Code
 ```py
-from typing import Annotated
-from fastapi import FastAPI, Header
-
-app = FastAPI()
-
 @app.get("/hello")
 def hello(accept_language: Annotated[str, Header()] = "en"):
     if accept_language.startswith("de"):
@@ -460,7 +434,7 @@ Ben's connection is bad, so some requests are sent twice. Write two endpoints fo
 - `PUT /watchlist/{symbol}` puts a symbol on the list. Sent twice, it is on the list once.
 - `DELETE /watchlist/{symbol}` takes it off. If it is not on the list, nothing happens, and that is no error.
 
-```py starter
+```py given
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -469,12 +443,6 @@ WATCHLIST = []
 @app.get("/watchlist")
 def show():
     return WATCHLIST
-
-@app.put("/watchlist/{symbol}")
-def add(symbol: str):
-    WATCHLIST.append(symbol)
-
-# DELETE /watchlist/{symbol}
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -499,15 +467,6 @@ Both requests describe how things should be afterwards: "NVDA is on the list", "
 
 ### Code
 ```py
-from fastapi import FastAPI
-
-app = FastAPI()
-WATCHLIST = []
-
-@app.get("/watchlist")
-def show():
-    return WATCHLIST
-
 @app.put("/watchlist/{symbol}")
 def add(symbol: str):
     if symbol not in WATCHLIST:
@@ -602,12 +561,12 @@ AI-written code does this often. A test that only reads the text does not notice
 medium | 8 | 201, 409
 part: The status code says how it went
 
-Mia creates accounts with `POST /accounts`. The endpoint works, but it never says no and it always answers 200. Change it:
+Mia creates accounts with `POST /accounts`. Write the endpoint. It receives a `NewAccount`:
 
-- A new name is added, and the status code is 201.
+- A new name is added to `ACCOUNTS`, the status code is 201, and the answer is a dictionary such as `{"name": "Leo"}`.
 - If the name is already in `ACCOUNTS`, the status code is 409 and nothing is added.
 
-```py starter
+```py given
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -616,11 +575,6 @@ ACCOUNTS = ["Mia", "Ben"]
 
 class NewAccount(BaseModel):
     name: str
-
-@app.post("/accounts")
-def create(account: NewAccount):
-    ACCOUNTS.append(account.name)
-    return {"name": account.name}
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -643,15 +597,6 @@ Two codes: one for the good case, one for the bad case. Where does each of them 
 
 ### Code
 ```py
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-
-app = FastAPI()
-ACCOUNTS = ["Mia", "Ben"]
-
-class NewAccount(BaseModel):
-    name: str
-
 @app.post("/accounts", status_code=201)
 def create(account: NewAccount):
     if account.name in ACCOUNTS:
@@ -690,21 +635,15 @@ You will not find this mistake on your own computer, because there is no proxy. 
 medium | 8 | middleware, headers
 part: Headers and stored copies
 
-Write the header into every answer, in one place. The middleware is prepared, but it does nothing yet:
+Write a middleware that puts one header into every answer, in one place for all addresses:
 
 - Every answer gets `Cache-Control: no-store`.
 - Only for addresses that start with `/public/` it is `Cache-Control: max-age=60`.
 
-```py starter
+```py given
 from fastapi import FastAPI, Request
 
 app = FastAPI()
-
-@app.middleware("http")
-async def copies(request: Request, call_next):
-    response = await call_next(request)
-    # write the header here
-    return response
 
 @app.get("/me")
 def me():
@@ -729,16 +668,13 @@ web.get("/publicity").headers.get("cache-control") == "no-store"
 You have the response in your hands before it leaves. Which two values are possible, and what decides between them?
 
 ### Logic
-1. The address is in `request.url.path`. It is a text, so `.startswith("/public/")` works.
-2. Set `response.headers["Cache-Control"]` to one of the two values.
-3. `no-store` is the normal case, `max-age=60` is the exception. If somebody forgets to think about a new address, nothing leaks.
+1. A middleware is an `async` function with `request` and `call_next`, and `@app.middleware("http")` stands above it. `response = await call_next(request)` gives you the answer. Return it at the end.
+2. The address is in `request.url.path`. It is a text, so `.startswith("/public/")` works.
+3. Set `response.headers["Cache-Control"]` to one of the two values.
+4. `no-store` is the normal case, `max-age=60` is the exception. If somebody forgets to think about a new address, nothing leaks.
 
 ### Code
 ```py
-from fastapi import FastAPI, Request
-
-app = FastAPI()
-
 @app.middleware("http")
 async def copies(request: Request, call_next):
     response = await call_next(request)
@@ -747,13 +683,5 @@ async def copies(request: Request, call_next):
     else:
         response.headers["Cache-Control"] = "no-store"
     return response
-
-@app.get("/me")
-def me():
-    return {"name": "Ben"}
-
-@app.get("/public/signals")
-def signals():
-    return ["AAPL", "NVDA"]
 ```
 Closed is the normal case, open is the exception. You will use the same idea for roles and for the list of public pages.

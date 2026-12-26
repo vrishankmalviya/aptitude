@@ -111,7 +111,15 @@ def _problem(e):
     p = {'type': 'error', 'message': short.splitlines()[-1], 'text': ''.join(t.format(chain=False)).strip(), 'line': line}
     if frames and all(f.filename == 'checks' for f in frames): p['text'] = short # it never got into the learner's code: the way there only repeats the check
     if type(e) is NameError and e.name and frames and frames[-1].filename == 'checks': p.update(missing=e.name, message=f'The checks use {e.name}, but your code has nothing with that name. Compare it with the question.'); p['text'] = p['message']
+    if isinstance(e, _Missing): p['message'] = p['text'] = f'The code that comes after yours uses {e.name}, but your code has nothing with that name. Compare it with the question.'
     return p
+
+class _Missing(NameError): pass
+def _needs(src, ns):
+    '''The later code may need a name only when a page is opened. Say at once that it is missing.'''
+    t = list(ast.walk(ast.parse(src))); own = {n.id for n in t if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {n.arg for n in t if isinstance(n, ast.arg)} | {n.name for n in t if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))} | {(a.asname or a.name).split('.')[0] for n in t if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    for n in t:
+        if isinstance(n, ast.Name) and n.id not in own and n.id not in ns and not hasattr(builtins, n.id): raise _Missing(n.id, name=n.id)
 
 def _exec(src, name, ns, show_last):
     linecache.cache[name] = (len(src), None, src.splitlines(True), name)
@@ -167,13 +175,14 @@ def _clean(): # one Python serves every run of the page: put back what a program
     if 'decimal' in m: m['decimal'].setcontext(m['decimal'].DefaultContext.copy())
     if 'numpy' in m: m['numpy'].seterr(divide='warn', over='warn', under='ignore', invalid='warn')
 
-def desk_run(given, code, tests, emit):
+def desk_run(given, code, tests, emit, after=None):
     global _emit; _emit = emit; out, err = _Out('text'), _Out('err'); old = sys.stdout, sys.stderr; sys.stdout, sys.stderr = out, err; res = {'checks': []}
     ns = {'__name__': '__main__', '__builtins__': builtins, 'chart': chart, 'raises': raises, 'near': near, 'within': within, 'output': lambda: ''.join(out.all)}; import random; random.seed(7)
     if 'numpy' in sys.modules: sys.modules['numpy'].random.seed(7)
     try:
         if given: _exec(given, 'given code', ns, False)
         _exec(code, 'your code', ns, tests is None); out.flush()
+        if after: _needs(after, ns); _exec(after, 'given code', ns, False)
         if tests is not None:
             res['checks'] = _checks(tests, ns, out); gone = {c.pop('missing', None) for c in res['checks']}
             if len(gone) == 1 and None not in gone: c = res['checks'][0]; res = {'checks': [], 'error': {'type': 'error', 'text': c['error'], 'message': c['error'], 'line': None}} # every check fails for the same reason: say it once
@@ -189,15 +198,15 @@ export class PythonRunner {
   constructor(py, wheels) { this.py = py; this.wheels = wheels; py.runPython(HARNESS); this.fn = py.globals.get('desk_run'); }
   /* Fetches the packages a program imports. It happens before the clock of a run starts, because a slow connection is no endless loop. */
   async prepare({ code, q = {}, lang = 'py' }, tell = () => {}) {
-    const all = [q.given?.[lang], code, q.tests?.[lang]].filter(Boolean).join('\n'), quiet = { messageCallback() {}, errorCallback: (m) => { this.trouble = String(m); } }; this.trouble = ''; if (/^\s*(import|from) (pandas|numpy)\b/m.test(all) && !this.py.loadedPackages.pandas) tell(/\bpandas\b/.test(all) ? 'Getting pandas, about 10 MB' : 'Getting numpy, about 3 MB');
+    const all = [q.given?.[lang], code, q.after?.[lang], q.tests?.[lang]].filter(Boolean).join('\n'), quiet = { messageCallback() {}, errorCallback: (m) => { this.trouble = String(m); } }; this.trouble = ''; if (/^\s*(import|from) (pandas|numpy)\b/m.test(all) && !this.py.loadedPackages.pandas) tell(/\bpandas\b/.test(all) ? 'Getting pandas, about 10 MB' : 'Getting numpy, about 3 MB');
     try { const { from, own } = needs(all); if (from.length || own.length) await prepare(this.py, all, this.wheels, quiet, tell); await this.py.loadPackagesFromImports(all, quiet); if (/\bzoneinfo\b|\btz_|\btz=/.test(all)) await this.py.loadPackage('tzdata', quiet); } catch (e) { this.trouble = String(e); }
   }
-  go(given, code, tests, emit) {
-    const r = JSON.parse(this.fn(given || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s)))); if (this.trouble && /^ModuleNotFoundError/.test(r.error?.message)) r.error = { type: 'error', message: r.error.message, text: `${r.error.message}\nThis package has to be downloaded once. Check your internet connection and run it again.`, line: r.error.line }; return r;
+  go(q, lang, code, tests, emit) {
+    const r = JSON.parse(this.fn(q.given?.[lang] || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s)), q.after?.[lang] || undefined)); if (this.trouble && /^ModuleNotFoundError/.test(r.error?.message)) r.error = { type: 'error', message: r.error.message, text: `${r.error.message}\nThis package has to be downloaded once. Check your internet connection and run it again.`, line: r.error.line }; return r;
   }
-  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q.given?.[lang], code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
+  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
   async check({ code, q, lang = 'py' }, emit = () => {}) {
-    await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q.given?.[lang], code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
+    await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
     const broken = rules(q, code, 'py'); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
   }
 }

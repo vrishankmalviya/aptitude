@@ -418,21 +418,16 @@ WHERE user_id = 2 OR 1 = 1;
 easy | 4 | SELECT, WHERE, ORDER BY
 part: Rows and columns
 
-The admin page needs a list of the people who can sign in. The query below shows everybody. Add two lines: only users with `is_active` 1, sorted by `name`.
-
-```tsql starter
-SELECT name, email
-FROM users;
-```
+The admin page needs a list of the people who can sign in. Show `name` and `email` from the table `users`, only of users with `is_active` 1, sorted by `name`.
 
 ### Question
-You see the name and the address of every user. Noor was switched off and should not be there. Which line picks rows, and which line sorts them?
+The two columns alone would show every user. Noor was switched off and should not be there. Which line picks rows, and which line sorts them?
 
 ### Logic
 1. `WHERE` picks the rows. It comes after `FROM`.
 2. `is_active` is a number, 1 or 0, so it needs no quotes.
 3. `ORDER BY` comes last.
-4. The `;` ends the statement, so it moves to the end of the last line.
+4. The `;` ends the statement, so it stands at the end of the last line.
 
 ### Code
 ```tsql
@@ -447,18 +442,13 @@ You may use a column in `WHERE` that you do not show. The page does not need to 
 easy | 6 | NULL, WHERE, ORDER BY
 part: Rows and columns
 
-Ben is user 2. Show `alert_id`, `symbol` and `price` of his alerts that are still waiting, the highest price first. An alert is waiting as long as its `fired_at` is `NULL`.
-
-```tsql starter
-SELECT *
-FROM price_alerts;
-```
+Ben is user 2. From the table `price_alerts`, show `alert_id`, `symbol` and `price` of his alerts that are still waiting, the highest price first. An alert is waiting as long as its `fired_at` is `NULL`.
 
 ### Question
 Two things must be true for a row: it belongs to Ben, and it has not gone off yet. How do you ask for a value that is not there?
 
 ### Logic
-1. Name the three columns instead of the star.
+1. Name the three columns behind `SELECT`.
 2. Connect the two conditions with `AND`.
 3. Ask for the missing time with `IS NULL`. `= NULL` is never true.
 4. Highest first is `DESC`.
@@ -512,9 +502,6 @@ Two things happened this morning. Write one statement for each.
 1. Asha (user 3) wants a new alert. It gets the number 90: `MSFT`, `below`, 390.
 2. NVDA was split. Every share became four, and the price fell to a quarter. Divide the price of every `NVDA` alert that is still waiting by 4. Alerts that have already gone off stay as they are.
 
-```tsql starter
-SELECT * FROM price_alerts;
-```
 ```tsql verify
 SELECT alert_id, user_id, symbol, direction, price, fired_at FROM dbo.price_alerts ORDER BY alert_id;
 ```
@@ -572,21 +559,13 @@ The keys are the last safety net. They catch what your Python code forgot, also 
 medium | 9 | CREATE TABLE, keys
 part: Keys
 
-Users will get a report by mail. Create the table `reports`. The columns are there already, the rules are missing:
+Users will get a report by mail. Create the table `reports` with four columns:
 
-- `report_id` is the primary key, and the database gives out the numbers: 1, 2, 3 and so on
-- `user_id` is required and must be a user who exists
-- `title` is required
-- `sent_at` may be empty
+- `report_id INT` is the primary key, and the database gives out the numbers: 1, 2, 3 and so on
+- `user_id INT` is required and must be a user who exists
+- `title NVARCHAR(80)` is required
+- `sent_at DATETIME2` may be empty
 
-```tsql starter
-CREATE TABLE reports (
-    report_id INT,
-    user_id INT,
-    title NVARCHAR(80),
-    sent_at DATETIME2 NULL
-);
-```
 ```tsql verify
 BEGIN TRY INSERT INTO dbo.reports (user_id, title) VALUES (1, 'Week 1'), (3, 'Week 1'); END TRY BEGIN CATCH END CATCH;
 SELECT report_id, user_id, title, sent_at FROM dbo.reports ORDER BY report_id;
@@ -622,16 +601,11 @@ part: Two tables at once
 
 The admin page shows all alerts that are still waiting, but only with the number of the owner. Show `name`, `symbol`, `direction` and `price` instead. Sort by `name`, and for the same name by `alert_id`.
 
-```tsql starter
-SELECT a.user_id, a.symbol, a.direction, a.price
-FROM price_alerts AS a;
-```
-
 ### Question
 The name is in `users`. What do the two tables have in common, so that the database can put the right rows together?
 
 ### Logic
-1. Add the second table with `JOIN users AS u`.
+1. Start with `FROM price_alerts AS a` and add the second table with `JOIN users AS u`.
 2. `ON u.user_id = a.user_id` connects an alert with its owner.
 3. Then pick the alerts that wait. `WHERE` comes after the `JOIN`.
 4. Sort by `u.name, a.alert_id`.
@@ -651,11 +625,6 @@ medium | 9 | LEFT JOIN, COUNT, GROUP BY
 part: Two tables at once
 
 The admin wants to know who uses the alerts. Show `name` and `alerts`, the number of alerts, for every user who is switched on. People without an alert are in the list with a 0. Most alerts first, and for the same number by `name`.
-
-```tsql starter
-SELECT u.name
-FROM users AS u;
-```
 
 ### Question
 Leo has no alert and must still be in the list. Which table comes first, and what do you count so that he gets a 0 and not a 1?
@@ -686,13 +655,6 @@ order: yes
 
 The backend needs the waiting alerts of one user. Write the procedure `dbo.waiting_for` with the parameter `@user_id INT`. It returns `alert_id`, `symbol`, `direction` and `price` of the alerts of this user that have not gone off, sorted by `alert_id`.
 
-```tsql starter
-CREATE PROCEDURE dbo.waiting_for
-    @user_id INT
-AS
-SELECT alert_id
-FROM dbo.price_alerts;
-```
 ```tsql verify
 EXEC dbo.waiting_for @user_id = 1;
 EXEC dbo.waiting_for @user_id = 99;
@@ -701,10 +663,10 @@ EXEC dbo.waiting_for @user_id = 2;
 ```
 
 ### Question
-The shape is there, but at the moment everybody gets the alerts of everybody. Your procedure is called for the users 1, 3 and 2, and for user 99, who does not exist.
+Without a condition, everybody would get the alerts of everybody. Your procedure is called for the users 1, 3 and 2, and for user 99, who does not exist.
 
 ### Logic
-1. Name the four columns.
+1. The shape is `CREATE PROCEDURE dbo.waiting_for @user_id INT AS`, and then the query with the four columns.
 2. Two conditions: the owner is `@user_id`, and `fired_at` is `NULL`.
 3. Sort by `alert_id`.
 4. For user 99 no row fits. The answer is an empty list, not an error.

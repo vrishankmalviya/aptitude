@@ -283,17 +283,12 @@ Two ways out: a random number that the server looks up (session), or a seal that
 easy | 4 | cookies, Annotated
 part: The browser shows a cookie
 
-Some people like a dark page. Their browser has a cookie with the name `theme`, for example `theme=dark`. `GET /theme` should return its value, and `"light"` for a browser without the cookie. At the moment it looks in the wrong place. Change the parameter.
+Some people like a dark page. Their browser has a cookie with the name `theme`, for example `theme=dark`. Write the endpoint for `GET /theme`. It returns the value of the cookie, and `"light"` for a browser without it.
 
 ```py given
 from typing import Annotated
 from fastapi import Cookie, FastAPI
 app = FastAPI()
-```
-```py starter
-@app.get("/theme")
-def show_theme(theme: str = "light"):
-    return theme
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -306,13 +301,13 @@ ask({}, "/theme?theme=dark") == "light"
 ```
 
 ### Question
-Where does FastAPI look for `theme` now, and which note tells it to look into the cookies?
+Where does FastAPI look for a plain parameter `theme`, and which note tells it to look into the cookies?
 
 ### Logic
 1. A plain `theme: str` is read from the address, after the `?`.
 2. `Cookie()` is the note that says: take it from the cookie with this name.
 3. The note is put on the type with `Annotated[str, Cookie()]`.
-4. The `= "light"` at the end stays. It is the value for browsers without the cookie.
+4. `= "light"` at the end is the value for browsers without the cookie.
 
 ### Code
 ```py
@@ -326,18 +321,13 @@ A color may live in a plain cookie. If somebody changes it, they get another col
 easy | 5 | cookies, HttpOnly, Secure, SameSite
 part: The browser shows a cookie
 
-Complete `POST /login`. It sets a cookie with the name `session` and the value `NEW_ID`. JavaScript cannot read it, it is only sent over HTTPS, it is not sent with a POST from other sites (`lax`), and it lives for 8 hours.
+Write the endpoint for `POST /login`. It sets a cookie with the name `session` and the value `NEW_ID`. JavaScript cannot read it, it is only sent over HTTPS, it is not sent with a POST from other sites (`lax`), and it lives for 8 hours. The answer is `{"ok": True}`.
 
-```py starter
+```py given
 from fastapi import FastAPI, Response
 
 app = FastAPI()
 NEW_ID = "s-3f9a71c0"
-
-@app.post("/login")
-def login(response: Response):
-    # set the cookie here
-    return {"ok": True}
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -354,17 +344,12 @@ parts[0] == "session=s-3f9a71c0"
 One call sets the cookie. Each wish in the text is one argument of it.
 
 ### Logic
-1. `response.set_cookie(name, value, ...)` writes the header `Set-Cookie`.
+1. With a parameter `response: Response` the endpoint gets the answer before it leaves. `response.set_cookie(name, value, ...)` writes the header `Set-Cookie`.
 2. "JavaScript cannot read it" is `httponly`, "only over HTTPS" is `secure`.
 3. `max_age` counts in seconds. 8 hours are `8 * 3600`.
 
 ### Code
 ```py
-from fastapi import FastAPI, Response
-
-app = FastAPI()
-NEW_ID = "s-3f9a71c0"
-
 @app.post("/login")
 def login(response: Response):
     response.set_cookie("session", NEW_ID, httponly=True, secure=True, samesite="lax", max_age=8 * 3600)
@@ -407,20 +392,10 @@ Write the three functions of a session store:
 - `user_of(session_id)` returns the user id, or `None` if there is no such session. For a browser without a cookie it is called with `None`.
 - `end(session_id)` removes the session. If it is already gone, nothing happens.
 
-```py starter
+```py given
 import secrets
 
 SESSIONS = {}   # session id -> user id
-
-def start(user_id):
-    session_id = ...
-    return session_id
-
-def user_of(session_id):
-    return ...
-
-def end(session_id):
-    ...
 ```
 ```py tests
 a = start(2)
@@ -448,10 +423,6 @@ A dictionary from the random id to the user. Ben can have two sessions at once, 
 
 ### Code
 ```py
-import secrets
-
-SESSIONS = {}   # session id -> user id
-
 def start(user_id):
     session_id = secrets.token_urlsafe(32)
     SESSIONS[session_id] = user_id
@@ -495,15 +466,10 @@ Two dangers are left: a stolen token, and a key that gets out. Whoever has the k
 medium | 6 | JWT, base64
 part: A token: the server signs
 
-Show that a token is no safe place for secrets. Complete `peek(token)`. It returns the data of a JWT as a dictionary, **without** the key and without the package `jwt`.
+Show that a token is no safe place for secrets. Write `peek(token)`. It returns the data of a JWT as a dictionary, **without** the key and without the package `jwt`.
 
-```py starter
+```py given
 import base64, json
-
-def peek(token):
-    middle = token     # take only the second of the three parts
-    data = b"{}"       # decode the middle part here
-    return json.loads(data)
 ```
 ```py tests
 import jwt
@@ -519,12 +485,10 @@ Cut the token at the dots, take the part in the middle, and turn the base64 back
 ### Logic
 1. `token.split(".")` gives a list with three parts. The data are the part with the index 1.
 2. `base64.urlsafe_b64decode(...)` turns it back. Add `"=="` to the end first, as in the lesson.
-3. `json.loads` is already there. It makes a dictionary from the JSON text.
+3. `json.loads` makes a dictionary from the JSON text.
 
 ### Code
 ```py
-import base64, json
-
 def peek(token):
     middle = token.split(".")[1]
     data = base64.urlsafe_b64decode(middle + "==")
@@ -536,7 +500,7 @@ That is all it takes. A token may say "user 2, valid until six o'clock", but nev
 hard | 9 | HMAC, signatures
 part: A token: the server signs
 
-`sign(user_id)` makes a small token that looks like `2.<seal>`. `check(token)` should return the user id as a number. At the moment it believes everything. Change it: it returns the number only if the seal fits, otherwise `None`. It must survive any text that a stranger sends, also one without a dot or with letters such as `ä`.
+`sign(user_id)` makes a small token that looks like `2.<seal>`. Write `check(token)`. It returns the user id as a number, but only if the seal fits, otherwise `None`. It must survive any text that a stranger sends, also one without a dot or with letters such as `ä`.
 
 ```py given
 import hashlib, hmac
@@ -545,11 +509,6 @@ def mark(text):
     return hmac.new(KEY, text.encode(), hashlib.sha256).hexdigest()
 def sign(user_id):
     return f"{user_id}.{mark(str(user_id))}"
-```
-```py starter
-def check(token):
-    text, dot, seal = token.partition(".")
-    return int(text)
 ```
 ```py tests
 t = sign(2)

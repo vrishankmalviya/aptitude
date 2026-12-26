@@ -307,7 +307,7 @@ Use random ids if you like, as a second layer. The owner check is the first one.
 medium | 9 | ownership, 404
 part: Put the owner into the query
 
-This endpoint changes the price of an alert (`PUT` is the method for "replace it"). At the moment it changes the alert of anybody. Fix it: it may only touch an alert that belongs to the person who asks. For an alert that does not exist, and for somebody else's, the answer is 404 and nothing changes. On success it returns the alert with `alert_id`, `symbol` and `price`, as it does now.
+Write the endpoint for `PUT /alerts/{alert_id}?price=210` (`PUT` is the method for "replace it"). It changes the price of an alert in the table `price_alerts`, but only if the alert belongs to the person who asks. For an alert that does not exist, and for somebody else's, the answer is 404 and nothing changes. On success it returns the alert as a dictionary with `alert_id`, `symbol` and `price`.
 
 ```py given
 from typing import Annotated
@@ -325,13 +325,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 User = Annotated[int, Depends(current_user)]
 app = FastAPI()
 ```
-```py starter
-@app.put("/alerts/{alert_id}")
-def change(alert_id: int, price: float, user_id: User):
-    db.execute("UPDATE price_alerts SET price = ? WHERE alert_id = ?", (price, alert_id))
-    row = db.execute("SELECT alert_id, symbol, price FROM price_alerts WHERE alert_id = ?", (alert_id,)).fetchone()
-    return dict(row)
-```
 ```py tests
 from fastapi.testclient import TestClient
 def put(user, alert, price): r = TestClient(app, cookies={"session": str(user)}, raise_server_exceptions=False).put(f"/alerts/{alert}?price={price}"); return r.status_code, r.json() if r.status_code == 200 else None
@@ -346,12 +339,13 @@ put(1, 56, 1) == (404, None)
 ```
 
 ### Question
-The update changes any row with this number. It must only change it if the owner is right, and you must notice when it changed nothing.
+An `UPDATE` with only the number of the alert would change it for anybody. It must only change the row if the owner is right, and you must notice when it changed nothing.
 
 ### Logic
-1. Add `AND user_id = ?` to the `UPDATE`, and `user_id` to the values in the brackets. The order of the values is the order of the `?`.
+1. `UPDATE price_alerts SET price = ? WHERE alert_id = ? AND user_id = ?`, with the three values in the brackets behind it. The order of the values is the order of the `?`.
 2. Keep the result: `done = db.execute(...)`. `done.rowcount` says how many rows were changed. 0 means: not there, or not yours.
-3. In that case raise a 404. After this line you know that the row is theirs, so the `SELECT` is safe.
+3. In that case raise a 404. After this line you know that the row is theirs.
+4. Read the three columns with a `SELECT` and return `dict(row)`.
 
 ### Code
 ```py
@@ -394,7 +388,7 @@ For alerts this may not matter. For "does this customer have an account" or "is 
 medium | 9 | mass assignment, Pydantic
 part: Never ask the browser who it is
 
-`PATCH /me` lets people change their name and time zone. At the moment it takes everything that is sent, and Ben made himself an admin. Change it so that only `name` and `timezone` can be changed, each one only if it was sent. This time do not drop other fields silently: they must lead to an error 422. For that, a Pydantic model needs the line `model_config = ConfigDict(extra="forbid")`.
+Write the endpoint for `PATCH /me`. It lets people change their `name` and `timezone`, each one only if it was sent, and returns the whole user. An older version took everything that was sent, and Ben made himself an admin. So any other field must lead to an error 422, and is not dropped silently. For that, a Pydantic model needs the line `model_config = ConfigDict(extra="forbid")`.
 
 ```py given
 from typing import Annotated
@@ -406,12 +400,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
     return USERS[int(session)]
 User = Annotated[dict, Depends(current_user)]
 app = FastAPI()
-```
-```py starter
-@app.patch("/me")
-async def change(request: Request, user: User):
-    user.update(await request.json())
-    return user
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -433,7 +421,7 @@ Describe what may be sent with a model that has only these two fields. Then copy
 ### Logic
 1. Write a class that is a `BaseModel`, with `name: str | None = None` and `timezone: str | None = None`.
 2. The line with `extra="forbid"` stands in the class as well, above the fields. It turns every other field into a 422.
-3. The endpoint takes the model as a parameter instead of `request`. `async` is not needed any more.
+3. The endpoint takes the model as one parameter and `user: User` as the other.
 4. `body.model_dump(exclude_unset=True)` gives only the fields that were sent. Put them into `user` with `update`.
 
 ### Code
@@ -540,7 +528,7 @@ A test with one user never shows this mistake. You need a second user whose data
 hard | 11 | nested ids, ownership
 part: Lists, counts and exports
 
-People can have several watchlists. `DELETE /lists/{list_id}/items/{item_id}` must only work if the list belongs to the user **and** the item is in that list. Otherwise 404, and nothing is deleted. Do it with one `DELETE`.
+People can have several watchlists. Write the endpoint for `DELETE /lists/{list_id}/items/{item_id}`. It must only work if the list belongs to the user **and** the item is in that list. Then the answer is a 204. Otherwise it is a 404, and nothing is deleted. Do it with one `DELETE`.
 
 ```py given
 from typing import Annotated
@@ -559,13 +547,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 User = Annotated[int, Depends(current_user)]
 app = FastAPI()
 ```
-```py starter
-@app.delete("/lists/{list_id}/items/{item_id}", status_code=204)
-def remove(list_id: int, item_id: int, user_id: User):
-    if not db.execute("SELECT 1 FROM lists WHERE list_id = ? AND user_id = ?", (list_id, user_id)).fetchone():
-        raise HTTPException(404, "No such list")
-    db.execute("DELETE FROM items WHERE item_id = ?", (item_id,))
-```
 ```py tests
 from fastapi.testclient import TestClient
 def remove_as(user, path): return TestClient(app, cookies={"session": str(user)}).delete(path).status_code
@@ -583,14 +564,14 @@ left() == [2, 3, 4]
 ```
 
 ### Question
-The starter checks the list. Then it deletes any item. How does Ben delete item 4 of Asha with it?
+Suppose you check only whether the list belongs to Ben, and then delete the item by its number. How could Ben delete item 4 of Asha?
 
 ### Logic
 1. He sends his own list, 7, with her item, 4. The check of the list passes, and her item is deleted.
 2. So two things must be true for the item: it is in this list, and this list is his.
 3. The first one is `item_id = ? AND list_id = ?`.
 4. For the second one, let the database look up his lists: `AND list_id IN (SELECT list_id FROM lists WHERE user_id = ?)`. The query in the brackets gives the numbers of all his lists.
-5. Put it all into the `WHERE` of one `DELETE`. If `rowcount` is 0, raise the 404. The first check is not needed any more.
+5. Put it all into the `WHERE` of one `DELETE`. If `rowcount` is 0, raise the 404.
 
 ### Code
 ```py
@@ -635,7 +616,7 @@ There is a practical reason too: with the exception, the admin's own page shows 
 medium | 9 | audit log, admin
 part: When the admin has to look
 
-Complete `GET /admin/users/{owner}/alerts`. Only an admin may use it, and `require_admin` is given for that. The query parameter `reason` is required and must have at least 5 characters: `Annotated[str, Query(min_length=5)]` is the type that says so. Every successful look adds a line `(admin_id, owner, reason)` to `LOG`. If the user `owner` does not exist, the answer is 404 and nothing is logged.
+Write the endpoint for `GET /admin/users/{owner}/alerts`. It returns a list with the `id` of each alert of this user. Only an admin may use it, and `require_admin` is given for that. The query parameter `reason` is required and must have at least 5 characters: `Annotated[str, Query(min_length=5)]` is the type that says so. Every successful look adds a line `(admin_id, owner, reason)` to `LOG`. If the user `owner` does not exist, the answer is 404 and nothing is logged.
 
 ```py given
 from typing import Annotated
@@ -654,11 +635,6 @@ def require_admin(user_id: Annotated[int, Depends(current_user)]):
     return user_id
 
 app = FastAPI()
-```
-```py starter
-@app.get("/admin/users/{owner}/alerts")
-def look(owner: int):
-    return [a["id"] for a in ALERTS if a["user_id"] == owner]
 ```
 ```py tests
 from fastapi.testclient import TestClient

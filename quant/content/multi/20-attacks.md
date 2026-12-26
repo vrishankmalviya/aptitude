@@ -354,7 +354,7 @@ Code like this is often written to make an error message go away. Search for `ex
 medium | 8 | SQL injection, placeholder
 part: SQL injection
 
-Asha searches her notes for `don't` and gets an error. With another text, Ben gets the alerts of everybody. Both come from the same mistake. Rewrite `search` with placeholders. It returns the numbers of this user's alerts whose note contains the text, in order.
+Asha searches her notes for `don't` and gets an error. With another text, Ben gets the alerts of everybody. Both come from the same mistake in the code below. Write `search(user_id, text)` anew, with placeholders. It returns the numbers of this user's alerts whose note contains the text, in order.
 
 ```py given
 import sqlite3
@@ -366,7 +366,7 @@ INSERT INTO price_alerts VALUES
   (58, 2, 'watch'), (59, 3, 'hedge');
 """)
 ```
-```py starter
+```py now
 def search(user_id, text):
     rows = db.execute(
         "SELECT alert_id FROM price_alerts "
@@ -409,7 +409,7 @@ The same change that keeps strangers out makes the search work for Asha. That is
 medium | 8 | SQL injection, allowed list
 part: SQL injection
 
-`GET /alerts?sort=price` returns the numbers of the user's alerts, sorted by a column of their choice. At the moment any text gets into the query. Allow `alert_id`, `symbol` and `price`. Everything else is refused with the status code 422.
+Write the endpoint for `GET /alerts?sort=price`. It returns the numbers (`alert_id`) of the user's alerts from the table `price_alerts`, sorted by a column of their choice. Without `sort` it sorts by `alert_id`. Allow `alert_id`, `symbol` and `price`. Everything else is refused with the status code 422, and never gets into the query.
 
 The code you are given holds the table, the user from the session as `User`, and the `app`.
 
@@ -428,15 +428,6 @@ def current_user(session: Annotated[str | None, Cookie()] = None):
 User = Annotated[int, Depends(current_user)]
 app = FastAPI()
 ```
-```py starter
-@app.get("/alerts")
-def alerts(user_id: User, sort: str = "alert_id"):
-    rows = db.execute(
-        f"SELECT alert_id FROM price_alerts WHERE user_id = ? ORDER BY {sort}",
-        (user_id,),
-    )
-    return [row[0] for row in rows]
-```
 ```py tests
 from fastapi.testclient import TestClient
 ben = TestClient(app, cookies={"session": "2"}, raise_server_exceptions=False)
@@ -453,8 +444,8 @@ A `?` can only stand for a value, and a column is not a value. How do you make s
 
 ### Logic
 1. Do not try to find dangerous texts. List the ones that are allowed.
-2. The type hint can do it: `Literal["alert_id", "symbol", "price"]` in place of `str`. FastAPI then sends the 422 by itself.
-3. The query stays as it is. What gets into it is now one of your own words.
+2. The type hint can do it: `Literal["alert_id", "symbol", "price"]` as the type of `sort`. FastAPI then sends the 422 by itself.
+3. Now `sort` can go into the text of the query: `f"... WHERE user_id = ? ORDER BY {sort}"`. It can only be one of your own three words. The user id is a value, so it keeps its `?`.
 
 ### Code
 ```py
@@ -472,13 +463,10 @@ An `if sort not in [...]` with a `raise` does the same. And `ORDER BY ?` would b
 easy | 6 | XSS, escaping
 part: Scripts from strangers: XSS
 
-The admin page builds a table with the alerts of all users. `row` makes one line of it. Whatever stands in the symbol or in the note has to be shown exactly as it was typed, and nothing in it may run.
+The admin page builds a table with the alerts of all users. Write `row(symbol, note)`. It returns one line of it: `<tr><td>AAPL</td><td>my note</td></tr>`. Whatever stands in the symbol or in the note has to be shown exactly as it was typed, and nothing in it may run.
 
-```py starter
+```py given
 import html
-
-def row(symbol, note):
-    return f"<tr><td>{symbol}</td><td>{note}</td></tr>"
 ```
 ```py tests
 row("AAPL", "sell half") == "<tr><td>AAPL</td><td>sell half</td></tr>"
@@ -498,8 +486,6 @@ Which parts of the line are yours, and which come from a user? Only one of the t
 
 ### Code
 ```py
-import html
-
 def row(symbol, note):
     return f"<tr><td>{html.escape(symbol)}</td><td>{html.escape(note)}</td></tr>"
 ```
@@ -669,19 +655,15 @@ No single line protects a session. Each of these helps in one case and does noth
 medium | 9 | sessions, new device
 part: Stolen sessions
 
-`signed_in` is called after every successful login, with the number of the user and the device. Write it, so that people get a message when their account is used on a new device:
+Write `signed_in(user_id, device)`. It is called after every successful login, and people should get a message when their account is used on a new device:
 
-- If the device is new for this user, add `(user_id, device)` to `MESSAGES` and return `True`.
+- If the device is new for this user, remember it, add `(user_id, device)` to `MESSAGES` and return `True`.
 - If the user has used it before, do nothing and return `False`.
 - At the very first login of a user there is nothing to compare with. Remember the device, send no message, and return `False`.
 
-```py starter
+```py given
 DEVICES = {}    # user number -> list of devices
 MESSAGES = []
-
-def signed_in(user_id, device):
-    MESSAGES.append((user_id, device))
-    return True
 ```
 ```py tests
 signed_in(2, "Firefox on Windows") == False
@@ -706,9 +688,6 @@ Three cases: a user you have never seen, a device you know, a device that is new
 
 ### Code
 ```py
-DEVICES = {}    # user number -> list of devices
-MESSAGES = []
-
 def signed_in(user_id, device):
     if user_id not in DEVICES:
         DEVICES[user_id] = [device]

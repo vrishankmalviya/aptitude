@@ -291,7 +291,7 @@ A link that was never opened should run out after some days. Then Mia sends a ne
 medium | 8 | invitation, tokens
 part: Invite people
 
-Leo opens his link, chooses a password, and the page sends both to `POST /welcome`. Complete the endpoint. If there is no such invitation, answer 400. Otherwise store the hash of the password for the right user and make sure that the link does not work a second time. `digest` and `hasher` are given.
+Leo opens his link, chooses a password, and the page sends both to `POST /welcome`. Write the endpoint. It receives a `Welcome`. If there is no such invitation, answer 400. Otherwise store the hash of the password for the right user and make sure that the link does not work a second time. The answer is a dictionary with the name, `{"name": "Leo"}`. `digest` and `hasher` are given.
 
 ```py given
 import hashlib
@@ -314,12 +314,6 @@ class Welcome(BaseModel):
     password: str = Field(min_length=15)
 
 app = FastAPI()
-```
-```py starter
-@app.post("/welcome")
-def welcome(new: Welcome):
-    user_id = 1
-    return {"name": USERS[user_id]["name"]}
 ```
 ```py tests
 page = TestClient(app)
@@ -360,7 +354,7 @@ A password that is too short does not use up the link. The model refuses it befo
 medium | 8 | sessions, last admin
 part: Change a role, switch off an account
 
-Complete `POST /admin/users/{user_id}/off`. A user who does not exist is a 404. The last admin cannot be switched off, that is a 409, and `other_admins` is given for it. Otherwise set `active` to `False` and end **all** sessions of this person.
+Write the endpoint for `POST /admin/users/{user_id}/off`. It is only for admins, and `Admin` is given for that. A user who does not exist is a 404. The last admin cannot be switched off, that is a 409, and `other_admins` is given for it. Otherwise set `active` to `False` and end **all** sessions of this person. The answer is `"done"`.
 
 ```py given
 from typing import Annotated
@@ -391,12 +385,6 @@ def other_admins(user_id):
     return [u["name"] for u in USERS.values() if u["role"] == "admin" and u["active"] and u["id"] != user_id]
 
 app = FastAPI()
-```
-```py starter
-@app.post("/admin/users/{user_id}/off")
-def switch_off(user_id: int, admin: Admin):
-    # two checks, then switch off, then end the sessions
-    return "done"
 ```
 ```py tests
 def browser_of(name=None): return TestClient(app, raise_server_exceptions=False, cookies={"session": "s-" + name} if name else {})
@@ -535,12 +523,8 @@ part: Choose what is public
 
 Write `answer_for(name, role)`. It returns the status code for a feature: 200, 401 or 403. `role` is `None` for a stranger, otherwise `"user"` or `"admin"`. A feature that is not in `LEVELS` is only for admins.
 
-```py starter
+```py given
 LEVELS = {"signals": "public", "alerts": "user", "users": "admin"}
-
-def answer_for(name, role):
-    level = LEVELS.get(name)
-    return 200
 ```
 ```py tests
 [answer_for("signals", None), answer_for("signals", "user"), answer_for("signals", "admin")] == [200, 200, 200]
@@ -561,8 +545,6 @@ In which order do you ask? Is it public, is somebody signed in, is the role enou
 
 ### Code
 ```py
-LEVELS = {"signals": "public", "alerts": "user", "users": "admin"}
-
 def answer_for(name, role):
     level = LEVELS.get(name, "admin")
     if level == "public":
@@ -707,7 +689,7 @@ Nobody notices this mistake until the day the log is needed. So write a test tha
 medium | 8 | transactions, audit log
 part: Write down who did what
 
-The levels are in a table now. Complete `set_level`, so that every change also writes a line into `audit_log`: `actor_id`, the action `'set_level'`, the name of the feature as `target`, and the level before and after. If the line cannot be written, the level must not change either.
+The levels are in a table now. Write `set_level(actor_id, name, level)`. It sets the level of the feature `name` in the table `features`, and every change also writes a line into `audit_log`: `actor_id`, the action `'set_level'`, the name of the feature as `target`, and the level before and after (`old_value`, `new_value`). If the line cannot be written, the level must not change either.
 
 ```py given
 import sqlite3
@@ -721,11 +703,6 @@ CREATE TABLE audit_log (log_id INTEGER PRIMARY KEY, actor_id INT NOT NULL, actio
 
 def level_of(name):
     return db.execute("SELECT level FROM features WHERE name = ?", (name,)).fetchone()[0]
-```
-```py starter
-def set_level(actor_id, name, level):
-    db.execute("UPDATE features SET level = ? WHERE name = ?", (level, name))
-    db.commit()
 ```
 ```py tests
 def log(): return db.execute("SELECT actor_id, action, target, old_value, new_value FROM audit_log ORDER BY log_id").fetchall()
@@ -749,7 +726,7 @@ When do you have to read the old level, before or after the `UPDATE`? And where 
 1. Read the old level first with `level_of(name)`. After the `UPDATE` it is gone.
 2. Open a block with `with db:`. It commits at the end and rolls back if something goes wrong.
 3. Put the `UPDATE` and the `INSERT` into this block.
-4. The `db.commit()` in the starter has to go. It would keep the first change before the log has been written.
+4. Do not call `db.commit()` in between. It would keep the first change before the log has been written.
 
 ### Code
 ```py

@@ -433,17 +433,6 @@ part: Every procedure takes the user
 
 An alert that has gone off can be switched on again. Then its `fired_at` becomes `NULL`. Write the procedure `dbo.restart_alert` with `@user_id INT` and `@alert_id INT`. It works only for an alert of this user that has gone off. In every other case nothing changes, and it stops with the error 50404 and the text `No such alert`.
 
-```tsql starter
-CREATE PROCEDURE dbo.restart_alert
-    @user_id INT,
-    @alert_id INT
-AS
-SET NOCOUNT ON;
-
-SELECT alert_id, user_id, fired_at
-FROM dbo.price_alerts
-WHERE alert_id = @alert_id;
-```
 ```tsql verify
 DECLARE @r TABLE (step INT, answer VARCHAR(20));
 BEGIN TRY EXEC dbo.restart_alert @user_id = 1, @alert_id = 56; INSERT INTO @r VALUES (1, 'done'); END TRY BEGIN CATCH INSERT INTO @r VALUES (1, CONCAT('error ', ERROR_NUMBER())); END CATCH;
@@ -546,15 +535,6 @@ order: yes
 
 The page of each user asks every few seconds for new signals. Write the procedure `dbo.signals_for` with `@user_id INT` and `@after INT`. It returns `signal_id`, `rule_name` and `symbol` of all signals of the rules this user has subscribed to, but only those with a `signal_id` greater than `@after`. Sort by `signal_id`.
 
-```tsql starter
-CREATE PROCEDURE dbo.signals_for
-    @user_id INT,
-    @after INT
-AS
-SELECT s.signal_id, s.rule_name, s.symbol
-FROM dbo.signals AS s
-ORDER BY s.signal_id;
-```
 ```tsql verify
 EXEC dbo.signals_for @user_id = 2, @after = 0;
 EXEC dbo.signals_for @user_id = 2, @after = 902;
@@ -565,10 +545,10 @@ EXEC dbo.signals_for @user_id = 3, @after = 0;
 ```
 
 ### Question
-The starter shows every signal to everybody. Which table knows what this user wants to see, and which value connects it with a signal?
+A plain `SELECT` shows every signal to everybody. Which table knows what this user wants to see, and which value connects it with a signal?
 
 ### Logic
-1. Join `subscriptions` over `rule_name`.
+1. Start with `dbo.signals` and join `dbo.subscriptions` over `rule_name`.
 2. Only the subscriptions of `@user_id`. Without this, a signal comes several times.
 3. `signal_id > @after`. With `>=` the page would get the last signal again and again.
 4. A user without subscriptions gets an empty list.
@@ -619,30 +599,15 @@ medium | 12 | version, conflict
 part: Dashboard settings as JSON
 tables: users
 
-The page loads a layout together with its version, and sends the version back when it saves. If somebody has no layout yet, the page sends version 0. The starter ignores all this and overwrites. Change `dbo.save_layout`:
+The page loads a layout together with its version, and sends the version back when it saves. If somebody has no layout yet, the page sends version 0. The table `dbo.dashboards` has the columns `user_id`, `layout` and `version`. Write the procedure `dbo.save_layout` with `@user_id INT`, `@layout NVARCHAR(MAX)` and `@version INT`:
 
-- With `@version` 0 it adds the row, as now. A new row has version 1.
+- With `@version` 0 it adds the row. A new row has version 1 by itself.
 - Otherwise it changes the row, but only if the row still has the version `@version`. Then `version` goes up by 1.
 - If no row fits, it stops with the error 50409 and the text `Changed in the meantime`.
 
 ```tsql setup
 CREATE TABLE dbo.dashboards (user_id INT PRIMARY KEY REFERENCES dbo.users (user_id), layout NVARCHAR(MAX) NOT NULL CHECK (ISJSON(layout) = 1), version INT NOT NULL DEFAULT 1);
 INSERT INTO dbo.dashboards (user_id, layout, version) VALUES (1, N'{"theme": "dark"}', 4), (3, N'{"theme": "light"}', 1);
-```
-```tsql starter
-CREATE PROCEDURE dbo.save_layout
-    @user_id INT,
-    @layout NVARCHAR(MAX),
-    @version INT
-AS
-SET NOCOUNT ON;
-
-IF @version = 0
-    INSERT INTO dbo.dashboards (user_id, layout) VALUES (@user_id, @layout);
-ELSE
-    UPDATE dbo.dashboards
-    SET layout = @layout
-    WHERE user_id = @user_id;
 ```
 ```tsql verify
 DECLARE @r TABLE (step INT, answer VARCHAR(20));
@@ -656,13 +621,14 @@ SELECT user_id, layout, version FROM dbo.dashboards ORDER BY user_id;
 ```
 
 ### Question
-`IF ... ELSE` chooses between adding and changing. What is missing in the `UPDATE`, and how does the caller learn that nothing was saved?
+`IF ... ELSE` chooses between adding and changing. What does the `UPDATE` need besides the new layout, and how does the caller learn that nothing was saved?
 
 ### Logic
-1. The `UPDATE` also has to raise the version: `version = version + 1`.
-2. Its condition gets a second part: `version = @version`.
-3. After the `IF ... ELSE`, `@@ROWCOUNT` holds the number of rows of the statement that ran. After an `INSERT` it is 1.
-4. If it is 0, `THROW` with 50409.
+1. Without a version: `INSERT INTO dbo.dashboards (user_id, layout) VALUES (@user_id, @layout)`.
+2. The `UPDATE` sets the layout, and it also has to raise the version: `version = version + 1`.
+3. Its condition has two parts, `user_id = @user_id` and `version = @version`.
+4. After the `IF ... ELSE`, `@@ROWCOUNT` holds the number of rows of the statement that ran. After an `INSERT` it is 1.
+5. If it is 0, `THROW` with 50409.
 
 ### Code
 ```tsql
@@ -690,23 +656,13 @@ hard | 14 | row-level security
 part: The database checks as well: row-level security
 tables: users, watchlist
 
-Protect the table `dbo.watchlist` with row-level security. Both pieces are there, but the function says yes to everything. Change them so that
+Protect the table `dbo.watchlist` with row-level security. Write two pieces: the function `dbo.may_see`, which gets the owner of a row (`@user_id INT`), and the policy `dbo.own_watchlist`, which uses it. Then
 
 - a connection with the key `user_id` sees and writes only the rows of this user
 - a connection with the key `job` set to 1 sees all rows
 - a connection without a key sees nothing
 - nobody can add a row for somebody else
 
-```tsql starter
-CREATE FUNCTION dbo.may_see (@user_id INT)
-RETURNS TABLE
-WITH SCHEMABINDING
-AS
-RETURN SELECT 1 AS ok;
-GO
-CREATE SECURITY POLICY dbo.own_watchlist
-    ADD FILTER PREDICATE dbo.may_see(user_id) ON dbo.watchlist;
-```
 ```tsql verify
 EXEC sp_set_session_context N'user_id', NULL; EXEC sp_set_session_context N'job', NULL;
 SELECT COUNT(*) AS rows_without_a_key FROM dbo.watchlist;
@@ -728,7 +684,8 @@ The function is asked for every row: may the connection see it? In which two cas
 1. Case one: the owner of the row, `@user_id`, is equal to the key `user_id` of the connection.
 2. Case two: the key `job` is 1. Connect the two with `OR`.
 3. Read a key with `CAST(SESSION_CONTEXT(N'...') AS INT)`. If it was never set, it is `NULL`, and a comparison with `NULL` is never a yes.
-4. The policy needs a second line for writing: `ADD BLOCK PREDICATE`. A comma stands between the two lines.
+4. The function needs `WITH SCHEMABINDING`, and a `GO` stands between it and the policy.
+5. The policy has two lines: `ADD FILTER PREDICATE dbo.may_see(user_id) ON dbo.watchlist` for reading, and the same with `ADD BLOCK PREDICATE` for writing. A comma stands between them.
 
 ### Code
 ```tsql

@@ -361,7 +361,7 @@ The 422 also says which field is wrong and why. Show this text next to the field
 medium | 10 | Pydantic, validator
 part: What may come in
 
-Ben wants to get the signals of one rule for one symbol. The form accepts almost everything at the moment. Give it these rules:
+Ben wants to get the signals of one rule for one symbol. Write the form for it, the model `NewSubscription`:
 
 - `rule_name` is `breakout`, `volume` or `gap`.
 - `symbol` has at most 10 characters. It is stored without spaces around it, in capitals.
@@ -374,12 +374,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 app = FastAPI()
 ```
-```py starter
-class NewSubscription(BaseModel):
-    rule_name: str
-    symbol: str
-    per_day: int = 10
-
+```py after
 @app.post("/subscriptions")
 def subscribe(new: NewSubscription):
     return new
@@ -419,10 +414,6 @@ class NewSubscription(BaseModel):
     @classmethod
     def clean(cls, value):
         return value.strip().upper()
-
-@app.post("/subscriptions")
-def subscribe(new: NewSubscription):
-    return new
 ```
 The upper limit looks like a detail. Without it one person can order a million messages a day, and your server has to send them.
 
@@ -558,10 +549,12 @@ A model only protects if you know what is in it. Keep the models for the databas
 medium | 9 | response model, public, admin
 part: What may go out
 
-At the moment both addresses send everything, also the password hash. Write two models and use them:
+`USERS` holds everything about each user, also the password hash. Write two endpoints, and a model for the answer of each:
 
-- `/people` is for everybody who is signed in. It gives the `id` and the `name`.
-- `/admin/people` is for the admin. It gives `id`, `name`, `email` and `is_active`.
+- `GET /people` is for everybody who is signed in. It gives the `id` and the `name` of all users.
+- `GET /admin/people` is for the admin. It gives `id`, `name`, `email` and `is_active` of all users.
+
+`User` and `Admin` are given.
 
 ```py given
 from typing import Annotated
@@ -577,15 +570,6 @@ def admin_only(user: User):
     return user
 Admin = Annotated[dict, Depends(admin_only)]
 app = FastAPI()
-```
-```py starter
-@app.get("/people")
-def people(user: User):
-    return list(USERS.values())
-
-@app.get("/admin/people")
-def people_for_admin(admin: Admin):
-    return list(USERS.values())
 ```
 ```py tests
 from fastapi.testclient import TestClient
@@ -605,7 +589,7 @@ Which fields does each group of readers need? And how do you tell FastAPI that t
 1. One model with `id` and `name`.
 2. A second one that takes over the first and adds `email` and `is_active`.
 3. Behind the brackets of each endpoint: `-> list[...]` with the right model.
-4. The functions themselves do not change. FastAPI leaves out what is not in the model.
+4. Both functions simply return `list(USERS.values())`. FastAPI leaves out what is not in the model.
 
 ### Code
 ```py
@@ -701,12 +685,14 @@ Sign in for real in the tests: put a session for Ben into the test database and 
 hard | 13 | pytest, assert, two users
 part: Two users in every test
 
-Now you write the test, and your test is tested. `desk()` builds a site that is right. `desk("...")` builds one with a mistake. You do not need to read how it does that. Finish `test_alerts(make_app)`, so that it gets to its end for the right site and stops with an `AssertionError` for each of the wrong ones. It has to check:
+Now you write the test, and your test is tested. `desk()` builds a site that is right. `desk("...")` builds one with a mistake. You do not need to read how it does that. Write `test_alerts(make_app)`, so that it gets to its end for the right site and stops with an `AssertionError` for each of the wrong ones. It has to check:
 
 1. A stranger gets a 401 for the list `/alerts`.
 2. Asha gets a 404 for Ben's alert.
 3. Ben's alert is not in Asha's list.
 4. Asha cannot delete it. She gets a 404, **and** afterwards Ben still has it.
+
+`make_app()` gives you the site. `client(app, "ben")` is a browser in which Ben is signed in, and `client(app)` is one of a stranger. `POST /alerts?symbol=AAPL` makes an alert and answers with a dictionary that has its `id`.
 
 ```py given
 from typing import Annotated
@@ -735,13 +721,6 @@ def desk(mistake=None):
         find(number, user, mistake == "everybody can delete it"); del alerts[number]; return "deleted"
     return app
 ```
-```py starter
-def test_alerts(make_app):
-    app = make_app()
-    ben, asha, stranger = client(app, "ben"), client(app, "asha"), client(app)
-    number = ben.post("/alerts?symbol=AAPL").json()["id"]
-    assert ben.get(f"/alerts/{number}").status_code == 200
-```
 ```py tests
 def verdict(mistake):
     try: test_alerts(lambda: desk(mistake)); return "accepted"
@@ -758,10 +737,11 @@ verdict("says 404 but deletes") == "refused"
 Each of the four rules becomes one or two lines that begin with `assert`. Who asks, which address, and which answer must come?
 
 ### Logic
-1. `stranger.get("/alerts")` must have the `status_code` 401.
-2. `asha.get(f"/alerts/{number}")` must have 404.
-3. `asha.get("/alerts").json()` is a list. In this site Asha has no alerts, so it must be empty.
-4. `asha.delete(...)` must have 404. After that, read the alert once more as Ben. It must still be there.
+1. Begin with `app = make_app()`, a client for each of the three, and an alert of Ben: `number = ben.post("/alerts?symbol=AAPL").json()["id"]`.
+2. `stranger.get("/alerts")` must have the `status_code` 401.
+3. `asha.get(f"/alerts/{number}")` must have 404.
+4. `asha.get("/alerts").json()` is a list. In this site Asha has no alerts, so it must be empty.
+5. `asha.delete(...)` must have 404. After that, read the alert once more as Ben. It must still be there.
 
 ### Code
 ```py
@@ -807,22 +787,12 @@ What does an entry in `PUBLIC` mean, in words? Is it true for the sales of the m
 medium | 10 | routes, admin, tests
 part: A test over all addresses
 
-The test from the lesson keeps strangers out. Now do the same for the admin area. Write `admin_doors(app, ben)`. It goes through all addresses of the app that begin with `/admin` and returns a sorted list of those that do **not** answer 403 to Ben. `ben` is a browser in which a normal user is signed in. An entry looks like `GET /admin/users`.
+The test from the lesson keeps strangers out. Now do the same for the admin area. Write `admin_doors(app, ben)`. It goes through all addresses of the app that begin with `/admin` and returns a sorted list of those that do **not** answer 403 to Ben. `ben` is a browser in which a normal user is signed in. An entry looks like `GET /admin/users/{user_id}`. To ask for it, put a `1` in the place of the brackets.
 
 ```py given
 import re
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
-```
-```py starter
-def admin_doors(app, ben):
-    found = []
-    for route in app.routes:
-        address = re.sub(r"\{.*?\}", "1", route.path)
-        for method in getattr(route, "methods", []):
-            name = f"{method} {route.path}"
-            ...
-    return sorted(found)
 ```
 ```py tests
 def endpoint(code):
@@ -845,10 +815,11 @@ doors({"GET /alerts": 200, "POST /admin/users": 200, "GET /admin": 200}) == ["GE
 Two questions for each entry: does it belong to the admin area, and what does Ben get there? Only if the first answer is yes and the second is not 403, it goes into the list.
 
 ### Logic
-1. `route.path.startswith("/admin")` tells you whether it belongs to the admin area.
-2. `ben.request(method, address).status_code` is what Ben gets.
-3. If it is not 403, append `name`, the form with the curly brackets.
-4. A 404 or a 422 is a finding too. It means that the server worked with the data before it looked at the role.
+1. Go through `app.routes`, and for each route through `getattr(route, "methods", [])`. `re.sub(r"\{.*?\}", "1", route.path)` puts a 1 in the place of the brackets.
+2. `route.path.startswith("/admin")` tells you whether it belongs to the admin area.
+3. `ben.request(method, address).status_code` is what Ben gets.
+4. If it is not 403, append the method and `route.path`, the form with the curly brackets. Return the list with `sorted`.
+5. A 404 or a 422 is a finding too. It means that the server worked with the data before it looked at the role.
 
 ### Code
 ```py
