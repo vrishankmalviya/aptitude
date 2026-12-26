@@ -3,7 +3,7 @@ import { rules } from './compare.js';
 import { needs, prepare } from './web.js';
 
 export const HARNESS = String.raw`
-import ast, asyncio, builtins, gc, io, json, linecache, math, sys, time, tokenize, traceback, warnings
+import ast, asyncio, builtins, gc, io, json, linecache, math, os, sys, time, tokenize, traceback, warnings
 from asyncio import base_events, events, runners
 
 class _Selector:
@@ -179,6 +179,7 @@ def desk_run(given, code, tests, emit, after=None):
     global _emit; _emit = emit; out, err = _Out('text'), _Out('err'); old = sys.stdout, sys.stderr; sys.stdout, sys.stderr = out, err; res = {'checks': []}
     ns = {'__name__': '__main__', '__builtins__': builtins, 'chart': chart, 'raises': raises, 'near': near, 'within': within, 'output': lambda: ''.join(out.all)}; import random; random.seed(7)
     if 'numpy' in sys.modules: sys.modules['numpy'].random.seed(7)
+    env = dict(os.environ) # a variable that one example sets must not reach the next one
     try:
         if given: _exec(given, 'given code', ns, False)
         _exec(code, 'your code', ns, tests is None); out.flush()
@@ -189,7 +190,9 @@ def desk_run(given, code, tests, emit, after=None):
     except SystemExit:
         if tests is not None: res['error'] = {'type': 'error', 'text': 'Your program called exit(), so the checks could not run. Leave it out here.', 'message': 'The program called exit().', 'line': None}
     except BaseException as e: res['error'] = _problem(e)
-    finally: _clean(); out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
+    finally:
+        if dict(os.environ) != env: os.environ.clear(); os.environ.update(env)
+        _clean(); out.keep = None; out.flush(); err.flush(); sys.stdout, sys.stderr = old
     return json.dumps(res)
 `;
 

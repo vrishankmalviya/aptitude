@@ -220,24 +220,13 @@ This fits on one disk. So nobody needs a distributed system for it, and you may 
 medium | 11 | heap, design
 part: Design a service: numbers first
 
-Extend the idea of the lesson. Write `Book` for one symbol with alerts of both kinds:
+Extend the idea of the lesson. Write the class `Book` for one symbol with alerts of both kinds:
 
 - `add(kind, price, user)`, where `kind` is `"above"` or `"below"`
 - `on_price(price)` returns the sorted list of users whose alert fires: `above` if the price is higher than the one in the alert, `below` if it is lower. An alert that has fired is gone.
 
 Do not go through all alerts for each price.
 
-```py starter
-class Book:
-    def __init__(self):
-        self.alerts = []
-
-    def add(self, kind, price, user):
-        self.alerts.append((kind, price, user))
-
-    def on_price(self, price):
-        return []
-```
 
 ```py tests
 book = Book()
@@ -320,17 +309,8 @@ Interviewers like to ask "and what if this box dies?" for each box in your drawi
 hard | 12 | rate limit, deque
 part: Design a service: numbers first
 
-A classic for the coding part: write `Limiter(most, seconds)` with the method `allow(user, now)`. It returns `True` if this user has had fewer than `most` allowed calls in the last `seconds`. Refused calls do not count. A call exactly `seconds` ago does not count any more. `now` never goes backwards. Old entries must not stay in memory.
+A classic for the coding part: write the class `Limiter(most, seconds)` with the method `allow(user, now)`. It returns `True` if this user has had fewer than `most` allowed calls in the last `seconds`. Refused calls do not count. A call exactly `seconds` ago does not count any more. `now` never goes backwards. Old entries must not stay in memory.
 
-```py starter
-class Limiter:
-    def __init__(self, most, seconds):
-        self.most, self.seconds = most, seconds
-        self.calls = {}
-
-    def allow(self, user, now):
-        return True
-```
 
 ```py tests
 l = Limiter(2, 10)
@@ -438,11 +418,6 @@ def new_db():
     return db
 ```
 
-```py starter
-def transfer(db, user, source, target, cents):
-    db.execute("UPDATE accounts SET cents = cents - ? WHERE id = ?", (cents, source))
-    db.execute("UPDATE accounts SET cents = cents + ? WHERE id = ?", (cents, target))
-```
 
 ```py tests
 def play(*args):

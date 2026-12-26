@@ -386,7 +386,7 @@ A common mistake is `in_helper(read_report(name))`, with brackets behind the nam
 easy | 7 | gather
 part: Ask several at once
 
-`total_value(symbols)` asks for each price one after the other. For ten symbols this takes a second. Rebuild it so that all prices are fetched at the same time. The result is the sum.
+`total_value(symbols)` below asks for each price one after the other. For ten symbols this takes a second. Write it so that all prices are fetched at the same time. The result is the sum.
 
 ```py given
 import asyncio
@@ -397,7 +397,7 @@ async def price(symbol):
     return PRICES[symbol]
 ```
 
-```py starter
+```py now
 async def total_value(symbols):
     total = 0
     for symbol in symbols:
@@ -432,7 +432,7 @@ Even better is one call that takes all symbols at once, if the other service off
 medium | 9 | gather, errors
 part: Ask several at once
 
-Write `dashboard(services)`. It gets a dictionary from name to async function, asks all at the same time, and returns `{"data": {...}, "missing": [...]}`. Services that raise an error stand in `missing`, sorted by name. The others stand with their result in `data`.
+Write the async function `dashboard(services)`. It gets a dictionary from name to async function, asks all at the same time, and returns `{"data": {...}, "missing": [...]}`. Services that raise an error stand in `missing`, sorted by name. The others stand with their result in `data`.
 
 ```py given
 import asyncio
@@ -446,13 +446,6 @@ def service(result, seconds):
     return call
 ```
 
-```py starter
-async def dashboard(services):
-    data = {}
-    for name, call in services.items():
-        data[name] = await call()
-    return {"data": data, "missing": []}
-```
 
 ```py tests
 async def timed(services): return (await dashboard(services), round(asyncio.get_running_loop().time(), 1))
@@ -489,7 +482,7 @@ Tell the page what is missing. An empty box without a word looks like "no news t
 medium | 8 | timeout
 part: Not too long, not too many
 
-Write `price_or_last(ask, last, seconds)`. It waits for `ask()` for at most `seconds`. If the price comes in time, the result is `(price, "live")`. If it takes too long or there is a `ConnectionError`, it is `(last, "old")`.
+Write the async function `price_or_last(ask, last, seconds)`. It waits for `ask()` for at most `seconds`. If the price comes in time, the result is `(price, "live")`. If it takes too long or there is a `ConnectionError`, it is `(last, "old")`.
 
 ```py given
 import asyncio
@@ -503,10 +496,6 @@ def feed(price, seconds, error=None):
     return ask
 ```
 
-```py starter
-async def price_or_last(ask, last, seconds):
-    return await ask(), "live"
-```
 
 ```py tests
 async def timed(*args): return (await price_or_last(*args), round(asyncio.get_running_loop().time(), 1))
@@ -543,7 +532,7 @@ async def price_or_last(ask, last, seconds):
 hard | 10 | Semaphore
 part: Not too long, not too many
 
-The price service allows three calls at the same time. More get an error. Write `fetch_all(symbols)`. It returns a dictionary from symbol to price, as fast as possible, and never with more than three calls at once.
+The price service allows three calls at the same time. More get an error. Write the async function `fetch_all(symbols)`. It returns a dictionary from symbol to price, as fast as possible, and never with more than three calls at once.
 
 ```py given
 import asyncio
@@ -561,11 +550,6 @@ async def price(symbol):
         SERVICE["running"] -= 1
 ```
 
-```py starter
-async def fetch_all(symbols):
-    prices = await asyncio.gather(*(price(symbol) for symbol in symbols))
-    return dict(zip(symbols, prices))
-```
 
 ```py tests
 async def timed(symbols): return (await fetch_all(symbols), round(asyncio.get_running_loop().time(), 1))

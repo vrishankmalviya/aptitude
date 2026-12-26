@@ -319,21 +319,16 @@ Put the limits into named types such as `Symbol` and `Quantity`. Then the next m
 easy | 7 | Field, Annotated
 part: Limits for each field
 
-Complete the model `Alert`:
+Write the model `Alert`:
 
 - `symbol`: one to five capital letters
 - `above`: a price greater than 0 and at most 100000
 - `note`: at most 50 characters, may be missing, then it is `""`
 - unknown fields are an error
 
-```py starter
+```py given
 from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
-
-class Alert(BaseModel):
-    symbol: str
-    above: float
-    note: str = ""
 ```
 
 ```py tests
@@ -364,9 +359,6 @@ Which words does `Field` have for "greater than", "at most" and "not longer than
 
 ### Code
 ```py
-from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field
-
 class Alert(BaseModel):
     model_config = ConfigDict(extra="forbid")
     symbol: Annotated[str, Field(pattern=r"^[A-Z]{1,5}$")]
@@ -414,18 +406,10 @@ Write the model `Fill` and the function `total`.
 - `Fill` has `quantity` (whole number greater than 0), `price` (`Decimal`, greater than 0, at most 4 digits after the point) and `at` (a time that knows its zone).
 - `total(fills)` returns the sum of quantity times price as `Decimal`, rounded to two digits. For an empty list it is `Decimal("0.00")`.
 
-```py starter
+```py given
 from decimal import Decimal
 from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, Field
-
-class Fill(BaseModel):
-    quantity: int
-    price: float
-    at: str
-
-def total(fills):
-    return sum(f.quantity * f.price for f in fills)
 ```
 
 ```py tests
@@ -454,10 +438,6 @@ What does `sum` start with, and what happens if you round at the end instead of 
 
 ### Code
 ```py
-from decimal import Decimal
-from typing import Annotated
-from pydantic import AwareDatetime, BaseModel, Field
-
 class Fill(BaseModel):
     quantity: Annotated[int, Field(gt=0)]
     price: Annotated[Decimal, Field(gt=0, decimal_places=4)]
@@ -500,16 +480,9 @@ part: Only these values
 
 Write an enum `Status` with the values `open`, `filled` and `cancelled`, and the model `Order` with `id` (int) and `status`, which is `open` if it is missing. Then write `is_done(order)`: true for `filled` and `cancelled`.
 
-```py starter
+```py given
 from enum import Enum
 from pydantic import BaseModel
-
-class Order(BaseModel):
-    id: int
-    status: str = "open"
-
-def is_done(order):
-    return order.status == "done"
 ```
 
 ```py tests
@@ -535,9 +508,6 @@ How do you write a class whose values are also ordinary texts?
 
 ### Code
 ```py
-from enum import Enum
-from pydantic import BaseModel
-
 class Status(str, Enum):
     open = "open"
     filled = "filled"
@@ -643,13 +613,9 @@ A report has a period. Write the model `Period` with `start` and `end`, both pla
 - `end` must not be before `start`. The same day is fine. Message: `end is before start`
 - at most 366 days, both ends counted. Message: `at most 366 days`
 
-```py starter
+```py given
 from datetime import date
 from pydantic import BaseModel, model_validator
-
-class Period(BaseModel):
-    start: date
-    end: date
 ```
 
 ```py tests
@@ -678,9 +644,6 @@ Why does a `field_validator` for `end` not fit here? And how many days lie betwe
 
 ### Code
 ```py
-from datetime import date
-from pydantic import BaseModel, model_validator
-
 class Period(BaseModel):
     start: date
     end: date

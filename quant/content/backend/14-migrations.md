@@ -251,12 +251,6 @@ def new_db():
     db.execute("CREATE TABLE schema_version (number INTEGER PRIMARY KEY)")
     return db
 ```
-```py starter
-def migrate(db, migrations):
-    for number, script in migrations:
-        db.execute(script)
-    return []
-```
 ```py tests
 ONE, TWO = (1, "CREATE TABLE orders (order_id INTEGER PRIMARY KEY)"), (2, "ALTER TABLE orders ADD COLUMN venue TEXT")
 THREE, BROKEN = (3, "CREATE TABLE fills (fill_id INTEGER PRIMARY KEY)"), (3, "ALTER TABLE orders ADD COLUMN venue TEXT")
@@ -399,10 +393,6 @@ The table `fills` has the fee as `fee FLOAT`, in dollars. The new program wants 
 CREATE TABLE fills (fill_id INT PRIMARY KEY, qty INT NOT NULL, fee FLOAT NOT NULL);
 INSERT INTO fills (fill_id, qty, fee) VALUES (501, 60, 0.29), (502, 40, 1.157), (503, 20, 0), (504, 5, 12);
 ```
-```tsql starter
-ALTER TABLE fills ADD fee_cents INT NULL;
-GO
-```
 ```tsql verify
 SELECT fill_id, fee_cents FROM dbo.fills ORDER BY fill_id;
 BEGIN TRY INSERT INTO dbo.fills (fill_id, qty, fee) VALUES (505, 10, 0.5); SELECT 'works' AS old_program; END TRY BEGIN CATCH SELECT 'fails' AS old_program; END CATCH;
@@ -435,7 +425,7 @@ A default such as `DEFAULT 0` would also keep the old program running. But then 
 hard | 10 | repository, two columns
 part: While the old code is still running
 
-You write the program for the time in between. The table has `price_dollars` (old, a text such as `187.50`) and `price_cents` (new, may be `NULL`). Older versions of the program are still running and write only the old column. Finish the class:
+You write the program for the time in between. The table has `price_dollars` (old, a text such as `187.50`) and `price_cents` (new, may be `NULL`). Older versions of the program are still running and write only the old column. Write the class `OrderRepository`. It gets the connection, `OrderRepository(db)`:
 
 - `add(symbol, cents)` writes **both** columns and returns the number of the order
 - `price(order_id)` gives the price in cents. It takes the new column if it has a value, otherwise it works it out from the old one
@@ -448,18 +438,6 @@ def new_db():
     db.executescript("""CREATE TABLE orders (order_id INTEGER PRIMARY KEY, symbol TEXT NOT NULL, price_dollars TEXT NOT NULL, price_cents INTEGER);
                         INSERT INTO orders VALUES (1, 'AAPL', '187.50', NULL), (2, 'GLD', '214.10', 21410), (3, 'FREE', '0.00', 0), (4, 'PENNY', '0.29', NULL);""")
     return db
-```
-```py starter
-class OrderRepository:
-    def __init__(self, db):
-        self.db = db
-
-    def add(self, symbol, cents):
-        return self.db.execute("INSERT INTO orders (symbol, price_dollars) VALUES (?, ?)", (symbol, "0.00")).lastrowid
-
-    def price(self, order_id):
-        row = self.db.execute("SELECT price_cents FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-        return row[0]
 ```
 ```py tests
 db = new_db(); orders = OrderRepository(db)
@@ -544,11 +522,6 @@ GO
 CREATE TRIGGER trg_fills_batches ON fills AFTER UPDATE AS
 INSERT INTO batch_log (changed) SELECT COUNT(*) FROM inserted HAVING COUNT(*) > 0;
 ```
-```tsql starter
-UPDATE TOP (100) fills
-SET side = 'buy'
-WHERE side IS NULL;
-```
 ```tsql verify
 SELECT side, COUNT(*) AS fills, SUM(qty) AS qty FROM dbo.fills GROUP BY side ORDER BY side;
 SELECT fill_id, side FROM dbo.fills WHERE fill_id IN (7, 9, 348, 350) ORDER BY fill_id;
@@ -623,10 +596,6 @@ def database(*numbers, table=True):
         db.execute("CREATE TABLE schema_version (number INTEGER PRIMARY KEY)")
         db.executemany("INSERT INTO schema_version VALUES (?)", [(n,) for n in numbers])
     return db
-```
-```py starter
-def may_start(db, needed):
-    return True
 ```
 ```py tests
 may_start(database(1, 2, 3), 3) == True

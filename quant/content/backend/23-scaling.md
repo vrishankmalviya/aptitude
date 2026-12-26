@@ -240,11 +240,6 @@ Write `summary(times)`. It returns a dictionary with `p50`, `p95` and `p99`, and
 ```py given
 import math
 ```
-```py starter
-def summary(times):
-    average = sum(times) / len(times)
-    return {"p50": average, "p95": average, "p99": average, "worst": max(times)}
-```
 ```py tests
 summary([40] * 90 + [60] * 8 + [3000] * 2) == {"p50": 40, "p95": 60, "p99": 3000, "worst": 3000}
 summary(list(range(1, 101))) == {"p50": 50, "p95": 95, "p99": 99, "worst": 100}
@@ -441,7 +436,7 @@ The delay is small on normal days. During a big import or a heavy report it can 
 hard | 13 | replica, read your own writes
 part: A second database for reading
 
-Write the class `Router`. It decides which database a request uses. `copies` is a dictionary with the name of each copy and how many seconds it is behind.
+Write the class `Router(copies)`. It decides which database a request uses. `copies` is a dictionary with the name of each copy and how many seconds it is behind.
 
 - `for_write(user_id, now)` returns `"main"`
 - `for_read(user_id, now)` returns `"main"` if this user has written less than 5 seconds ago
@@ -449,17 +444,6 @@ Write the class `Router`. It decides which database a request uses. `copies` is 
 - a copy that is more than 5 seconds behind is left out. If no copy is good enough, the answer is `"main"`
 - `copies` can change while the program runs
 
-```py starter
-class Router:
-    def __init__(self, copies):
-        self.copies = copies
-
-    def for_write(self, user_id, now):
-        return "main"
-
-    def for_read(self, user_id, now):
-        return list(self.copies)[0]
-```
 ```py tests
 copies = {"copy-1": 0.2, "copy-2": 1.0}
 router = Router(copies)
@@ -537,20 +521,19 @@ async def heavy_work(broken):
     BUSY["now"] -= 1
     if broken: raise HTTPException(500, "no prices")
     return "dashboard"
-```
-```py starter
-async def gate():
-    yield
-
 app = FastAPI()
-
-@app.get("/dashboard", dependencies=[Depends(gate)])
-async def dashboard(broken: bool = False):
-    return await heavy_work(broken)
 
 @app.get("/health")
 async def health():
     return "ok"
+```
+```py head
+async def gate():
+```
+```py after
+@app.get("/dashboard", dependencies=[Depends(gate)])
+async def dashboard(broken: bool = False):
+    return await heavy_work(broken)
 ```
 ```py tests
 import httpx
@@ -588,16 +571,6 @@ async def gate():
         yield
     finally:
         INSIDE["now"] -= 1
-
-app = FastAPI()
-
-@app.get("/dashboard", dependencies=[Depends(gate)])
-async def dashboard(broken: bool = False):
-    return await heavy_work(broken)
-
-@app.get("/health")
-async def health():
-    return "ok"
 ```
 Without the `finally`, every error takes a place away for ever. After three of them the dashboard answers 503 until somebody restarts the server, and the machine is bored. A limit that leaks is worse than none.
 

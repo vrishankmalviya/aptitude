@@ -315,10 +315,6 @@ class Answer:
         return self.content
 ```
 
-```py starter
-def price_of(answer):
-    return answer.json()["price"]
-```
 
 ```py tests
 def ask(*a):
@@ -392,10 +388,6 @@ part: When to try again
 
 Write `pauses(tries, first=0.5, most=8)`. It returns the list of pauses between the tries, without a random part. They begin with `first`, double each time, and are never longer than `most`. Between 4 tries there are 3 pauses.
 
-```py starter
-def pauses(tries, first=0.5, most=8):
-    return [first] * tries
-```
 
 ```py tests
 pauses(4) == [0.5, 1.0, 2.0]
@@ -443,14 +435,6 @@ class Shaky:
         return "ok"
 ```
 
-```py starter
-def call(function, tries, sleep):
-    while True:
-        try:
-            return function()
-        except Exception:
-            sleep(1)
-```
 
 ```py tests
 def play(tries, *errors):
@@ -647,7 +631,7 @@ Decide this together with the people from the desk, not at night while the servi
 medium | 9 | fallback, cache
 part: A fallback that says so
 
-Write the method `get(symbol)` of `PriceBox`. It asks `self.ask(symbol)`.
+Write the class `PriceBox(ask, now)`. `ask(symbol)` is a function that fetches a price, and `now()` gives the time in seconds. The class has one method, `get(symbol)`. It asks `ask(symbol)`.
 
 - If that works, remember the price with the time, and return `(price, 0)`. The second value is the age in seconds.
 - After a `ConnectionError`, return the remembered price with its age, if it is at most 60 seconds old.
@@ -658,15 +642,6 @@ class NoPrice(Exception):
     pass
 ```
 
-```py starter
-class PriceBox:
-    def __init__(self, ask, now):
-        self.ask, self.now = ask, now
-        self.last = {}
-
-    def get(self, symbol):
-        return self.ask(symbol), 0
-```
 
 ```py tests
 world = {"t": 0, "price": 195, "up": True}

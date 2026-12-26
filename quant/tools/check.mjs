@@ -128,7 +128,7 @@ async function main() {
 /* Names that the answer makes up and the checks rely on. The editor is empty at the start, so the question has to say them. */
 function unsaid(q, l, told) {
   const own = new Set([...q.code[l].matchAll(l === 'py' ? /^\s*(?:async )?(?:def|class) (\w+)|^(\w+)(?:: [^=\n]+)? = /gm : /\b(?:struct|class|enum|record|interface|using) (\w+)|\b(\w+)(?=\([^;{}]*\)\s*(?:const|noexcept|override)?\s*(?:=>|\{|:))/gm)].map((m) => m[1] || m[2]));
-  const used = new Set(q.tests[l].replace(/\.\s*get\(|\/\/.*/g, ' ').match(/[A-Za-z_]\w*/g)), said = new Set(told.match(/[A-Za-z_]\w*/g)); return [...own].filter((n) => n.length > 1 && used.has(n) && !said.has(n) && !/^(if|for|while|switch|catch|return|main|sizeof)$/.test(n));
+  const used = new Set(q.tests[l].replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/.*|(?<=def )\w+/g, ' ').match(/[A-Za-z_]\w*/g)), said = new Set(told.match(/[A-Za-z_]\w*/g)); return [...own].filter((n) => n.length > 1 && !n.startsWith('__') && used.has(n) && !said.has(n) && !/^(if|for|while|switch|catch|return|main|sizeof)$/.test(n));
 }
 /* The same scripts in the real git. What it said is kept, so only new scripts are played again. */
 async function compareWithGit(scripts, fail, fresh) {

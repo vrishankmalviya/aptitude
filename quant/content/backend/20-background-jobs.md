@@ -270,7 +270,7 @@ next day True
 medium | 9 | 202, status address
 part: Answer first, work later
 
-An export takes a minute. At the moment the page waits for it, and often gets nothing. Change the two endpoints:
+An export takes a minute. In the code below the page waits for it, and often gets nothing. Write the two endpoints anew:
 
 - `POST /exports` stores a job in `JOBS` with the next number, for this user, with the status `waiting` and no result. It answers 202 with the header `Location: /jobs/<number>` and the body `{"job_id": ..., "status": "waiting"}`. It does **not** call `slow_export`
 - `GET /jobs/{job_id}` gives `{"status": ..., "result": ...}`. A job of somebody else is a 404, like one that does not exist
@@ -285,10 +285,9 @@ def slow_export(user_id):
 def current_user(x_user: Annotated[int, Header()]):      # stands for the session
     return x_user
 User = Annotated[int, Depends(current_user)]
-```
-```py starter
 app = FastAPI()
-
+```
+```py now
 @app.post("/exports")
 def start_export(user_id: User):
     return {"result": slow_export(user_id)}
@@ -324,8 +323,6 @@ What is the only work that the `POST` still does? What must the job remember, so
 
 ### Code
 ```py
-app = FastAPI()
-
 @app.post("/exports", status_code=202)
 def start_export(user_id: User, response: Response):
     job_id = len(JOBS) + 1
@@ -441,14 +438,6 @@ def new_db(*rows):
     db.commit()
     return db
 ```
-```py starter
-def claim(db, now):
-    row = db.execute("SELECT job_id FROM jobs WHERE status = 'waiting' ORDER BY job_id LIMIT 1").fetchone()
-    if row is None:
-        return None
-    db.execute("UPDATE jobs SET status = 'running' WHERE job_id = ?", row)
-    return row[0]
-```
 ```py tests
 def job(db, number): return db.execute("SELECT status, attempts, leased_until FROM jobs WHERE job_id = ?", (number,)).fetchone()
 db = new_db((1, "done", 0, 1, 50), (2, "waiting", 200, 0, None), (3, "waiting", 100, 0, None), (4, "dead", 0, 5, 40), (5, "waiting", 100, 0, None))
@@ -514,11 +503,6 @@ def new_db(attempts):
     db.commit()
     return db
 ```
-```py starter
-def after_error(db, job_id, now):
-    db.execute("UPDATE jobs SET status = 'waiting' WHERE job_id = ?", (job_id,))
-    return "waiting"
-```
 ```py tests
 def outcome(attempts, now=1000): db = new_db(attempts); status = after_error(db, 1, now); db.rollback(); return (status, *db.execute("SELECT status, run_after FROM jobs WHERE job_id = 1").fetchone())
 outcome(1) == ("waiting", "waiting", 1030)
@@ -573,18 +557,6 @@ def new_db():
     db.executescript("""CREATE TABLE orders (order_id INTEGER PRIMARY KEY, symbol TEXT NOT NULL, qty INTEGER NOT NULL CHECK (qty > 0));
                         CREATE TABLE outbox (message_id INTEGER PRIMARY KEY, text TEXT NOT NULL, sent INTEGER NOT NULL DEFAULT 0);""")
     return db
-```
-```py starter
-def accept_order(db, symbol, qty):
-    db.execute("INSERT INTO outbox (text) VALUES (?)", (f"new order {symbol} {qty}",))
-    db.commit()
-    order_id = db.execute("INSERT INTO orders (symbol, qty) VALUES (?, ?)", (symbol, qty)).lastrowid
-    db.commit()
-    return order_id
-
-def send_waiting(db, send):
-    for message_id, text in db.execute("SELECT message_id, text FROM outbox").fetchall():
-        send(message_id, text)
 ```
 ```py tests
 def attempt(work): result = [None]; exec("try: result[0] = work()\nexcept Exception as e: result[0] = type(e).__name__"); return result[0]
@@ -672,11 +644,6 @@ def new_db():
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE runs (name TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (name, day))")
     return db
-```
-```py starter
-def run_once(db, name, day, work):
-    work()
-    return True
 ```
 ```py tests
 db, done = new_db(), []

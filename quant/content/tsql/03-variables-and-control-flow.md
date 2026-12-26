@@ -178,16 +178,15 @@ If a value must exist, check `@@ROWCOUNT` right after the `SELECT`, or set the v
 easy | 9 | IF, EXISTS, PRINT
 output: messages
 
-Write a script that checks one new order: `@trader` wants to buy `@qty` shares of `@symbol`. Start with the given lines. Print exactly **one** message:
+Write a script that checks one new order: `@trader` wants to buy `@qty` shares of `@symbol`. Begin your script with this line. Then print exactly **one** message:
 
 - `unknown trader` if the trader is not in `dbo.traders`
 - otherwise `no price` if there is no row for the symbol in `dbo.prices`
 - otherwise `too large` if quantity times the latest close is above 50000
 - otherwise `ok`
 
-```tsql starter
+```tsql head
 DECLARE @trader INT = 2, @symbol VARCHAR(10) = 'NVDA', @qty INT = 400;
-
 ```
 ```tsql hidden
 DELETE FROM dbo.fills WHERE order_id IN (SELECT order_id FROM dbo.orders WHERE trader_id = 2);

@@ -267,12 +267,8 @@ If you have the choice, take the lower level. It is faster, and when it turns re
 easy | 8 | unit test, borders
 part: Three levels
 
-The rule: from 1000 shares on, the fee is halved. `check(fee)` gets a version of the function `fee(quantity, base)` and returns `True` if it is right. Fill it with checks that let the right version pass and catch every wrong one. The function returns a number, for example `fee(10, 8.0)` is 8.0.
+The rule: from 1000 shares on, the fee is halved. Write `check(fee)`. It gets a version of the function `fee(quantity, base)` and returns `True` if it is right. It has to let the right version pass and catch every wrong one. The function returns a number, for example `fee(10, 8.0)` is 8.0.
 
-```py starter
-def check(fee):
-    return fee(10, 8.0) == 8.0
-```
 
 ```py tests
 right = lambda q, base: base / 2 if q >= 1000 else base
@@ -359,11 +355,6 @@ def right(alerts, number):
     return 204
 ```
 
-```py starter
-def check(app):
-    browser = TestClient(app)
-    return browser.delete("/alerts/57").status_code == 204
-```
 
 ```py tests
 check(build(right)) == True
@@ -402,11 +393,12 @@ def check(app):
 medium | 9 | clock, dependency
 part: Take the clock into your hand
 
-`Quote` holds a price and is "fresh" for 5 seconds. At the moment it asks the computer for the time. Change the class so that the clock is handed in as `now`, a function without parameters that returns seconds. A price is fresh for less than 5 seconds. Before the first price nothing is fresh.
+`Quote` holds a price and is "fresh" for 5 seconds. The version below asks the computer for the time, so a test would have to wait. Write the class so that the clock is handed in: `Quote(now)`, where `now` is a function without parameters that returns seconds. Without it, `time.monotonic` is used. A price is fresh for less than 5 seconds. Before the first price nothing is fresh.
 
-```py starter
+```py given
 import time
-
+```
+```py now
 class Quote:
     def __init__(self, now=time.monotonic):
         self.price = None
@@ -441,13 +433,11 @@ In which places does the class ask for the time? And what is `at` before the fir
 
 ### Logic
 1. Keep the function: `self.now = now`.
-2. Replace every `time.monotonic()` by `self.now()`.
+2. Ask `self.now()` wherever you need the time.
 3. Without a price `at` is `None`, and then nothing is fresh.
 
 ### Code
 ```py
-import time
-
 class Quote:
     def __init__(self, now=time.monotonic):
         self.now = now

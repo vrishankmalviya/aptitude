@@ -280,24 +280,13 @@ Some systems do cache rights for a few seconds. That can be the right choice, if
 medium | 9 | cache, time to live, limit
 part: What may be old
 
-Write the class `Cache`. `get(key, load)` gives the stored value if it is younger than `ttl` seconds. Otherwise it calls `load()`, stores the result and returns it.
+Write the class `Cache(ttl, size, clock)`. `clock()` gives the time in seconds. `get(key, load)` gives the stored value if it is younger than `ttl` seconds. Otherwise it calls `load()`, stores the result and returns it.
 
 - a value that was stored at second 100 with `ttl=30` is good until 129, and not at 130 any more
 - `None` is a value like any other: if `load` gives `None`, it is stored as well
 - at most `size` entries are kept. If a new key would be one too many, the entry that was stored first is removed
 - if `load` raises an error, nothing is stored
 
-```py starter
-class Cache:
-    def __init__(self, ttl, size, clock):
-        self.ttl, self.size, self.clock = ttl, size, clock
-        self.data = {}
-
-    def get(self, key, load):
-        if not self.data.get(key):
-            self.data[key] = load()
-        return self.data[key]
-```
 ```py tests
 class Source:
     def __init__(self): self.now, self.calls = 100, []
@@ -554,7 +543,7 @@ And that is the good case. 120 of them at once make the database slower, so the 
 hard | 13 | asyncio, Lock, stampede
 part: A hundred misses at once
 
-Finish the class. `await cache.get(key, load)` gives the stored value, or gets it with `await load(key)` and stores it.
+Write the class `Cache` with one method. `await cache.get(key, load)` gives the stored value, or gets it with `await load(key)` and stores it.
 
 - if many ask for the same key at the same time, `load` runs once, and all get the result
 - different keys do not wait for each other
@@ -563,16 +552,6 @@ Finish the class. `await cache.get(key, load)` gives the stored value, or gets i
 
 ```py given
 import asyncio
-```
-```py starter
-class Cache:
-    def __init__(self):
-        self.data = {}
-
-    async def get(self, key, load):
-        if not self.data.get(key):
-            self.data[key] = await load(key)
-        return self.data[key]
 ```
 ```py tests
 class Source:
@@ -629,7 +608,7 @@ With one lock for all keys the first test passes as well, but then `a`, `b` and 
 medium | 9 | ETag, 304
 part: Do not send it again
 
-`GET /signals` loads the signals and sends them, every time. `VERSION` grows with every change of the signals, so it is a good mark. Change the endpoint:
+`GET /signals` below loads the signals and sends them, every time. `VERSION` grows with every change of the signals, so it is a good mark. Write the endpoint anew:
 
 - each answer has the headers `ETag: "v<VERSION>"` (with the quotes) and `Cache-Control: private, no-cache`
 - if the mark in `If-None-Match` is the current one, the answer is a 304 without a body, and `load_signals` is **not** called
@@ -644,7 +623,7 @@ def load_signals():
     return [{"symbol": "AAPL", "rule": "breakout"}]
 app = FastAPI()
 ```
-```py starter
+```py now
 @app.get("/signals")
 def signals():
     return load_signals()

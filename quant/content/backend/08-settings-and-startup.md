@@ -293,13 +293,6 @@ def load(**values):
         return sorted(p["loc"][0] for p in error.errors())
 ```
 
-```py starter
-class Settings(BaseSettings):
-    url: str = ""
-    api_key: str = "secret"
-    timeout: float = 5
-    cache: bool = True
-```
 
 ```py tests
 good = load(PRICES_URL="https://prices.example", PRICES_API_KEY="k-123")
@@ -361,7 +354,8 @@ Defaults are fine for things that are the same nearly everywhere, such as a time
 medium | 8 | Depends, dependency_overrides
 part: One object, handed on
 
-The endpoint reads the limit directly from the environment, so a test cannot change it without side effects. Rebuild it: the endpoint gets the settings with `Depends(get_settings)`. `get_settings` returns a `Settings`, and reads the environment only once.
+The endpoint below reads the limit directly from the environment, so a test cannot change it without side effects. Write a better version: the endpoint gets the settings with `Depends(get_settings)`. `get_settings` returns a `Settings`, and reads the environment only once.
+
 
 ```py given
 import os
@@ -378,11 +372,9 @@ class Settings(BaseSettings):
     def __init__(self, **values):
         super().__init__(**values)
         READ.append(self.max_order)
-```
-
-```py starter
 app = FastAPI()
-
+```
+```py now
 def get_settings():
     return Settings()
 
@@ -412,8 +404,6 @@ How does the endpoint get the settings, and how is a second reading avoided?
 
 ### Code
 ```py
-app = FastAPI()
-
 @lru_cache
 def get_settings():
     return Settings()
@@ -463,7 +453,7 @@ Hand in a `sender`. On the server it sends, on the laptop it writes into a file,
 medium | 9 | lifespan
 part: Before the first request
 
-Write the lifespan of an app. At the start it opens `Feed("prices")` and puts it into `app.state.feed`. At the end it calls `close()` on it, **also** if there was an error while the app was running.
+Write `lifespan(app)`, the function with a `yield` for the start and the end of an app. At the start it opens `Feed("prices")` and puts it into `app.state.feed`. At the end it calls `close()` on it, **also** if there was an error while the app was running.
 
 ```py given
 from contextlib import asynccontextmanager
@@ -479,16 +469,12 @@ class Feed:
         EVENTS.append(f"close {self.name}")
 ```
 
-```py starter
-@asynccontextmanager
-async def lifespan(app):
-    yield
-
+```py after
 app = FastAPI(lifespan=lifespan)
 
 @app.get("/feed")
 def feed(request: Request):
-    return getattr(request.app.state, "feed", Feed("wrong")).name
+    return request.app.state.feed.name
 ```
 
 ```py tests
@@ -526,12 +512,6 @@ async def lifespan(app):
         yield
     finally:
         app.state.feed.close()
-
-app = FastAPI(lifespan=lifespan)
-
-@app.get("/feed")
-def feed(request: Request):
-    return app.state.feed.name
 ```
 
 Forgotten connections add up. After the twentieth release in a week the database has hundreds of dead ones, and refuses new ones.
@@ -602,11 +582,6 @@ app = FastAPI()
 CHECKS = {"database": lambda: True, "prices": lambda: True}
 ```
 
-```py starter
-@app.get("/health/ready")
-def ready():
-    return {name: "ok" for name in CHECKS}
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -664,12 +639,6 @@ class Settings(BaseModel):
     debug: bool = False
 ```
 
-```py starter
-app = FastAPI()
-
-def create_app(settings):
-    return app
-```
 
 ```py tests
 from fastapi.testclient import TestClient

@@ -319,7 +319,7 @@ You do not have to choose one way for the whole project. Classes for the daily w
 easy | 6 | mapped_column, NULL
 part: A class for each table
 
-Finish the class `PriceAlert` for the table `price_alerts`. It has these columns:
+Write the class `PriceAlert`, built on `Base`, for the table `price_alerts`. It has these columns:
 
 - `alert_id`, a whole number, the primary key
 - `symbol`, a text of at most 10 characters, never empty
@@ -334,11 +334,6 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
 class Base(DeclarativeBase):
     pass
-```
-```py starter
-class PriceAlert(Base):
-    __tablename__ = "price_alerts"
-    alert_id: Mapped[int] = mapped_column(primary_key=True)
 ```
 ```py tests
 engine = create_engine("sqlite://", poolclass=StaticPool); Base.metadata.create_all(engine)
@@ -424,11 +419,6 @@ with Session(engine) as session:
     session.add_all([Order(symbol="GLD", qty=500), Order(symbol="NVDA", qty=20, status="cancelled")])
     session.commit()
 ```
-```py starter
-def biggest_open(session, symbol, n):
-    query = select(Order)
-    return session.scalars(query).all()
-```
 ```py tests
 def ids(symbol, n): return [o.order_id for o in biggest_open(Session(engine), symbol, n)]
 def rows_read(symbol, n): seen = []; hook = lambda *a: seen.append(a[2]); event.listen(engine, "before_cursor_execute", hook); ids(symbol, n); event.remove(engine, "before_cursor_execute", hook); return seen
@@ -495,7 +485,7 @@ On your laptop with 40 test rows both ways are equally quick. That is why you sh
 hard | 10 | lazy loading, selectinload
 part: Relations, and the trap in them
 
-`overview(session)` gives a list of `(name, number of open orders, last symbol)`, sorted by name. The last symbol is the one of the order with the highest number, or `None` without orders. The result is right, but it sends one query per trader. Change it so that at most two queries are sent, for any number of traders.
+`overview(session)` below gives a list of `(name, number of open orders, last symbol)`, sorted by name. The last symbol is the one of the order with the highest number, or `None` without orders. The result is right, but it sends one query per trader. Write it so that at most two queries are sent, for any number of traders.
 
 ```py given
 from sqlalchemy import ForeignKey, String, create_engine, event, func, select
@@ -523,7 +513,7 @@ def new_engine(extra=0):
         session.commit()
     return engine
 ```
-```py starter
+```py now
 def overview(session):
     result = []
     for trader in session.scalars(select(Trader).order_by(Trader.name)):
@@ -548,7 +538,7 @@ At which line does the extra query go out? What can you add to the `select` so t
 ### Logic
 1. `trader.orders` is loaded when it is touched, once per trader.
 2. `selectinload(Trader.orders)` inside `.options(...)` tells SQLAlchemy that you will need them.
-3. The loop stays as it is. The orders of all traders arrive with one second query.
+3. The loop can stay as in the code of today. The orders of all traders arrive with one second query.
 
 ### Code
 ```py
@@ -697,16 +687,6 @@ def new_engine():
         session.commit()
     return engine
 ```
-```py starter
-def replace(engine, order_id, new_limit):
-    with Session(engine) as session:
-        old = session.get(Order, order_id)
-        old.status = "cancelled"
-        session.commit()
-        new = Order(symbol=old.symbol, qty=old.qty, limit_cents=new_limit)
-        session.add(new)
-        session.commit()
-```
 ```py tests
 def orders(engine): return [(o.order_id, o.symbol, o.qty, o.limit_cents, o.status, o.replaces) for o in Session(engine).scalars(select(Order).order_by(Order.order_id))]
 def attempt(engine, *what): result = [None]; exec("try: result[0] = replace(engine, *what)\nexcept Exception as e: result[0] = type(e).__name__"); return result[0]
@@ -722,7 +702,7 @@ len(orders(engine)) == 3
 ```
 
 ### Question
-The starter commits twice. What does the table look like when the second half fails? And how do you get the new number without a `commit` in between?
+If you commit twice, what does the table look like when the second half fails? And how do you get the new number without a `commit` in between?
 
 ### Logic
 1. `with Session(engine) as session, session.begin():` makes one transaction out of the whole block.
@@ -768,7 +748,7 @@ with Session(engine) as session:
     session.add_all([Order(trader_id=2) for _ in range(300)] + [Order(trader_id=3), Order(trader_id=2, status="filled")])
     session.commit()
 ```
-```py starter
+```py now
 def cancel_all(session, trader_id):
     orders = session.scalars(select(Order).where(Order.trader_id == trader_id, Order.status == "open")).all()
     for order in orders:

@@ -295,7 +295,7 @@ The opposite mistake is a `commit` inside every method of a repository. Then two
 easy | 5 | fetchone, None
 part: Ask a question with values in it
 
-Write `qty_of(db, order_id)`. It gives the quantity of an order, or `None` if there is no such order. At the moment it always answers for order 1.
+Write `qty_of(db, order_id)`. It gives the quantity of an order, or `None` if there is no such order.
 
 ```py given
 import sqlite3
@@ -304,11 +304,6 @@ def new_db():
     db.executescript("""CREATE TABLE orders (order_id INTEGER PRIMARY KEY, symbol TEXT NOT NULL, qty INTEGER NOT NULL);
                         INSERT INTO orders VALUES (1, 'AAPL', 100), (2, 'AAPL', 50), (3, 'GLD', 20);""")
     return db
-```
-```py starter
-def qty_of(db, order_id):
-    row = db.execute("SELECT qty FROM orders WHERE order_id = 1").fetchone()
-    return row[0]
 ```
 ```py tests
 db = new_db()
@@ -319,7 +314,7 @@ qty_of(db, "3 OR 1 = 1") == None
 ```
 
 ### Question
-Two things are missing: the number has to come from outside, and somebody may ask for an order that does not exist. What does `fetchone()` give in that case?
+The number comes from outside, and somebody may ask for an order that does not exist. What does `fetchone()` give in that case?
 
 ### Logic
 1. Write `?` where the number belongs, and give the value as the second argument: `(order_id,)`.
@@ -420,7 +415,7 @@ Name the columns in the query and read them by name: `row["qty"]`. Then a new co
 medium | 10 | repository, dataclass
 part: Rows become objects
 
-Finish the class. `Alert` and the table are given, prices are stored in cents.
+Write the class `AlertRepository`. It gets the connection, `AlertRepository(db)`. `Alert` and the table are given, prices are stored in cents.
 
 - `add(user_id, symbol, price)` stores an alert and gives back the number of the new row. `price` is a `Decimal`
 - `of_user(user_id)` gives a list of `Alert` objects, sorted by their number, with the price as a `Decimal`
@@ -442,17 +437,6 @@ def new_db():
                         CREATE INDEX ix_alerts ON price_alerts (user_id, symbol);
                         INSERT INTO price_alerts VALUES (57, 3, 'GLD', 18000), (56, 2, 'AAPL', 20050), (55, 2, 'MSFT', 40000);""")
     return db
-```
-```py starter
-class AlertRepository:
-    def __init__(self, db):
-        self.db = db
-
-    def add(self, user_id, symbol, price):
-        return 0
-
-    def of_user(self, user_id):
-        return []
 ```
 ```py tests
 db = new_db(); alerts = AlertRepository(db)
@@ -522,7 +506,7 @@ With a `JOIN` it is one trip: 2 milliseconds and a little more for the bigger an
 hard | 12 | N+1, IN, dictionary
 part: One query instead of a hundred
 
-`orders_with_fills(db, trader_id)` gives the right answer, but it asks the database once per order. Change it so that it needs **at most two queries**, for any number of orders. The answer stays the same: a list of dictionaries, sorted by `order_id`, each with its list `fills` of `(qty, price_cents)` in the order of `fill_id`. A trader without orders gets an empty list.
+`orders_with_fills(db, trader_id)` below gives the right answer, but it asks the database once per order. Write it so that it needs **at most two queries**, for any number of orders. The answer stays the same: a list of dictionaries, sorted by `order_id`, each with its list `fills` of `(qty, price_cents)` in the order of `fill_id`. A trader without orders gets an empty list.
 
 ```py given
 import sqlite3
@@ -535,7 +519,7 @@ def new_db():
                         INSERT INTO fills VALUES (501, 1, 60, 18730), (502, 2, 50, 18722), (503, 3, 20, 21410), (504, 1, 40, 18725);""")
     return db
 ```
-```py starter
+```py now
 def orders_with_fills(db, trader_id):
     result = []
     for order_id, symbol in db.execute("SELECT order_id, symbol FROM orders WHERE trader_id = ? ORDER BY order_id", (trader_id,)).fetchall():
@@ -680,11 +664,6 @@ def new_db():
     db.executescript("""CREATE TABLE traders (trader_id INTEGER PRIMARY KEY, name TEXT NOT NULL, cash_cents INTEGER NOT NULL);
                         INSERT INTO traders VALUES (2, 'Ben', 50000), (3, 'Asha', 80000);""")
     return db
-```
-```py starter
-def transfer(db, source, target, cents):
-    db.execute("UPDATE traders SET cash_cents = cash_cents - ? WHERE trader_id = ?", (cents, source))
-    db.execute("UPDATE traders SET cash_cents = cash_cents + ? WHERE trader_id = ?", (cents, target))
 ```
 ```py tests
 def cash(db): db.rollback(); return [c for c, in db.execute("SELECT cash_cents FROM traders ORDER BY trader_id")]

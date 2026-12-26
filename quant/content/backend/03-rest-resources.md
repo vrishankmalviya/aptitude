@@ -310,11 +310,6 @@ ORDERS = {7: "AAPL", 8: "MSFT", 9: "NVDA"}
 FILLS = [(7, 60), (8, 50), (7, 40)]
 ```
 
-```py starter
-@app.get("/orders/{number}/fills")
-def fills(number: int):
-    return FILLS
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -349,6 +344,7 @@ part: A new thing gets an address
 
 Write `POST /watchlists`. It takes a name, stores the watchlist under the next number, and answers so that a program can go on: status 201, the header `Location` with the address of the new list, and the body `{"id": ..., "name": ...}`.
 
+
 ```py given
 from fastapi import FastAPI, Response
 from pydantic import BaseModel
@@ -357,14 +353,7 @@ class NewList(BaseModel):
     name: str
 
 LISTS = {1: "Tech", 2: "Banks"}
-```
-
-```py starter
 app = FastAPI()
-
-@app.post("/watchlists")
-def add(new: NewList, response: Response):
-    return {"name": new.name}
 ```
 
 ```py tests
@@ -389,8 +378,6 @@ What does the sender not know, although all the data came from there?
 
 ### Code
 ```py
-app = FastAPI()
-
 @app.post("/watchlists", status_code=201)
 def add(new: NewList, response: Response):
     number = max(LISTS, default=0) + 1
@@ -520,11 +507,6 @@ app = FastAPI()
 ALERTS = {57: "AAPL above 200", 58: "MSFT below 400"}
 ```
 
-```py starter
-@app.delete("/alerts/{number}")
-def remove(number: int):
-    return {"deleted": True}
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -577,12 +559,6 @@ ORDERS = {7: {"id": 7, "status": "open"}, 8: {"id": 8, "status": "filled"}, 9: {
 LOG = []
 ```
 
-```py starter
-@app.post("/orders/{number}/cancel")
-def cancel(number: int):
-    order = ORDERS[7]
-    return order
-```
 
 ```py tests
 from fastapi.testclient import TestClient

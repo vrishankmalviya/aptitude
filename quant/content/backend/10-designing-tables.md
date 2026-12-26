@@ -404,11 +404,6 @@ After your code, some fills are stored: good ones, one for an order that does no
 CREATE TABLE orders (order_id INT PRIMARY KEY, symbol VARCHAR(10) NOT NULL, qty INT NOT NULL);
 INSERT INTO orders VALUES (1, 'AAPL', 100), (2, 'GLD', 20);
 ```
-```tsql starter
-CREATE TABLE fills (
-    fill_id INT
-);
-```
 ```tsql verify
 BEGIN TRY INSERT INTO dbo.fills (fill_id, order_id, qty, price) VALUES (501, 1, 60, 187.2055); SELECT 'stored' AS first_fill; END TRY BEGIN CATCH SELECT 'refused' AS first_fill; END CATCH;
 BEGIN TRY INSERT INTO dbo.fills (fill_id, order_id, qty, price) VALUES (502, 1, 40, 187.25); SELECT 'stored' AS second_fill_of_the_same_order; END TRY BEGIN CATCH SELECT 'refused' AS second_fill_of_the_same_order; END CATCH;
@@ -456,11 +451,6 @@ Nothing may be empty, and the rules of the four sentences are checked by the dat
 ```tsql setup
 CREATE TABLE instruments (symbol VARCHAR(10) PRIMARY KEY, exchange VARCHAR(10) NOT NULL);
 INSERT INTO instruments VALUES ('AAPL', 'NASDAQ'), ('GLD', 'ARCA'), ('NVDA', 'NASDAQ');
-```
-```tsql starter
-CREATE TABLE strategies (
-    strategy_id INT PRIMARY KEY
-);
 ```
 ```tsql verify
 INSERT INTO dbo.strategies (strategy_id, name) VALUES (1, 'momentum'), (2, 'pairs');
@@ -585,9 +575,6 @@ The table `price_alerts` takes everything it is given. Add three rules to it, wi
 CREATE TABLE price_alerts (alert_id INT PRIMARY KEY, user_id INT NOT NULL, symbol VARCHAR(10) NOT NULL, direction VARCHAR(5) NOT NULL, price DECIMAL(12,4) NOT NULL);
 INSERT INTO price_alerts VALUES (55, 1, 'AAPL', 'above', 200), (56, 2, 'MSFT', 'below', 400);
 ```
-```tsql starter
-ALTER TABLE price_alerts ADD CONSTRAINT ck_alerts_direction CHECK (1 = 1);
-```
 ```tsql verify
 BEGIN TRY INSERT INTO dbo.price_alerts VALUES (60, 2, 'AAPL', 'above', 200); SELECT 'stored' AS same_alert_other_user; END TRY BEGIN CATCH SELECT 'refused' AS same_alert_other_user; END CATCH;
 BEGIN TRY INSERT INTO dbo.price_alerts VALUES (61, 1, 'AAPL', 'below', 200); SELECT 'stored' AS other_direction; END TRY BEGIN CATCH SELECT 'refused' AS other_direction; END CATCH;
@@ -627,9 +614,6 @@ An order has a `kind` and a `stop_price`. A `stop` order needs a stop price abov
 CREATE TABLE orders (order_id INT PRIMARY KEY, kind VARCHAR(6) NOT NULL CHECK (kind IN ('stop', 'market')), stop_price DECIMAL(12,4) NULL,
   CONSTRAINT ck_orders_stop CHECK (kind = 'market' OR stop_price > 0));
 INSERT INTO orders VALUES (1, 'stop', 180), (2, 'market', NULL);
-```
-```tsql starter
-ALTER TABLE orders DROP CONSTRAINT ck_orders_stop;
 ```
 ```tsql verify
 BEGIN TRY INSERT INTO dbo.orders VALUES (3, 'stop', 175.5); SELECT 'stored' AS stop_with_price; END TRY BEGIN CATCH SELECT 'refused' AS stop_with_price; END CATCH;

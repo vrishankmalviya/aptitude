@@ -266,7 +266,7 @@ Store the key, the shown name, the owner and the time in a table. Then the downl
 hard | 12 | UploadFile, 413, 422
 part: Take a file
 
-Change `take_file` so that it believes nothing:
+The endpoint below believes everything that the sender claims. Write one that believes nothing:
 
 - more than `LIMIT` bytes: 413
 - the first line is not exactly `symbol,price` (a line break or blanks behind it are fine): 422
@@ -280,7 +280,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 STORE, LIMIT = {}, 500
 app = FastAPI()
 ```
-```py starter
+```py now
 @app.post("/imports")
 def take_file(file: UploadFile):
     STORE[file.filename] = file.file.read()
@@ -361,7 +361,7 @@ As a stream, each of the four needs a few kilobytes. On a small server with 2 GB
 medium | 9 | generator, StreamingResponse
 part: Send a big answer in pieces
 
-`GET /exports/fills` builds everything in memory. Change it into a stream.
+`GET /exports/fills` below builds everything in memory. Write it as a stream.
 
 - `csv_lines(rows)` is a generator. It first yields `fill_id,symbol,qty` and then one line per row, each with `\n` at the end. It takes the next row only when the line before it was handed out
 - the last line is `# <number of rows> rows`, so that somebody can see that the file is complete
@@ -378,7 +378,7 @@ def all_fills(n=3):
         yield 500 + number, "AAPL", 10 * number
 app = FastAPI()
 ```
-```py starter
+```py now
 def csv_lines(rows):
     text = "fill_id,symbol,qty\n"
     for fill_id, symbol, qty in list(rows):
@@ -402,7 +402,7 @@ list(csv_lines([])) == ["fill_id,symbol,qty\n", "# 0 rows\n"]
 ```
 
 ### Question
-Which word turns a function into one that hands out piece after piece? Which call in the starter takes all rows at once?
+Which word turns a function into one that hands out piece after piece? Which call in the code of today takes all rows at once?
 
 ### Logic
 1. `list(rows)` empties the cursor before the first line exists. Loop over `rows` directly.
@@ -463,13 +463,6 @@ Write `check_import(lines)`. `lines` gives the text lines of a CSV file with the
 
 ```py given
 import csv
-```
-```py starter
-def check_import(lines):
-    fills = []
-    for row in csv.DictReader(lines):
-        fills.append((int(row["order_id"]), row["symbol"], int(row["qty"])))
-    return fills, []
 ```
 ```py tests
 HEAD = "order_id,symbol,qty\n"
@@ -535,11 +528,6 @@ part: Read an import line by line
 
 Write the generator `batches(rows, size)`. It hands out lists with `size` rows each, the last one may be shorter. It must not read more rows than it needs for the next list, because the file may be bigger than the memory. For no rows it hands out nothing.
 
-```py starter
-def batches(rows, size):
-    rows = list(rows)
-    yield rows[:size]
-```
 ```py tests
 [list(b) for b in batches(range(5), 2)] == [[0, 1], [2, 3], [4]]
 [list(b) for b in batches(range(4), 2)] == [[0, 1], [2, 3]]
@@ -581,7 +569,7 @@ Python has this ready since version 3.12: `itertools.batched(rows, size)`. For a
 medium | 7 | Content-Disposition
 part: The headers of a download
 
-`GET /files/{key}` sends an uploaded file back. At the moment the browser shows it inside your site, also if it is an HTML page with a script. Change it:
+`GET /files/{key}` sends an uploaded file back. With the code below the browser shows it inside your site, also if it is an HTML page with a script. Write a better version:
 
 - the browser saves the file, with its name from `FILES`
 - the type is always `application/octet-stream`, which means "some bytes", and the browser must not guess another one
@@ -593,7 +581,7 @@ from fastapi import FastAPI, HTTPException, Response
 FILES = {"k1": ("fills.csv", b"1,AAPL\n"), "k2": ("page.html", b"<script>steal()</script>"), "k3": ('a"b\r\nSet-Cookie: x.csv', b"x")}
 app = FastAPI()
 ```
-```py starter
+```py now
 @app.get("/files/{key}")
 def download(key: str):
     name, content = FILES[key]

@@ -276,7 +276,7 @@ Turn it into a real test: a loop over all addresses, each one asked as a strange
 medium | 9 | mass assignment, response_model
 part: Fields nobody should set
 
-`PATCH /alerts/{alert_id}` stores everything that arrives and sends back everything there is. Change it:
+`PATCH /alerts/{alert_id}` stores everything that arrives and sends back everything there is. Write a better version:
 
 - only `price` (more than 0) and `note` can be changed, and each of them may be missing
 - any other field in the request is refused with 422, and nothing is stored
@@ -287,10 +287,9 @@ part: Fields nobody should set
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 ALERTS = {55: {"alert_id": 55, "owner_id": 2, "symbol": "AAPL", "price": 200, "note": "first", "source": "10.0.0.7"}}
-```
-```py starter
 app = FastAPI()
-
+```
+```py now
 @app.patch("/alerts/{alert_id}")
 def change_alert(alert_id: int, changes: dict):
     if alert_id not in ALERTS:
@@ -324,8 +323,6 @@ You need two models. Which fields may somebody send, and which ones may somebody
 
 ### Code
 ```py
-app = FastAPI()
-
 class AlertChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     price: int | None = Field(None, gt=0)
@@ -397,10 +394,6 @@ DNS = {"ben.example": ["93.184.216.34"], "two.example": ["93.184.216.34", "2606:
 def resolve(name):
     return DNS.get(name, [])
 ```
-```py starter
-def may_open(url, resolve):
-    return "10.0.0." not in url and "localhost" not in url
-```
 ```py tests
 def ask(url): result = ["crash"]; exec("try: result[0] = may_open(url, resolve)\nexcept Exception as e: result[0] = 'crash: ' + type(e).__name__"); return result[0]
 ask("https://ben.example/alerts") == True
@@ -419,7 +412,7 @@ ask("https://unknown.example/") == False
 ```
 
 ### Question
-The starter looks at the text of the address. Which three of the tests show that this is not enough? What do you have to look at instead?
+A first idea is to search the text of the address for `10.0.0.` or `localhost`. Which three of the tests show that this is not enough? What do you have to look at instead?
 
 ### Logic
 1. `urlsplit(url)` takes the address apart: `scheme`, `username`, `hostname`, `port`. It raises a `ValueError` for some broken texts, and `.port` does so too. Catch it and answer `False`.
@@ -477,12 +470,6 @@ Write `report_path(name)`. It gives the full path of a report as a text, or `Non
 from pathlib import Path
 FOLDER = Path("/srv/reports")
 ```
-```py starter
-def report_path(name):
-    if ".." in name:
-        return None
-    return str(FOLDER / name)
-```
 ```py tests
 report_path("march.csv") == "/srv/reports/march.csv"
 report_path("2026/march.csv") == "/srv/reports/2026/march.csv"
@@ -496,7 +483,7 @@ report_path("q1..q2.csv") == "/srv/reports/q1..q2.csv"
 ```
 
 ### Question
-The starter refuses a good name, and it lets a bad one through. Which ones? What do you have to know before you can decide?
+A first idea is to refuse every name with `..` in it. This refuses a good name, and it lets a bad one through. Which ones? What do you have to know before you can decide?
 
 ### Logic
 1. `q1..q2.csv` has two dots and is harmless. `/etc/users.csv` has none and gets out.
@@ -546,7 +533,7 @@ In an address, the dots can also arrive as `%2e%2e%2f`. The framework turns this
 medium | 7 | CORS
 part: Doors, limits and logs
 
-The page runs on `https://desk.example`, the API on `https://api.desk.example`, and the page sends the session cookie along. An AI tool has opened everything. Set up the middleware so that
+The page runs on `https://desk.example`, the API on `https://api.desk.example`, and the page sends the session cookie along. An AI tool has opened everything. Write the call of `app.add_middleware` anew, so that
 
 - only `https://desk.example` may read answers, with cookies
 - the methods `GET`, `POST` and `DELETE` are allowed, others are not
@@ -560,7 +547,7 @@ app = FastAPI()
 def orders():
     return ["order 1"]
 ```
-```py starter
+```py now
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -612,13 +599,6 @@ Write `for_the_log(value)`. It gives a copy of a request body that can be writte
 
 ```py given
 SECRET = {"password", "token", "api_key", "card"}
-```
-```py starter
-def for_the_log(value):
-    for name in SECRET:
-        if name in value:
-            value[name] = "***"
-    return value
 ```
 ```py tests
 for_the_log({"user": "ben", "password": "blue sky"}) == {"user": "ben", "password": "***"}

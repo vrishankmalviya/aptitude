@@ -315,12 +315,8 @@ part: From the name to the port
 
 Write `target(address)`. It returns the host and the port as a pair. Without a port in the address it is 443 for `https` and 80 for `http`.
 
-```py starter
+```py given
 from urllib.parse import urlsplit
-
-def target(address):
-    parts = urlsplit(address)
-    return parts.hostname, 443
 ```
 
 ```py tests
@@ -340,8 +336,6 @@ Where do you find the port if it is written down, and what decides if it is not?
 
 ### Code
 ```py
-from urllib.parse import urlsplit
-
 def target(address):
     parts = urlsplit(address)
     return parts.hostname, parts.port or {"https": 443, "http": 80}[parts.scheme]
@@ -428,22 +422,15 @@ This is more than a wrong line in a log. If the limit for login attempts is coun
 medium | 10 | ASGI
 part: An app without a framework
 
-Write an ASGI app without FastAPI:
+Write an ASGI app without FastAPI. It is the function `async def app(scope, receive, send)`:
 
 - `GET /health` answers 200 with the JSON `{"status": "up"}`
 - every other path answers 404 with `{"detail": "Not Found"}`
 
-Both with the content type `application/json`. A helper `reply` saves you from writing `send` twice.
+Both with the content type `application/json`. A small helper of your own, such as `reply(send, status, content)`, saves you from writing `send` twice.
 
-```py starter
+```py given
 import json
-
-async def reply(send, status, content):
-    await send({"type": "http.response.start", "status": status, "headers": []})
-    await send({"type": "http.response.body", "body": b""})
-
-async def app(scope, receive, send):
-    await reply(send, 200, {})
 ```
 
 ```py tests
@@ -468,8 +455,6 @@ Where in `scope` is the address? And in which form does `send` want headers and 
 
 ### Code
 ```py
-import json
-
 async def reply(send, status, content):
     await send({"type": "http.response.start", "status": status,
                 "headers": [(b"content-type", b"application/json")]})
@@ -537,12 +522,6 @@ def slow():
     return "ok"
 ```
 
-```py starter
-@app.middleware("http")
-async def measure(request, call_next):
-    response = await call_next(request)
-    return response
-```
 
 ```py tests
 from fastapi.testclient import TestClient

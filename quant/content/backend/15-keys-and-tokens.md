@@ -294,15 +294,6 @@ KEYS = {}
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 ```
-```py starter
-def make_key(user_id):
-    key = f"desk_{user_id}"
-    KEYS[key] = {"user_id": user_id, "active": True}
-    return key
-
-def user_of(key):
-    return KEYS[key]["user_id"]
-```
 ```py tests
 def attempt(key): result = ["crash"]; exec("try: result[0] = user_of(key)\nexcept Exception as e: result[0] = 'crash: ' + type(e).__name__"); return result[0]
 ben, asha = make_key(2), make_key(3)
@@ -350,7 +341,7 @@ With `token_urlsafe` the secret can contain a `_`. Then the split gives four par
 medium | 8 | scopes, 401, 403
 part: Only the rights it needs
 
-Write `needs(scope)`, so that the endpoints below are protected. `caller` is given and answers 401 for an unknown key. A key without the scope gets a 403 with the text `missing scope: ` and the name of the scope. The special scope `admin` is not a master key: it opens only what asks for `admin`.
+Write `needs(scope)`, so that the endpoints in the code after yours are protected. It returns a function for `Depends`, and that function returns the row of the key. `caller` is given and answers 401 for an unknown key. A key without the scope gets a 403 with the text `missing scope: ` and the name of the scope. The special scope `admin` is not a master key: it opens only what asks for `admin`.
 
 ```py given
 from typing import Annotated
@@ -361,15 +352,9 @@ KEYS = {"k-night": {"user_id": 3, "scopes": ["prices:read"]}, "k-robot": {"user_
 def caller(x_api_key: Annotated[str, Header()] = ""):
     if x_api_key not in KEYS: raise HTTPException(401, "This key does not work")
     return KEYS[x_api_key]
-```
-```py starter
-def needs(scope):
-    def check(key: Annotated[dict, Depends(caller)]):
-        return key
-    return check
-
 app = FastAPI()
-
+```
+```py after
 @app.get("/prices")
 def prices(key: Annotated[dict, Depends(needs("prices:read"))]):
     return {"AAPL": "187.25"}
@@ -409,16 +394,6 @@ def needs(scope):
             raise HTTPException(403, f"missing scope: {scope}")
         return key
     return check
-
-app = FastAPI()
-
-@app.get("/prices")
-def prices(key: Annotated[dict, Depends(needs("prices:read"))]):
-    return {"AAPL": "187.25"}
-
-@app.post("/orders")
-def send_order(key: Annotated[dict, Depends(needs("orders:write"))]):
-    return {"sent_by": key["user_id"]}
 ```
 The 403 names the missing scope. That is help for the owner of the key and no secret for a thief, who can read it in your documentation anyway.
 
@@ -497,11 +472,6 @@ def sign_in(user_id, family, now):
     token = secrets.token_urlsafe(32)
     TOKENS[digest(token)] = {"user_id": user_id, "family": family, "used": False, "expires": now + LIFETIME}
     return token
-```
-```py starter
-def refresh(token, now):
-    row = TOKENS[digest(token)]
-    return sign_in(row["user_id"], row["family"], now)
 ```
 ```py tests
 def attempt(token, now): result = [None]; exec("try: result[0] = refresh(token, now)\nexcept Exception as e: result[0] = type(e).__name__"); return result[0]
@@ -633,12 +603,6 @@ class Request:
     signature: str = ""
 def mark(request, secret):
     return hmac.new(secret, f"{request.timestamp}\n{request.nonce}\n".encode() + request.body, hashlib.sha256).hexdigest()
-```
-```py starter
-def check(request, now):
-    if request.key_id not in SECRETS:
-        return "unknown key"
-    return "ok"
 ```
 ```py tests
 def sent(timestamp, nonce, body=b"buy 100", key="ben-robot", secret=None): r = Request(key, timestamp, nonce, body); r.signature = mark(r, secret or SECRETS.get(key, b"x")); return r

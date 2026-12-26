@@ -279,11 +279,8 @@ part: One shape for all errors
 
 Write `problem(status, code, detail, **more)`. It returns a dictionary with `code`, `title`, `status` and `detail`, and after them the additional fields. The title comes from `TITLES`. For a code that is not in there the title is `"Something went wrong"`. Additional fields must never overwrite the four main ones.
 
-```py starter
+```py given
 TITLES = {"order_filled": "The order is already filled", "not_there": "Not found"}
-
-def problem(status, code, detail, **more):
-    return {"error": detail}
 ```
 
 ```py tests
@@ -302,8 +299,6 @@ If the same key appears twice while you build a dictionary, which value stays?
 
 ### Code
 ```py
-TITLES = {"order_filled": "The order is already filled", "not_there": "Not found"}
-
 def problem(status, code, detail, **more):
     return {**more, "code": code, "title": TITLES.get(code, "Something went wrong"),
             "status": status, "detail": detail}
@@ -315,7 +310,7 @@ One function in one place: if the shape ever changes, you change it here and now
 medium | 9 | exception handler
 part: Errors that travel by themselves
 
-The function `buy` raises errors of the desk. Write a handler that turns every `DeskError` into an answer with its own status and the body `{"code": ..., "detail": ...}`. `detail` is the text of the error. The endpoint must stay as it is.
+The endpoint you are given calls `buy`, which raises errors of the desk. Write a handler that turns every `DeskError` into an answer with its own status and the body `{"code": ..., "detail": ...}`. `detail` is the text of the error. The endpoint itself does not change.
 
 ```py given
 from fastapi import FastAPI
@@ -346,11 +341,6 @@ def buy_it(symbol: str, cost: int):
     return CASH
 ```
 
-```py starter
-@app.exception_handler(DeskError)
-def desk_error(request, error):
-    return JSONResponse({"detail": "error"}, status_code=500)
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -468,18 +458,17 @@ Monitoring depends on it. Many 5xx wake somebody up at night. If your code answe
 easy | 7 | OpenAPI, response model
 part: The description comes for free
 
-The endpoint returns everything the database holds, also the field `cost_basis`, which is nobody's business. And the description at `/docs` says nothing about the answer. Repair both with a model `Position` (`symbol` as text, `quantity` as whole number) as the promised answer. The dictionary in the function stays as it is.
+The endpoint below returns everything the database holds, also the field `cost_basis`, which is nobody's business. And the description at `/docs` says nothing about the answer. Write a better version, with a model `Position` (`symbol` as text, `quantity` as whole number) as the promised answer. The function still returns `ROWS[symbol]` as it is.
+
 
 ```py given
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 ROWS = {"AAPL": {"symbol": "AAPL", "quantity": 100, "cost_basis": 171.2}}
-```
-
-```py starter
 app = FastAPI()
-
+```
+```py now
 @app.get("/positions/{symbol}")
 def position(symbol: str):
     return ROWS[symbol]
@@ -504,8 +493,6 @@ How do you tell FastAPI what a function gives back?
 
 ### Code
 ```py
-app = FastAPI()
-
 class Position(BaseModel):
     symbol: str
     quantity: int
@@ -579,11 +566,8 @@ The field `qty` in a new order should be called `quantity` from now on. Old clie
 - If both are there and differ, raise a `ValueError`. The same if both are missing.
 - Every use of the old name adds 1 to `OLD["qty"]`, so that you know when it may be removed.
 
-```py starter
+```py given
 OLD = {"qty": 0}
-
-def read_order(data):
-    return {"symbol": data["symbol"], "quantity": data["quantity"]}
 ```
 
 ```py tests
@@ -610,8 +594,6 @@ Which four cases are there for the two names, and what should happen in each?
 
 ### Code
 ```py
-OLD = {"qty": 0}
-
 def read_order(data):
     if "qty" in data:
         OLD["qty"] += 1

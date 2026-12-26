@@ -346,14 +346,8 @@ Write `request(method, path, content=None)`. It returns the bytes of a request t
 - If there is `content`, it is sent as JSON, with the headers `Content-Type: application/json` and `Content-Length`.
 - Without `content` there is no body, and neither of these two headers.
 
-```py starter
+```py given
 import json
-
-def request(method, path, content=None):
-    lines = [f"{method} {path} HTTP/1.1", "Host: desk.example"]
-    body = b""
-    # add the body and its two headers here
-    return ("\r\n".join(lines)).encode() + body
 ```
 
 ```py tests
@@ -376,8 +370,6 @@ What comes between the last header and the body? And is an empty list a content?
 
 ### Code
 ```py
-import json
-
 def request(method, path, content=None):
     lines = [f"{method} {path} HTTP/1.1", "Host: desk.example"]
     body = b""
@@ -397,12 +389,8 @@ Write `first_line(line)`. It takes the first line of a request and returns the m
 
 `"GET /orders?symbol=AAPL&open=true HTTP/1.1"` gives `("GET", "/orders", {"symbol": "AAPL", "open": "true"})`.
 
-```py starter
+```py given
 from urllib.parse import parse_qs, urlsplit
-
-def first_line(line):
-    method, target, version = line.split(" ")
-    return method, target, {}
 ```
 
 ```py tests
@@ -422,8 +410,6 @@ Which tool cuts the address, and what does `parse_qs` give for each name?
 
 ### Code
 ```py
-from urllib.parse import parse_qs, urlsplit
-
 def first_line(line):
     method, target, version = line.split(" ")
     parts = urlsplit(target)
@@ -585,14 +571,10 @@ Write `answer(status, content=None)`. It returns the bytes of an answer.
 - With `content`, the body is JSON, and the headers `Content-Type: application/json` and `Content-Length` are there.
 - `204` means "done, and there is nothing to show". Such an answer has no body and none of the two headers.
 
-```py starter
+```py given
 import json
 
 WORDS = {200: "OK", 201: "Created", 204: "No Content", 404: "Not Found"}
-
-def answer(status, content=None):
-    lines = [f"HTTP/1.1 {status}"]
-    return ("\r\n".join(lines) + "\r\n\r\n").encode()
 ```
 
 ```py tests
@@ -617,10 +599,6 @@ An empty list of orders: is that "nothing to show", or is it an answer with the 
 
 ### Code
 ```py
-import json
-
-WORDS = {200: "OK", 201: "Created", 204: "No Content", 404: "Not Found"}
-
 def answer(status, content=None):
     lines = [f"HTTP/1.1 {status} {WORDS[status]}"]
     body = b""
@@ -677,15 +655,12 @@ There is a difference between "this address does not exist" (404) and "it exists
 - Unknown path: `(404, {"detail": "Not Found"})`.
 - Known path, other method: `(405, {"allow": [...]})` with the methods that do exist, sorted.
 
-```py starter
+```py given
 ROUTES = {
     ("GET", "/orders"): lambda: [7, 8],
     ("POST", "/orders"): lambda: {"id": 9},
     ("GET", "/health"): lambda: {"status": "up"},
 }
-
-def handle(method, path):
-    return 404, {"detail": "Not Found"}
 ```
 
 ```py tests
@@ -708,12 +683,6 @@ You did not find the pair of method and path. What else do you have to know to c
 
 ### Code
 ```py
-ROUTES = {
-    ("GET", "/orders"): lambda: [7, 8],
-    ("POST", "/orders"): lambda: {"id": 9},
-    ("GET", "/health"): lambda: {"status": "up"},
-}
-
 def handle(method, path):
     if (method, path) in ROUTES:
         return 200, ROUTES[method, path]()
@@ -733,13 +702,8 @@ Now addresses like `/orders/{id}`. Write `find(path)`. `PATTERNS` holds the patt
 
 A `{name}` stands for exactly one part between two slashes, and that part must not be empty.
 
-```py starter
+```py given
 PATTERNS = ["/orders", "/orders/open", "/orders/{id}", "/orders/{id}/fills/{nr}"]
-
-def find(path):
-    if path in PATTERNS:
-        return path, {}
-    return None
 ```
 
 ```py tests
@@ -764,8 +728,6 @@ Cut both the pattern and the path at the slashes. When do the two lists fit toge
 
 ### Code
 ```py
-PATTERNS = ["/orders", "/orders/open", "/orders/{id}", "/orders/{id}/fills/{nr}"]
-
 def fits(pattern, path):
     wanted, given = pattern.split("/"), path.split("/")
     if len(wanted) != len(given):

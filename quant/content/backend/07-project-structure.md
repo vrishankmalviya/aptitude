@@ -289,7 +289,8 @@ The last test is a good one: read the line to somebody from the desk. If they no
 medium | 9 | service, refactoring
 part: What is wrong with one function
 
-The endpoint below contains a rule: an order is refused if its value (quantity times price) is above 10,000. The nightly import needs the same rule. Move it into the function `check(quantity, price)`, which raises `TooBig` with the text `Value 12000 is above 10000`. The endpoint uses it and turns the error into a 409.
+The endpoint below contains a rule: an order is refused if its value (quantity times price) is above 10,000. The nightly import needs the same rule. Write the rule as a function of its own, `check(quantity, price)`, which raises `TooBig` with a text such as `Value 12000 is above 10000`. Then write the endpoint anew. It uses `check`, turns the error into a 409 with the same text, and otherwise returns `{"value": ...}`.
+
 
 ```py given
 from fastapi import FastAPI, HTTPException
@@ -301,11 +302,9 @@ class NewOrder(BaseModel):
 
 class TooBig(Exception):
     pass
-```
-
-```py starter
 app = FastAPI()
-
+```
+```py now
 def check(quantity, price):
     pass
 
@@ -342,8 +341,6 @@ What does `check` raise, and who turns that into a status code?
 
 ### Code
 ```py
-app = FastAPI()
-
 def check(quantity, price):
     if quantity * price > 10_000:
         raise TooBig(f"Value {quantity * price} is above 10000")
@@ -397,7 +394,7 @@ Return `None` or raise your own `NotThere`. The endpoint, or a handler for error
 medium | 9 | repository, sqlite3
 part: Three layers
 
-Write the repository `AlertStore`. It gets a connection and has three methods:
+Write the repository `AlertStore`. It gets a connection, `AlertStore(db)`, and has three methods:
 
 - `add(owner, symbol, above)` saves an alert and returns its id
 - `of(owner)` returns the alerts of one owner as a list of dictionaries with `id`, `symbol`, `above`, ordered by id
@@ -409,20 +406,6 @@ db = sqlite3.connect(":memory:")
 db.execute("CREATE TABLE alerts (id INTEGER PRIMARY KEY, owner INTEGER, symbol TEXT, above INTEGER)")
 ```
 
-```py starter
-class AlertStore:
-    def __init__(self, db):
-        self.db = db
-
-    def add(self, owner, symbol, above):
-        return 0
-
-    def of(self, owner):
-        return []
-
-    def remove(self, owner, number):
-        return True
-```
 
 ```py tests
 store = AlertStore(db)
@@ -492,7 +475,7 @@ The place where the real parts are put together is then `main.py` or a function 
 medium | 9 | fake, test
 part: Hand it in from outside
 
-The service `Transfer` moves cash between two accounts. Write its method `move(source, target, amount)`:
+Write the service `Transfer`. It gets a store, `Transfer(store)`, and has one method. `move(source, target, amount)` moves cash between two accounts:
 
 - `amount` must be greater than 0, otherwise `ValueError`
 - if the source has too little, raise `NotEnough`, and nothing changes
@@ -511,14 +494,6 @@ class FakeStore:
         self.cash[name] = value
 ```
 
-```py starter
-class Transfer:
-    def __init__(self, store):
-        self.store = store
-
-    def move(self, source, target, amount):
-        self.store.set(source, self.store.get(source) - amount)
-```
 
 ```py tests
 def play(source, target, amount, **cash):
@@ -563,23 +538,16 @@ Without the first check, a transfer of -50 takes money from the target. Whoever 
 easy | 7 | APIRouter
 part: Files and routers
 
-`fills` and `prices` are two routers. Give them the right prefixes and put both into the app, so that these addresses work: `/v1/fills`, `/v1/fills/3` and `/health`. The endpoint for `/health` already exists.
+Write the router `fills` with two endpoints, and put it into the app:
+
+- `GET /v1/fills` returns `[1, 2, 3]`
+- `GET /v1/fills/3` returns `{"id": 3}`, and the same for every other number
+
+The part `/fills` belongs to the router, and `/v1` is added when it goes into the app. The endpoint for `/health` already exists.
+
 
 ```py given
 from fastapi import APIRouter, FastAPI
-```
-
-```py starter
-fills = APIRouter()
-
-@fills.get("")
-def all_fills():
-    return [1, 2, 3]
-
-@fills.get("/{number}")
-def one_fill(number: int):
-    return {"id": number}
-
 app = FastAPI()
 
 @app.get("/health")
@@ -597,11 +565,12 @@ browser.get("/fills").status_code == 404
 ```
 
 ### Question
-Which part of the address belongs to the router, and which to the whole version?
+What is left for the label of an endpoint when `/v1` and `/fills` come from elsewhere? And at which moment does the app take over the endpoints of the router?
 
 ### Logic
 1. The router is about fills, so its prefix is `/fills`.
-2. The version stands above all routers. Add it when you include the router.
+2. The labels are `@fills.get("")` and `@fills.get("/{number}")`.
+3. The version stands above all routers. Add it when you include the router: `app.include_router(fills, prefix="/v1")`. This line comes last, because it takes the endpoints that are there at this moment.
 
 ### Code
 ```py
@@ -615,12 +584,7 @@ def all_fills():
 def one_fill(number: int):
     return {"id": number}
 
-app = FastAPI()
 app.include_router(fills, prefix="/v1")
-
-@app.get("/health")
-def health():
-    return "up"
 ```
 
 `/health` has no version on purpose. It is not for clients but for the machine that watches your app.

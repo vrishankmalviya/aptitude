@@ -21,3 +21,7 @@ test('a program that sets up logging does not change the next one', async () => 
   await r.run({ code: "import logging\nlogging.disable(logging.CRITICAL)" });
   assert.equal(text((await r.run(quiet)).out), before);
 });
+test('a variable of the environment does not reach the next program', async () => {
+  const r = await python(); await r.run({ code: "import os\nos.environ['WORKERS'] = 'many'\nos.environ.pop('HOME', None)" });
+  assert.equal(text((await r.run({ code: "import os\nprint(os.environ.get('WORKERS'), 'HOME' in os.environ)" })).out), 'None True');
+});

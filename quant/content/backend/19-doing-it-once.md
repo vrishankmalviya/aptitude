@@ -293,12 +293,8 @@ Write `place(key, order)`. It creates an order at most once per key.
 - Known key with the same order: return exactly the same answer as the first time.
 - Known key with another order: return `(422, {"detail": "key was used for another order"})`.
 
-```py starter
+```py given
 ORDERS, DONE = [], {}
-
-def place(key, order):
-    ORDERS.append(order)
-    return 201, {"id": len(ORDERS)}
 ```
 
 ```py tests
@@ -323,8 +319,6 @@ What do you have to remember for each key? One thing is not enough.
 
 ### Code
 ```py
-ORDERS, DONE = [], {}
-
 def place(key, order):
     if key in DONE:
         asked, answer = DONE[key]
@@ -450,10 +444,6 @@ import hashlib, hmac
 SECRET = b"known-only-to-both"
 ```
 
-```py starter
-def accept(body, at, signature, now):
-    return signature != ""
-```
 
 ```py tests
 real = lambda body, at, secret=b"known-only-to-both": hmac.new(secret, str(at).encode() + b"." + body, hashlib.sha256).hexdigest()
@@ -540,11 +530,6 @@ def positions():
     return dict(db.execute("SELECT symbol, quantity FROM positions"))
 ```
 
-```py starter
-def on_fill(event, symbol, quantity):
-    add_to_position(symbol, quantity)
-    return True
-```
 
 ```py tests
 (on_fill("e-1", "AAPL", 100), positions()) == (True, {"AAPL": 100})

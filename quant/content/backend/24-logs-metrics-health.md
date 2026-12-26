@@ -283,10 +283,6 @@ LINES = [
 ]
 ```
 
-```py starter
-def story(lines, request_id):
-    return [json.loads(line)["msg"] for line in lines]
-```
 
 ```py tests
 story(LINES, "ben-1") == ["order arrived", "order stored", "answered"]
@@ -411,11 +407,6 @@ async def show():
     return request_id.get()
 ```
 
-```py starter
-@app.middleware("http")
-async def give_id(request: Request, call_next):
-    return await call_next(request)
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -509,10 +500,6 @@ part: The average lies
 
 Write `percentile(bounds, counts, share)`. `counts` has one entry more than `bounds`, the last one is for everything above. Return the upper end of the bucket in which the percentile lies, or `None` if there are no values or if it lies above the last bound. An honest "I do not know" is better than a wrong number.
 
-```py starter
-def percentile(bounds, counts, share):
-    return bounds[-1]
-```
 
 ```py tests
 B = [10, 50, 100, 500]
@@ -585,10 +572,6 @@ Write `should_wake(minutes)`. Each entry is a pair (requests, failures) for one 
 2. `"errors"` if there are at least five entries, none of the last five is `None`, together they have at least 100 requests, and in each of them **more than** 5 % failed
 3. otherwise `None`
 
-```py starter
-def should_wake(minutes):
-    return None
-```
 
 ```py tests
 ok, bad = (200, 2), (200, 11)

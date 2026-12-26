@@ -301,7 +301,7 @@ With `WITH (UPDLOCK)` on the `SELECT` it would hold. Better: no `SELECT` at all,
 medium | 9 | atomic update, rowcount
 part: Check and change in one statement
 
-Before a trader sells short, the desk reserves borrowed shares. `reserve(db, symbol, qty)` takes `qty` from the pool and returns `True`. If there are not enough, or the symbol is unknown, it changes nothing and returns `False`. The version below has a gap. The tests let somebody else reserve shares exactly in this gap.
+Before a trader sells short, the desk reserves borrowed shares. `reserve(db, symbol, qty)` takes `qty` from the pool and returns `True`. If there are not enough, or the symbol is unknown, it changes nothing and returns `False`. The version below has a gap. The tests let somebody else reserve shares exactly in this gap. Write it without the gap.
 
 ```py given
 import sqlite3
@@ -310,7 +310,7 @@ def fill(db):
                         INSERT INTO borrow_pool VALUES ('AAPL', 100), ('GLD', 30);""")
     return db
 ```
-```py starter
+```py now
 def reserve(db, symbol, qty):
     row = db.execute("SELECT shares FROM borrow_pool WHERE symbol = ?", (symbol,)).fetchone()
     if row is None or row[0] < qty:
@@ -369,13 +369,6 @@ The desk offers quotes, and each quote can be accepted by one client only. Write
 CREATE TABLE quotes (quote_id INT PRIMARY KEY, symbol VARCHAR(10) NOT NULL, price DECIMAL(12,4) NOT NULL, taken_by INT NULL);
 INSERT INTO quotes VALUES (1, 'AAPL', 187.25, NULL), (2, 'GLD', 214.10, NULL), (3, 'NVDA', 125.00, 11);
 ```
-```tsql starter
-CREATE PROCEDURE dbo.accept_quote
-    @quote_id INT,
-    @client_id INT
-AS
-SELECT 0 AS accepted;
-```
 ```tsql verify
 EXEC dbo.accept_quote @quote_id = 1, @client_id = 11;
 EXEC dbo.accept_quote @quote_id = 1, @client_id = 12;
@@ -412,7 +405,7 @@ SELECT @@ROWCOUNT AS accepted;
 hard | 13 | ETag, If-Match, 412, 428
 part: A version for every row
 
-The risk limits of the desk are changed by several people. At the moment the last one wins, and nobody notices. Change both endpoints:
+The risk limits of the desk are changed by several people. In the code below the last one wins, and nobody notices. Write both endpoints anew:
 
 - `GET /limits/{symbol}` also sends the header `ETag` with the version in quotes, for example `"3"`
 - `PUT` without `If-Match` is refused with 428
@@ -429,7 +422,7 @@ class NewLimit(BaseModel):
     max_shares: int
 app = FastAPI()
 ```
-```py starter
+```py now
 @app.get("/limits/{symbol}")
 def read_limit(symbol: str, response: Response):
     if symbol not in LIMITS:
@@ -578,14 +571,6 @@ CREATE TABLE orders (order_id INT IDENTITY(1,1) PRIMARY KEY, trader_id INT NOT N
 INSERT INTO traders VALUES (2, 'Ben'), (3, 'Asha'), (4, 'Noor');
 INSERT INTO orders (trader_id, symbol, status) VALUES (2, 'AAPL', 'open'), (2, 'GLD', 'open'), (2, 'NVDA', 'filled'), (3, 'SPY', 'open'), (3, 'AAPL', 'open'), (3, 'MSFT', 'open');
 ```
-```tsql starter
-CREATE PROCEDURE dbo.open_order
-    @trader_id INT,
-    @symbol VARCHAR(10)
-AS
-INSERT INTO dbo.orders (trader_id, symbol, status) VALUES (@trader_id, @symbol, 'open');
-SELECT 'stored' AS result;
-```
 ```tsql verify
 EXEC dbo.open_order @trader_id = 2, @symbol = 'SPY';
 EXEC dbo.open_order @trader_id = 2, @symbol = 'MSFT';
@@ -639,10 +624,6 @@ Write `with_retry(work, tries=3)`. It calls `work()` and returns its result. If 
 ```py given
 class DeadlockError(Exception):
     """The database has chosen this transaction as the victim. Nothing of it was saved."""
-```
-```py starter
-def with_retry(work, tries=3):
-    return work()
 ```
 ```py tests
 def script(*steps): calls = []; it = iter(steps); return calls, lambda: (calls.append(1), step(next(it)))[1]

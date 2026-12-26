@@ -229,12 +229,6 @@ Write `find(symbol=None, at_least=None)`. It returns the SQL text and the list o
 
 For `find("AAPL", 50)` that is `"SELECT id FROM fills WHERE symbol = ? AND quantity >= ? ORDER BY id"` and `["AAPL", 50]`.
 
-```py starter
-def find(symbol=None, at_least=None):
-    where, values = [], []
-    sql = "SELECT id FROM fills"
-    return sql + " ORDER BY id", values
-```
 
 ```py tests
 find() == ("SELECT id FROM fills ORDER BY id", [])
@@ -314,10 +308,6 @@ Write `order_by(sort)`. It turns the text from the address into the end of a que
 - allowed are `quantity`, `symbol`, and `time`. The column for `time` is called `filled_at` in the database
 - everything else raises a `ValueError`
 
-```py starter
-def order_by(sort):
-    return f"ORDER BY {sort} ASC, id ASC"
-```
 
 ```py tests
 def refused(sort):
@@ -395,11 +385,6 @@ app = FastAPI()
 SYMBOLS = ["AAPL", "AMD", "GLD", "MSFT", "NVDA", "SPY", "TSLA"]
 ```
 
-```py starter
-@app.get("/symbols")
-def symbols(limit: int = 3, offset: int = 0):
-    return {"items": SYMBOLS}
-```
 
 ```py tests
 from fastapi.testclient import TestClient
@@ -486,10 +471,6 @@ Write `page(limit, after=None)` for the list `FILLS`, which goes from new to old
 FILLS = [90, 80, 70, 60, 50, 40]
 ```
 
-```py starter
-def page(limit, after=None):
-    return {"items": FILLS[:limit], "next": None}
-```
 
 ```py tests
 page(2) == {"items": [90, 80], "next": 80}

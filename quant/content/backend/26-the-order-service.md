@@ -337,12 +337,12 @@ Look for words such as "open", "active" or "current" in every task. Everybody be
 medium | 9 | service, rules
 part: From the inside to the outside
 
-Write `place` of the class `Desk`. The rules, in this order:
+Write the class `Desk(store, symbols)` with one method, `place(owner, symbol, quantity, key)`. The store you are given has all the functions you need. The rules, in this order:
 
 1. If this owner has already used the key, return that order. Nothing new is created.
-2. A symbol that is not in `self.symbols`: `NotAllowed("symbol")`.
+2. A symbol that is not in `symbols`: `NotAllowed("symbol")`.
 3. If the open quantity of this owner and symbol plus the new one is above 1000: `NotAllowed("limit")`.
-4. Otherwise create the order with `self.store.add(...)` and return it.
+4. Otherwise create the order with `store.add(...)` and return it.
 
 ```py given
 class NotAllowed(Exception):
@@ -360,14 +360,6 @@ class FakeStore:
         return self.orders[-1]
 ```
 
-```py starter
-class Desk:
-    def __init__(self, store, symbols):
-        self.store, self.symbols = store, symbols
-
-    def place(self, owner, symbol, quantity, key):
-        return self.store.add(owner, symbol, quantity, key)
-```
 
 ```py tests
 store = FakeStore()
@@ -482,6 +474,7 @@ The rules are finished, in `DESK.place(owner, symbol, quantity, key)`. Write the
 - 201 with the header `Location: /orders/{id}` and a body with `id`, `symbol`, `quantity`, nothing else
 - `NotAllowed` becomes a 409 with its text as `detail`
 
+
 ```py given
 from typing import Annotated
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
@@ -505,18 +498,7 @@ def current_user(authorization: Annotated[str, Header()] = ""):
     if authorization != "Bearer t-ben":
         raise HTTPException(401, "Please sign in")
     return 2
-```
-
-```py starter
 app = FastAPI()
-
-class NewOrder(BaseModel):
-    symbol: str
-    quantity: int
-
-@app.post("/orders")
-def place(new: NewOrder):
-    return DESK.place(2, new.symbol, new.quantity, "")
 ```
 
 ```py tests
@@ -542,8 +524,6 @@ Which parts come from the body, which from the headers, and which must not come 
 
 ### Code
 ```py
-app = FastAPI()
-
 class NewOrder(BaseModel):
     model_config = ConfigDict(extra="forbid")
     symbol: Annotated[str, Field(pattern=r"^[A-Z]{1,5}$")]
@@ -620,14 +600,6 @@ class Busy:
         return self.db.execute("SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE owner = ? AND symbol = ?", (owner, symbol)).fetchone()[0]
 ```
 
-```py starter
-def add_within_limit(db, owner, symbol, quantity, limit):
-    open_now = next(db.execute("SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE owner = ? AND symbol = ? AND status = 'open'", (owner, symbol)))[0]
-    if open_now + quantity > limit:
-        return False
-    db.execute("INSERT INTO orders (owner, symbol, quantity) VALUES (?, ?, ?)", (owner, symbol, quantity))
-    return True
-```
 
 ```py tests
 db = Busy()

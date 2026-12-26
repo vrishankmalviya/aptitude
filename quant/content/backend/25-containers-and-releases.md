@@ -216,10 +216,6 @@ part: The same everywhere
 
 Write `rebuilt(steps, changed)`. Each step is a pair: its text and the file or folder it uses (or `None`). `changed` is a set of files. Return the texts of all steps that have to run again: the first one that uses something changed, and all after it.
 
-```py starter
-def rebuilt(steps, changed):
-    return [text for text, uses in steps if uses in changed]
-```
 
 ```py tests
 S = [("FROM python", None), ("COPY requirements.txt", "requirements.txt"), ("RUN pip install", None), ("COPY app", "app"), ("USER desk", None)]
@@ -353,10 +349,6 @@ Write `verdict(old, new)`. Both are dictionaries with `requests`, `errors` and `
 
 But if the new one has at least 50 errors and more than half of its requests failed, do not wait for 1,000: `"go back"`.
 
-```py starter
-def verdict(old, new):
-    return "go on"
-```
 
 ```py tests
 def v(requests, errors, p99=100): return verdict({"requests": 90_000, "errors": 900, "p99": 100}, {"requests": requests, "errors": errors, "p99": p99})
@@ -447,13 +439,6 @@ Write the class `Worker`. It works on jobs until it is asked to stop.
 - `stop()` may be called at any time, also from inside a job. The current job is finished, and no new one is started. Jobs that were not started stay in the list.
 - If a job raises an exception, it goes back to the front of the list, and the exception goes on to the caller.
 
-```py starter
-class Worker:
-    def run(self, jobs, clock):
-        for job in jobs:
-            job(clock)
-        return len(jobs)
-```
 
 ```py tests
 log = []
