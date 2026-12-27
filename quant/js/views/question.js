@@ -5,6 +5,7 @@ import { describe, preview } from '../market.js';
 import { LANGS } from '../parse.js';
 import * as engines from '../run/index.js';
 import { parseThreads, Machine } from '../run/threads.js';
+import { prefer, preferred } from '../prefer.js';
 import * as store from '../store.js';
 import * as picks from './picks.js';
 import { OLD, mark } from '../old.js';
@@ -48,7 +49,7 @@ export function without(text, given) {
 }
 /* mode: 'practice' (help, stamps) or 'mock' (no help, no detail). next: { href, label } */
 export function mountQuestion(host, q, { mode = 'practice', next = null, saved = null, onAnswer = () => {}, note = '' } = {}) {
-  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = own(q, mock ? saved?.codes : back ? {} : past.code); const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = q.langs.includes(last) ? last : q.langs[0], live = null, done = false, slipped = false; const taps = TAPS.includes(q.kind), last3 = taps || q.steps || ['trace', 'number'].includes(q.kind) ? 'answer' : 'code';
+  const mock = mode === 'mock', past = store.get(q.id), back = !mock && past.due && past.due <= store.dayKey(); const last = mock ? saved?.lang : back ? '' : past.lang, kept = own(q, mock ? saved?.codes : back ? {} : past.code); const codeAt = () => ({ ...store.get(q.id).codeAt }); let at = codeAt(), help = 0, misses = 0, lang = [last, preferred()].find((l) => q.langs.includes(l)) || q.langs[0], live = null, done = false, slipped = false; const taps = TAPS.includes(q.kind), last3 = taps || q.steps || ['trace', 'number'].includes(q.kind) ? 'answer' : 'code';
   const page = el(`<article class="work ${paper(q, lang)}">
     <section class="ticket">
       <header class="slip"><div><h1>${esc(q.title)}</h1><p class="facts">${facts(q)}</p></div><div class="stamp-at"></div></header>
@@ -93,7 +94,7 @@ export function mountQuestion(host, q, { mode = 'practice', next = null, saved =
   const kinds = {
     code() {
       extra.replaceChildren(...before(q, lang)); const doc = (l) => kept[l] ?? start(l);
-      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; if (mock) onAnswer({ lang }); else store.setLang(q.id, l); page.className = `work ${paper(q, lang)}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...before(q, lang)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
+      if (q.langs.length > 1) { const bar = $('.langs', page); bar.innerHTML = q.langs.map((l) => `<button class="${l}" aria-pressed="${l === lang}" data-l="${l}">${LANGS[l]}</button>`).join(''); bar.onclick = (e) => { const l = e.target.dataset?.l; if (!l || l === lang) return; lang = l; prefer(l); if (mock) onAnswer({ lang }); else store.setLang(q.id, l); page.className = `work ${paper(q, lang)}`; $$('button', bar).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); extra.replaceChildren(...before(q, lang)); const p = $('[data-panel="3"]', page); if (p && !p.hidden) p.replaceChildren(fill[3]()); write(doc(l)); }; }
       write(doc(lang));
     },
     bug() {

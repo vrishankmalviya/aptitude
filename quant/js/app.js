@@ -7,7 +7,7 @@ import { $, $$, el, esc } from './ui.js';
 import { course, learn, logic } from './views/learn.js';
 import { lesson } from './views/lesson.js';
 import { mockHome, mockResult, mockRun } from './views/mock.js';
-import { currentSet, practice } from './views/practice.js';
+import { currentSet, practice, setFrom } from './views/practice.js';
 import { progress } from './views/progress.js';
 import { mountQuestion } from './views/question.js';
 import { badge } from './views/devices.js';
@@ -18,13 +18,13 @@ const app = $('#app'), again = (draw) => { draw(app); return { update() { const 
 function nextFrom(q, where) {
   if (where === 'daily') { const p = Object.values(content.dailyPicks()), left = p.find((id) => id !== q.id && !DONE.includes(store.statusOf(id))); return left ? { href: `#/q/${left}?in=daily`, label: 'Next question of the day' } : { href: '#/', label: 'Back to today' }; }
   if (where === 'redo') { const d = store.due().find((id) => id !== q.id && content.question(id)); return d ? { href: `#/q/${d}?in=redo`, label: 'Next one to redo' } : { href: '#/', label: 'Back to today' }; }
-  if (where === 'set') { const s = currentSet(), i = s.indexOf(q.id); return s[i + 1] ? { href: `#/q/${s[i + 1]}?in=set`, label: `Next, ${i + 2} of ${s.length}` } : { href: '#/practice', label: 'Set finished. Back to practice' }; }
+  if (where === 'set') { const s = currentSet(), i = s.indexOf(q.id); return s[i + 1] ? { href: `#/q/${s[i + 1]}?in=set`, label: `Next, ${i + 2} of ${s.length}` } : { href: setFrom(), label: setFrom() === '#/practice' ? 'Set finished. Back to practice' : 'Set finished. Back to the lessons' }; }
   if (where === 'part') { const l = content.module(q.module.id).questions.filter((x) => x.part === q.part), n = l[l.findIndex((x) => x.id === q.id) + 1]; return n ? { href: `#/q/${n.id}?in=part`, label: 'Next question' } : { href: `#/m/${q.module.id}?to=try-${q.part}`, label: 'Go on with the lesson' }; }
   if (where === 'mock') return { href: `#/mock/${store.mocks()[0]?.id || ''}`, label: 'Back to the round' };
   const m = content.module(q.module.id), i = m.questions.findIndex((x) => x.id === q.id), n = m.questions[i + 1]; if (n) return { href: `#/q/${n.id}`, label: 'Next question' }; const a = after(m.id); return a ? { href: `#/m/${a.id}`, label: `Next module: ${a.title}` } : courseOf(m.id) ? { href: `#/${courseOf(m.id)}`, label: 'Back to the course' } : { href: '#/learn', label: 'Back to the route' };
 }
 async function showQuestion(id, where, still) {
-  const meta = content.question(id); if (!meta) return notFound(); const q = await content.fullQuestion(id); if (!still()) return ''; const set = where === 'set' ? currentSet() : null, crumb = where === 'daily' ? ['#/', 'Today'] : where === 'set' ? ['#/practice', `Mixed set, ${set.indexOf(id) + 1} of ${set.length}`] : where === 'redo' ? ['#/', 'Try again'] : [`#/m/${meta.module.id}${where === 'part' ? `?to=try-${meta.part}` : ''}`, meta.module.title];
+  const meta = content.question(id); if (!meta) return notFound(); const q = await content.fullQuestion(id); if (!still()) return ''; const set = where === 'set' ? currentSet() : null, crumb = where === 'daily' ? ['#/', 'Today'] : where === 'set' ? [setFrom(), `Mixed set, ${set.indexOf(id) + 1} of ${set.length}`] : where === 'redo' ? ['#/', 'Try again'] : [`#/m/${meta.module.id}${where === 'part' ? `?to=try-${meta.part}` : ''}`, meta.module.title];
   app.replaceChildren(el(`<p class="crumb wide"><a href="${crumb[0]}">${esc(crumb[1])}</a>${set ? `<a class="skip" href="${nextFrom(meta, 'set').href}">Skip</a>` : ''}</p>`), el('<div class="host"></div>')); mounted = mountQuestion($('.host', app), q, { next: nextFrom(meta, where) }); return meta.title;
 }
 const notFound = () => { app.replaceChildren(el('<div class="page"><header class="head"><h1>Nothing here</h1><p>That page does not exist. <a href="#/">Go to today</a></p></header></div>')); return 'Not found'; };
