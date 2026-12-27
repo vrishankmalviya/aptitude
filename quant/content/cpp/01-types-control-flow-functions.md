@@ -1,9 +1,9 @@
 ---
 title: Types, control flow and functions
-about: The parts of C++ that already differ from Python on day one
+about: Sizes, overflow and the mistakes that compile without a word
 minutes: 40
 ---
-C++ runs the parts of trading where a microsecond counts: market data, order books, execution. You say exactly what the machine should do, and the compiler turns it into machine code. In return it trusts you, and some mistakes compile without a word. This module shows the basics and the first of those mistakes.
+You can write small C++ programs now. This module goes under the surface: how large the types really are, what happens when a number does not fit, and which mistakes compile without a word. C++ runs the parts of trading where a microsecond counts, and in return for the speed it trusts you completely. The first part repeats what you know, so go through it fast.
 
 The code here is compiled by a real C++ compiler (clang) inside your browser. The first run downloads it, and after that it stays on your device.
 

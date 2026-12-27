@@ -1,9 +1,9 @@
 ---
 title: Values, types and methods
-about: The first C# programs: fixed types, exact prices, methods, decisions and loops
+about: What the compiler checks, numbers that surprise, and everything a method can do
 minutes: 30
 ---
-C# is the main language of .NET. Trading firms use it for the programs around the fast core: order entry, risk checks, trader screens, reports, and often the services that talk to SQL Server. If you know a little Python or C++, most of it will look familiar. This module gives you the base: values, types, methods, decisions and loops.
+You can write small C# programs now. This module looks behind them: what the compiler and the runtime do, which numbers surprise you, and how methods hand back several values or change yours. The first part is a quick repeat, so go through it fast and stop where something is new.
 
 | Word | In plain words |
 |---|---|
