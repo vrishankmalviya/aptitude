@@ -2,18 +2,20 @@
 import { SUBJECTS, TRACKS, parseModule } from './parse.js';
 import * as store from './store.js';
 
-export let modules = []; const byId = new Map(), qById = new Map(), files = new Map();
+export let modules = [], version = ''; const byId = new Map(), qById = new Map(), files = new Map();
 export async function loadIndex() {
-  const r = await fetch('content/index.json'); if (!r.ok) throw new Error('The list of lessons did not load.'); modules = (await r.json()).modules;
+  const r = await fetch('content/index.json'); if (!r.ok) throw new Error('The list of lessons did not load.'); const list = await r.json(); modules = list.modules; version = list.version;
   for (const m of modules) { m.track = m.id.split('/')[0]; byId.set(m.id, m); m.questions.forEach((q) => { q.short = q.id; q.id = `${m.id}/${q.id}`; q.module = m; q.kind ||= 'code'; qById.set(q.id, q); }); }
 }
+/* Is there something newer on the server than this page shows? */
+export async function outdated() { const r = await fetch('content/version.json', { cache: 'no-cache' }); return r.ok && (await r.json()).version !== version; }
 export const module = (id) => byId.get(id);
 export const question = (id) => qById.get(id);
 export const questions = () => [...qById.values()];
 export const track = (id) => TRACKS.find((t) => t.id === id);
 export const inTrack = (id) => modules.filter((m) => m.track === id);
 export async function full(id) { // the whole lesson, parsed
-  const m = byId.get(id); if (!m) return null; if (!files.has(id)) files.set(id, fetch(`content/${m.file}`).catch(() => { throw new Error('This lesson is not on your device yet. Connect to the internet and try again.'); }).then((r) => { if (!r.ok) throw new Error('This lesson did not load. Check your connection and try again.'); return r.text(); }).then((t) => parseModule(t, m.track, m.file.split('/')[1])).catch((e) => { files.delete(id); throw e; }));
+  const m = byId.get(id); if (!m) return null; if (!files.has(id)) files.set(id, fetch(`content/${m.file}`).catch(() => { throw new Error('This lesson is not on your device yet. Connect to the internet and try again.'); }).then((r) => { if (!r.ok) throw new Error('This lesson did not load. Check your connection and try again.'); return r.text(); }).then((t) => { try { return parseModule(t, m.track, m.file.split('/')[1]); } catch (e) { console.error(e); throw new Error('This lesson belongs to a newer version of the app. Reload the page to get it. Your progress stays.'); } }).catch((e) => { files.delete(id); throw e; }));
   return files.get(id);
 }
 export async function fullQuestion(id) { const q = qById.get(id); if (!q) return null; return (await full(q.module.id)).questions.find((x) => x.id === id); }

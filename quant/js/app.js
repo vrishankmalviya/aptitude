@@ -1,6 +1,7 @@
 /* Pages and how to get to them. */
 import * as content from './content.js';
 import { COURSES, after, courseOf, enter } from './route.js';
+import * as copies from './copies.js';
 import * as store from './store.js';
 import { $, $$, el, esc } from './ui.js';
 import { course, learn, logic } from './views/learn.js';
@@ -43,5 +44,11 @@ store.onChange((c) => { if (!c.away || !mounted?.update) return; const y = scrol
 badge($('[data-tab="progress"]'));
 /* The keyboard of an iPhone covers the page instead of shrinking it. What sticks to the bottom moves above it. */
 const glass = window.visualViewport, lift = () => { const up = glass.scale > 1.02 ? 0 : Math.max(0, Math.round(innerHeight - glass.height - glass.offsetTop)); document.documentElement.style.setProperty('--keyboard', `${up > 80 ? up : 0}px`); }; if (glass) for (const e of ['resize', 'scroll']) glass.addEventListener(e, lift);
-try { await content.loadIndex(); go(); } catch (e) { app.replaceChildren(el(`<div class="page"><header class="head"><h1>The lessons did not load</h1><p>${esc(e.message)} Check your connection and reload.</p></header></div>`)); }
+try { await Promise.all([content.loadIndex(), Promise.race([copies.start(), new Promise((r) => { setTimeout(r, 900); })])]); go(); } catch (e) { app.replaceChildren(el(`<div class="page"><header class="head"><h1>The lessons did not load</h1><p>${esc(e.message)} Check your connection and reload.</p></header></div>`)); }
+/* A page can stay open for days. When there is a newer version it says so, and loading it keeps everything. */
+let asked = Date.now(); async function news() {
+  if (document.hidden || $('.news') || Date.now() - asked < 60000) return; asked = Date.now(); try { if (!store.outdated() && !(await content.outdated())) return; } catch { return; }
+  const bar = el('<div class="news" role="status"><p>There is a new version of the app. Your progress stays.</p><button class="alt">Load it</button></div>'); $('button', bar).onclick = () => { store.flush(); location.reload(); }; document.body.append(bar);
+}
+document.addEventListener('visibilitychange', news); setInterval(news, 600000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -24,7 +24,14 @@ SQL and T-SQL queries are only checked, never saved: the page says whether a que
 
 ## The same progress on every device
 
-Without any setup, progress stays in the browser you use. To have it on all your devices, open **Progress**, **All your devices**:
+Without any setup, progress stays in the browser you use. An update of the app never touches it:
+
+- Every save first merges what is stored, so an old tab or a page behind the Back button cannot write over newer progress.
+- A second copy is kept in the database of the browser. When the first one is missing or damaged, the page puts it back by itself. **Progress**, **Copies in this browser** has one more for each day.
+- A page that has been open for a while says when there is a newer version, and loading it keeps everything.
+- `tests/published.txt` lists every question and lesson that was ever published. A test fails when one of them disappears, because progress is kept under that name. `PUBLISH=1 node --test tests/content.test.mjs` adds the new ones.
+
+Another browser, or the one inside a chat app, has a storage of its own and starts empty. To have it on all your devices, open **Progress**, **All your devices**:
 
 1. **Open GitHub** leads to a page that makes a key. It is filled in already, and the key can only write gists. Press Generate token and copy the key.
 2. Paste it into the app and press **Connect**.

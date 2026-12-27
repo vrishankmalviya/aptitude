@@ -21,6 +21,15 @@ test('the index matches the files', () => {
   const line = (id, q) => `${id}/${q.id.split('/').pop()} ${q.title} ${q.level} ${q.minutes} ${q.langs}`;
   assert.deepEqual(index.modules.flatMap((m) => [m.file, m.title, m.about, ...m.questions.map((q) => line(m.id, q))]), modules.flatMap((m) => [m.file, m.title, m.about, ...m.questions.map((q) => line(m.id, q))]), 'run node tools/index.mjs');
 });
+test('an open page can see that there is something newer', () => {
+  const read = (f) => JSON.parse(fs.readFileSync(`${root}content/${f}`, 'utf8')).version; assert.match(read('version.json'), /^[0-9a-f]{10}$/); assert.equal(read('index.json'), read('version.json'));
+});
+/* Progress is kept under the name of a question. A name that was ever published has to stay, or what was solved there is gone. */
+test('no question that was ever published disappears', () => {
+  const file = `${root}tests/published.txt`, ever = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean), now = new Set([...questions.map((q) => q.id), ...modules.map((m) => m.id)]);
+  assert.deepEqual(ever.filter((id) => !now.has(id)), [], 'the title or the file name was changed: progress would be lost');
+  if (process.env.PUBLISH) fs.writeFileSync(file, `${[...new Set([...ever, ...now])].sort().join('\n')}\n`); else assert.ok(ever.length > 1600);
+});
 test('ids are unique and stay the same in every file system', () => {
   const ids = questions.map((q) => q.id); assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
   for (const id of [...ids, ...modules.map((m) => m.id)]) assert.match(id, /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/);

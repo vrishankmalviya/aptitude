@@ -1,16 +1,18 @@
 /* Progress on this device. What is kept, and how several devices are put together, is in merge.js. */
-import { counter, empty, fromFile, latest, merge, normal, restamped, text, toFile } from './merge.js';
+import { VERSION, counter, empty, fromFile, latest, merge, normal, restamped, text, toFile } from './merge.js';
 
 const pad = (n) => String(n).padStart(2, '0'), GAPS = [2, 5, 12], QUERIES = ['sql', 'tsql'], RESULT = ['solved', 'helped', 'code'];
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n)); };
 
-/* load and keep read and write the text on this device. device is its name in the counts. */
-export function createStore({ load, keep, device, now = Date.now }) {
-  let data = empty(), clock = 0, blocked = false, late = 0; const typed = {}, listeners = new Set(); // typed: SQL and T-SQL queries last as long as the page is open
-  try { const t = load(); if (t) data = normal(JSON.parse(t)); } catch { blocked = true; } clock = latest(data);
+/* load and keep read and write the text on this device. device is its name in the counts. aside gets a text that cannot be read, before it is replaced.
+   Another tab, or an older page that the Back button brought back, may have written since this one looked. So nothing is ever replaced: what is stored is merged first. */
+export function createStore({ load, keep, device, aside = () => {}, now = Date.now }) {
+  let data = empty(), clock = 0, blocked = false, newer = false, late = 0, last = null; const typed = {}, listeners = new Set(); // typed: SQL and T-SQL queries last as long as the page is open
+  const stored = () => { const t = load(); if (!t || t === last) return null; let raw; try { raw = JSON.parse(t); if (!raw || typeof raw !== 'object') throw new Error('no progress'); raw = [normal(raw), raw.v]; } catch { aside(t); return null; } last = t; newer = raw[1] > VERSION; return raw[0]; }; // what is there and was not written or read here
+  try { data = stored() || data; } catch { blocked = true; } clock = latest(data);
   const stamp = () => (clock = Math.max(now(), clock + 1)), today = () => dayKey(new Date(now()));
-  const write = () => { clearTimeout(late); late = 0; try { keep(JSON.stringify(data)); blocked = false; } catch { blocked = true; } };
+  const write = () => { clearTimeout(late); late = 0; try { const there = stored(); if (there) { data = merge(data, there); clock = Math.max(clock, latest(data)); } if (newer) return; const t = JSON.stringify(data); keep(t); last = t; blocked = false; } catch { blocked = true; } }; // a newer app knows more than this page: its data stays as it is
   const tell = (what) => listeners.forEach((f) => f(what));
   /* Typing is written down a moment later, everything else at once. */
   const save = (typing = false) => { if (!typing) write(); else late ||= setTimeout(write, 300); tell({ typing, away: false }); };
@@ -24,7 +26,7 @@ export function createStore({ load, keep, device, now = Date.now }) {
   const change = (next) => { if (text(next) === text(data)) return false; data = next; clock = Math.max(clock, latest(data)); write(); return true; };
   const api = {
     get, statusOf,
-    all: () => data.q, state: () => data, storageBlocked: () => blocked, flush: () => { if (late) write(); }, onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
+    all: () => data.q, state: () => data, storageBlocked: () => blocked, outdated: () => newer, refresh() { try { const there = stored(); if (there) api.take(there); } catch { blocked = true; } }, flush: () => { if (late) write(); }, onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
     setCode(id, lang, code) { const a = put(id, lang, code), b = pick(id, lang); if (a || b) save(true); },
     setLang(id, lang) { if (pick(id, lang)) save(); },
     setPlan(id, plan) { if ((data.q[id]?.plan || '') === plan) return; set(id, { plan, planAt: stamp() }); save(true); },
@@ -69,7 +71,7 @@ export function createStore({ load, keep, device, now = Date.now }) {
 
 const KEY = 'quantdesk.v1', NAME = 'quantdesk.device', fresh = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => (b % 36).toString(36)).join('');
 export const device = (() => { try { const id = localStorage.getItem(NAME); if (/^[a-z0-9]{8}$/.test(id)) return id; const n = fresh(); localStorage.setItem(NAME, n); return n; } catch { return fresh(); } })();
-const here = createStore({ load: () => localStorage.getItem(KEY), keep: (t) => localStorage.setItem(KEY, t), device });
-export const { get, statusOf, all, state, storageBlocked, flush, onChange, setCode, setLang, setPlan, tried, solved, sawCode, due, upcoming, daily, setDaily, allDaily, lessonRead, readLesson, days, mocks, round, keepRound, answer, spent, endRound, take, add, goBack, clear, seen, backedUp, exportText, importText } = here;
-globalThis.addEventListener?.('storage', (e) => { if (e.key === KEY && e.newValue) { try { take(normal(JSON.parse(e.newValue))); } catch { /* another tab wrote something odd */ } } });
-globalThis.addEventListener?.('pagehide', flush); globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+const here = createStore({ load: () => localStorage.getItem(KEY), keep: (t) => localStorage.setItem(KEY, t), aside: (t) => localStorage.setItem(`${KEY}.unreadable`, t), device });
+export const { get, statusOf, all, state, storageBlocked, outdated, refresh, flush, onChange, setCode, setLang, setPlan, tried, solved, sawCode, due, upcoming, daily, setDaily, allDaily, lessonRead, readLesson, days, mocks, round, keepRound, answer, spent, endRound, take, add, goBack, clear, seen, backedUp, exportText, importText } = here;
+globalThis.addEventListener?.('storage', (e) => { if (e.key === KEY && e.newValue) refresh(); });
+globalThis.addEventListener?.('pagehide', flush); globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else refresh(); }); globalThis.addEventListener?.('pageshow', (e) => { if (e.persisted) refresh(); });

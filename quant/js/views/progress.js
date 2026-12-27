@@ -1,9 +1,10 @@
 /* Progress: what is solved alone, where help is still needed, the other devices and the backup. */
 import * as content from '../content.js';
+import { bring, keepCopy, list } from '../copies.js';
 import { LANGS, LEVELS, TRACKS } from '../parse.js';
 import * as store from '../store.js';
 import { sync } from '../sync.js';
-import { $, STATUS, el, esc, squares } from '../ui.js';
+import { $, STATUS, el, esc, nameOfDay, squares, when } from '../ui.js';
 import { devices } from './devices.js';
 
 function results() {
@@ -14,10 +15,12 @@ function results() {
     <h2>Every question</h2><ul class="key">${['', 'tried', 'code', 'helped', 'solved'].map((s) => `<li><i class="sq py ${s}"></i>${STATUS[s]}</li>`).join('')}</ul>${TRACKS.map((t) => { const ms = content.inTrack(t.id); return ms.length ? `<section class="maps"><h3>${t.name}</h3><div>${ms.map((m) => `<a href="#/m/${m.id}" title="${esc(m.title)}">${squares(m.questions)}</a>`).join('')}</div></section>` : ''; }).join('')}</div>`);
 }
 export function progress(host, options) {
-  const page = el(`<div class="page"><div class="results"></div><section class="own" id="devices"></section><section class="own"><h2>A copy as a file</h2><p>Loading a copy adds what is in it to what you have. Nothing gets lost.</p><div class="acts"><button class="alt" data-save>Save a copy</button><label class="alt file">Load a copy<input type="file" accept="application/json,.json"></label><button class="link end" data-clear>Clear everything</button></div><p class="said" role="status">${store.storageBlocked() ? 'This browser is blocking storage, so progress will be lost when you close the page.' : ''}</p></section></div>`), said = $('section:last-child .said', page);
+  const page = el(`<div class="page"><div class="results"></div><section class="own" id="devices"></section><section class="own"><h2>Copies in this browser</h2><p>One for each day you use the app, made by itself. Bringing one back adds what is in it to what you have.</p><ul class="list backups" data-copies></ul></section><section class="own"><h2>A copy as a file</h2><p>Loading a copy adds what is in it to what you have. Nothing gets lost.</p><div class="acts"><button class="alt" data-save>Save a copy</button><label class="alt file">Load a copy<input type="file" accept="application/json,.json"></label><button class="link end" data-clear>Clear everything</button></div><p class="said" role="status">${store.storageBlocked() ? 'This browser is blocking storage, so progress will be lost when you close the page.' : ''}</p></section></div>`), said = $('section:last-child .said', page);
   const draw = () => { const now = results(), was = $('.results', page); if (now.outerHTML !== was.outerHTML) was.replaceWith(now); }; draw(); const own = devices($('#devices', page), options); host.replaceChildren(page); if (options?.join || options?.devices) requestAnimationFrame(() => $('#devices', page).scrollIntoView());
+  const copies = async () => { const all = await list().catch(() => []); $('[data-copies]', page).innerHTML = all.length ? all.map((c) => `<li><span>${nameOfDay(store.dayKey(new Date(c.at)))}, ${when(c.at)}<small> ${c.solved} solved alone, ${c.seen} opened</small></span><button class="link" data-copy="${esc(c.key)}">Bring it back</button></li>`).join('') : '<li><span>The first one is made as soon as you have solved something.</span></li>'; }; copies();
+  $('[data-copies]', page).onclick = async (e) => { const k = e.target.closest('[data-copy]')?.dataset.copy; if (!k) return; e.target.disabled = true; try { await bring(k); said.textContent = 'It is back.'; } catch (x) { said.textContent = x.message; } copies(); };
   $('[data-save]', page).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.exportText()], { type: 'application/json' })); a.download = `quant-desk-${store.dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('input[type=file]', page).onchange = async (e) => { const f = e.target.files[0]; if (f) try { store.importText(await f.text()); said.textContent = 'Loaded.'; } catch (x) { said.textContent = x.message; } e.target.value = ''; };
-  $('[data-clear]', page).onclick = async () => { const on = sync.on(); if (!confirm(on ? 'Clear all progress on all your devices? A backup is made first.' : 'Clear all progress, saved code and mock rounds in this browser? There is no way back.')) return; try { if (on) await sync.clear(); else store.clear(); said.textContent = 'Cleared.'; } catch { said.textContent = 'That needs a connection, because a backup is made first. Try again when you are online.'; } };
+  $('[data-clear]', page).onclick = async () => { const on = sync.on(); if (!confirm(on ? 'Clear all progress on all your devices? A backup is made first.' : 'Clear all progress, saved code and mock rounds in this browser? A copy is made first, so you can bring it back.')) return; try { await keepCopy().catch(() => {}); if (on) await sync.clear(); else store.clear(); said.textContent = 'Cleared.'; copies(); } catch { said.textContent = 'That needs a connection, because a backup is made first. Try again when you are online.'; } };
   return { update: draw, destroy: own.destroy };
 }
