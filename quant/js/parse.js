@@ -8,6 +8,7 @@ export const TRACKS = [
   { id: 'cs', name: 'C#', lang: 'cs', about: 'C# on .NET, from the first line to an order gateway' },
   { id: 'oop', name: 'OOP', lang: 'cpp', about: 'Object-oriented programming in C++ and C#, from the first class to design rounds' },
   { id: 'git', name: 'Git', lang: 'git', about: 'From the first commit to rescuing a broken branch' },
+  { id: 'cicd', name: 'CI/CD', lang: 'ci', about: 'Workflows that test, build and release on their own' },
   { id: 'backend', name: 'Backend', lang: 'py', about: 'From the first request to a service that holds', own: true },
   { id: 'multi', name: 'Multi-user', lang: 'py', about: 'Turn a website for one person into one for many', own: true },
   { id: 'dsa', name: 'DSA', lang: 'py', about: 'Data structures and algorithms, from counting steps to a fast order book', own: true },
@@ -16,10 +17,10 @@ export const TRACKS = [
   { id: 'verify', name: 'Backtest checks', lang: 'py', about: 'Find the look-ahead, the missing cost, the leak' },
   { id: 'reliable', name: 'Reliable AI', lang: 'py', about: 'Checks, monitoring and safe fallbacks around models' },
 ];
-export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', cs: 'C#', git: 'Git' };
+export const LANGS = { py: 'Python', sql: 'SQL', tsql: 'T-SQL', cpp: 'C++', cs: 'C#', git: 'Git', ci: 'CI/CD' };
 /* What gets a question of the day and a filter: every language, and every course marked with "alone", whatever language its questions are in. */
 export const SUBJECTS = [
-  { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'cs', name: 'C#', home: 'cs' }, { id: 'git', name: 'Git', home: 'git' },
+  { id: 'py', name: 'Python', home: 'python' }, { id: 'sql', name: 'SQL', home: 'sql' }, { id: 'tsql', name: 'T-SQL', home: 'tsql' }, { id: 'cpp', name: 'C++', home: 'cpp' }, { id: 'cs', name: 'C#', home: 'cs' }, { id: 'git', name: 'Git', home: 'git' }, { id: 'ci', name: 'CI/CD', home: 'cicd' },
   { id: 'api', name: 'Backend', home: 'multi', more: ['backend'], alone: true }, { id: 'oop', name: 'OOP', home: 'oop', alone: true }, { id: 'dsa', name: 'DSA', home: 'dsa', alone: true },
 ];
 export const LEVELS = ['easy', 'medium', 'hard'];

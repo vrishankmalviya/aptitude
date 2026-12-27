@@ -1,5 +1,5 @@
 /* Builds vendor/editor.js, the code editor. Run it only to update the editor:
-   npm i --no-save esbuild codemirror @codemirror/lang-python @codemirror/lang-sql @codemirror/lang-cpp @replit/codemirror-lang-csharp && node tools/build-editor.mjs */
+   npm i --no-save esbuild codemirror @codemirror/lang-python @codemirror/lang-sql @codemirror/lang-cpp @codemirror/lang-yaml @replit/codemirror-lang-csharp && node tools/build-editor.mjs */
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -14,9 +14,11 @@ import { python } from '@codemirror/lang-python';
 import { sql, PostgreSQL, MSSQL } from '@codemirror/lang-sql';
 import { cpp } from '@codemirror/lang-cpp';
 import { csharp } from '@replit/codemirror-lang-csharp';
-import { highlightCode, tagHighlighter, tags as t } from '@lezer/highlight';
+import { yamlLanguage } from '@codemirror/lang-yaml';
+import { LanguageSupport } from '@codemirror/language';
+import { highlightCode, styleTags, tagHighlighter, tags as t } from '@lezer/highlight';
 
-const langs = { py: () => python(), sql: (schema) => sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }), tsql: (schema) => sql({ dialect: MSSQL, schema, upperCaseKeywords: true, defaultSchema: 'dbo' }), cpp: () => cpp(), cs: () => csharp() }; // anything else is plain text
+const langs = { py: () => python(), sql: (schema) => sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }), tsql: (schema) => sql({ dialect: MSSQL, schema, upperCaseKeywords: true, defaultSchema: 'dbo' }), cpp: () => cpp(), cs: () => csharp(), ci: () => new LanguageSupport(yamlLanguage.configure({ props: [styleTags({ 'Key/Literal Key/QuotedLiteral': t.keyword })] })) }; // anything else is plain text
 const map = [
   { tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.definitionKeyword, t.moduleKeyword, t.self], class: 'k' }, { tag: [t.string, t.special(t.string), t.character], class: 's' },
   { tag: [t.number, t.bool, t.null, t.atom], class: 'n' }, { tag: [t.comment, t.lineComment, t.blockComment, t.docString], class: 'c' }, { tag: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)), t.standard(t.name)], class: 'f' },

@@ -9,12 +9,16 @@ import { $, $$, code, el, esc, fill, md, outlet, recorded, row, squares, table }
 import { after, courseOf } from '../route.js';
 import { prefer, preferred } from '../prefer.js';
 
+/* ```ci run push to main / pull request: what the example is played for. */
+const happens = (role) => role.replace(/^run( invalid)?\s*/, '').split(' / ').join('\n');
 function example(b, out, ctx) {
   const native = b.role.startsWith('native'), box = el(`<figure class="snip ${b.lang}"><div class="top"><span>${LANGS[b.lang]}</span><span class="engine" role="status"></span>${native ? '' : '<button class="link" data-edit>Edit</button><button class="alt" data-run>Run</button>'}</div><div class="src"></div><div class="res"></div></figure>`), src = $('.src', box), res = $('.res', box); src.append(code(b.code, b.lang));
+  if (b.lang === 'ci') ctx = { ...ctx, setup: happens(b.role) };
   const recordedOut = () => { res.replaceChildren(); if (out) res.append(recorded(out, b.lang)); }; recordedOut();
   if (native) { res.prepend(el(`<p class="small">Threads cannot start inside a browser page, so this output was recorded with ${{ py: 'Python', cs: '.NET 10' }[b.lang] || 'g++'} on Linux.</p>`)); if (b.lang === 'cpp') { const state = { sessions: [{ id: 1, language: 'c++', source: `${ctx.given.cpp || ''}\n${b.code}`.trim(), compilers: [], executors: [{ compiler: { id: 'g151', options: '-std=c++23 -O2 -pthread' } }] }] }; const json = JSON.stringify(state).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`); $('.top', box).append(el(`<a class="link" target="_blank" rel="noopener" href="https://godbolt.org/clientstate/${encodeURIComponent(btoa(json))}">Run it on Compiler Explorer</a>`)); } return box; }
   const q = { tables: ctx.tables, given: ctx.given, setup: ctx.setup }, status = $('.engine', box); $('[data-edit]', box).onclick = async () => { const b2 = await bench(box, { lang: b.lang, doc: b.code, q, reset: b.code }); b2.ed.focus(); };
   $('[data-run]', box).onclick = async (e) => { const btn = e.currentTarget; btn.disabled = true; const off = engines.watch(say); function say() { const s = engines.state(b.lang); status.innerHTML = `<i class="spin"></i>${s.name === 'loading' ? esc(s.text) : 'Running'}`; } const wait = setTimeout(say, 150); const r = await engines.run(b.lang, b.code, q); clearTimeout(wait); off(); status.textContent = ''; btn.disabled = false; btn.textContent = 'Run again'; res.replaceChildren(); const o = el('<div class="out"></div>'); res.append(o); r.out.forEach(outlet(o, b.lang)); if (!r.out.length) o.append(el('<p class="small">It ran and printed nothing.</p>')); };
+  if (b.lang === 'ci') engines.run('ci', b.code, q).then((r) => { const o = el('<div class="out"></div>'); r.out.forEach(outlet(o, 'ci')); res.replaceChildren(o); }).catch(() => {}); // the picture instead of the recorded text
   return box;
 }
 
@@ -46,7 +50,7 @@ export async function lesson(host, id, still = () => true) {
   for (let i = 0; i < m.lesson.length; i++) {
     const b = m.lesson[i]; if (b.text) { pair = null; body.insertAdjacentHTML('beforeend', md(b.text)); continue; } if (b.lang === 'out' || b.role === 'out') continue; const out = m.lesson[i + 1]?.lang === 'out' ? m.lesson[i + 1].code : '';
     if (b.lang === 'git' && /^(run|setup)\b/.test(b.role)) { b.out = out; const first = b.role.startsWith('setup'), box = first ? (/\bgraph\b/.test(b.role) ? el('<figure class="snip git"><div class="repo"></div></figure>') : null) : session(b, out); shown.set(b, box); if (box) body.append(box); continue; }
-    if (b.role === 'given') { given[b.lang] = [given[b.lang], b.code].filter(Boolean).join('\n'); const f = el(`<figure class="snip ${b.lang}"><div class="top"><span>${LANGS[b.lang]}</span><span class="engine">The examples below use this</span></div></figure>`); f.append(code(b.code, b.lang)); body.append(f); continue; }
+    if (b.role === 'given') { given[b.lang] = [given[b.lang], b.code].filter(Boolean).join('\n'); const f = el(`<figure class="snip ${b.lang}"><div class="top"><span>${b.lang === 'ci' ? 'The project' : LANGS[b.lang]}</span><span class="engine">The examples below use this</span></div></figure>`); f.append(code(b.code, b.lang)); body.append(f); continue; }
     if (b.role === 'setup') { setup[b.lang] = [setup[b.lang], b.code].filter(Boolean).join('\n'); const d = el('<details class="given"><summary>Extra tables used below</summary></details>'); d.append(code(b.code, b.lang)); body.append(d); continue; }
     if (/^(run|native)\b/.test(b.role)) { const box = example(b, out, { tables: m.tables, given: { ...given }, setup: setup[b.lang] }); box.dataset.l = b.lang; if (pair && /\bsame\b/.test(b.role)) together(pair, box); else { body.append(box); pair = box; } } else { const f = el(`<figure class="snip still ${b.lang}"></figure>`); f.append(code(b.code, b.lang)); if (out) f.append(recorded(out)); body.append(f); }
   }

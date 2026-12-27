@@ -1,8 +1,8 @@
 /* The page's side of the engines: start on first use, stop what runs too long, start again.
-   git is no engine of this kind. It runs in the page itself and is ready at once. */
+   git and workflows are no engines of this kind. They run in the page itself and are ready at once. */
 import { forEngine } from '../parse.js';
 
-const inPage = { git: () => import('./git.js') };
+const inPage = { git: () => import('./git.js'), ci: () => import('./ci.js') };
 const KIND = { py: 'py', sql: 'sql', tsql: 'sql', cpp: 'cpp', cs: 'cs' }, LIMIT = { py: 20000, sql: 20000, cpp: 40000, cs: 20000 }, engines = {}, watchers = new Set(); let n = 0;
 export const watch = (f) => { watchers.add(f); return () => watchers.delete(f); };
 export const state = (lang) => engines[KIND[lang]]?.state || { name: 'off' };

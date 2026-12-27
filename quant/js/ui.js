@@ -25,7 +25,7 @@ export function table({ columns, rows }, { bad = -1, limit = 60 } = {}) {
 }
 /* One result item. onLine jumps to a line in the editor. */
 export function item(x, lang, onLine) {
-  if (x.type === 'git') { const b = el('<div></div>'); import('./picture.js').then((m) => b.append(m.result(x))); return b; } if (x.type === 'rows') return table(x); if (x.type === 'chart') return chart(x);
+  if (x.type === 'git') { const b = el('<div></div>'); import('./picture.js').then((m) => b.append(m.result(x))); return b; } if (x.type === 'ci') { const b = el('<div></div>'); import('./ci/view.js').then((m) => b.append(m.story(x))); return b; } if (x.type === 'rows') return table(x); if (x.type === 'chart') return chart(x);
   if (x.type === 'error') { const b = el('<div class="err"></div>'); b.append(Object.assign(document.createElement('pre'), { textContent: errorText(x, lang) })); if (x.line && onLine) { const j = el(`<button class="link">Go to line ${x.line}</button>`); j.onclick = () => onLine(x.line); b.append(j); } return b; }
   const p = document.createElement('pre'); p.className = x.type === 'text' ? 'text' : x.type === 'err' ? 'text dim' : 'note'; p.textContent = x.text; return p;
 }

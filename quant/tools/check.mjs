@@ -2,6 +2,7 @@
    node tools/check.mjs [name ...] [--write] [--fresh] [--weak] [-v]
    --write fills in the ```out blocks with real output. --fresh ignores results remembered from earlier runs.
    Everything typed in a git terminal is also compared with the real git, when this computer has version 2.43.
+   Every workflow is also read by actionlint, when this computer has it (ACTIONLINT=path, or in the PATH).
    --weak lists git commands of model answers that no check would miss. */
 import { fork, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,12 +11,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRACKS, LANGS, forEngine, parseModule, slug } from '../js/parse.js';
+import * as ci from '../js/run/ci.js';
 import * as git from '../js/run/git.js';
 import { toText } from '../js/run/text.js';
 import { explore, parseThreads } from '../js/run/threads.js';
 import { pyodideDir } from './engines.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60, SLOW = { py: 6000, sql: 6000, tsql: 6000, cpp: 12000, cs: 6000 }; // ms. The page stops a run after 20 s, C++ after 40 s, and a phone is a few times slower than this machine
+const root = fileURLToPath(new URL('../', import.meta.url)), me = fileURLToPath(import.meta.url), LIMIT = 60, SLOW = { ci: 2000, py: 6000, sql: 6000, tsql: 6000, cpp: 12000, cs: 6000 }; // ms. The page stops a run after 20 s, C++ after 40 s, and a phone is a few times slower than this machine
 const ENGINE = { py: 'python', cpp: 'cpp', cs: 'cs', sql: 'sql', tsql: 'sql' };
 const sha = (s) => createHash('sha1').update(s).digest('hex');
 if (process.send) await worker(); else await main();
@@ -27,7 +29,7 @@ async function worker() {
   }); process.send({ ready: true });
 }
 async function job(t, engine) {
-  if (t.do === 'native') return native(t); if (t.lang === 'git') return shell(t);
+  if (t.do === 'native') return native(t); if (t.lang === 'git') return shell(t); if (t.lang === 'ci') return flow(t);
   const r = await engine(ENGINE[t.lang]), alive = (x) => { if (x.broken) engine.lost(ENGINE[t.lang]); return x; };
   if (t.do === 'run') { const { out } = alive(await r.run({ lang: t.lang, code: t.code, q: t.q })); return { text: toText(t.bare ? out.filter((x) => x.type !== 'warn' && x.type !== 'note') : out, t.lang), error: out.some((x) => x.type === 'error') }; }
   const c = alive(await r.check({ lang: t.lang, code: t.code, q: t.q })); const bad = c.checks.find((x) => !x.ok);
@@ -37,6 +39,18 @@ async function job(t, engine) {
 async function shell(t) {
   if (t.do === 'lesson') return { text: await git.transcript(t.code, await git.play(t.before)) }; if (t.do === 'run') return { text: t.bare ? await git.last(t.code, t.q) : await git.transcript(t.code, await git.begin(t.q)) };
   const c = await git.check(t.code, t.q), bad = c.checks.find((x) => !x.ok); return { ok: !bad && c.checks.length > 0, n: c.checks.length, why: bad ? `${bad.label}: got\n${bad.got}\nexpected\n${bad.want}` : 'no checks', out: '' };
+}
+/* A workflow is played right here, too. */
+async function flow(t) {
+  if (t.do === 'run') { const r = await ci.run(t.code, t.q); return { text: t.bare ? await ci.last(t.code, t.q) : r.out.map((x) => x.text).join('\n'), error: r.out.some((x) => x.type === 'error') }; }
+  const c = await ci.check(t.code, t.q), bad = c.checks.find((x) => !x.ok); return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text : bad ? `${bad.label}, got ${bad.got}` : 'no checks', out: '' };
+}
+/* What the page says about a workflow, against another program that knows the rules. */
+function happens(role) { return role.replace(/^run( invalid)?\s*/, '').split(' / ').join('\n'); }
+function meant(f) { return f.lang === 'ci' ? /^run invalid/.test(f.role) : f.role.includes('fails'); }
+function compareWithActionlint(files, fail) {
+  if (!files.length) return; const tool = process.env.ACTIONLINT || 'actionlint', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flows-')); try { execFileSync(tool, ['--version'], { stdio: 'ignore' }); } catch { console.log('workflows not compared with actionlint: there is none on this computer'); return; }
+  try { files.forEach((f, i) => fs.writeFileSync(path.join(dir, `${i}.yml`), f.code)); let out = ''; try { execFileSync(tool, ['-shellcheck=', '-pyflakes=', '-format', '{{json .}}', ...files.map((_, i) => `${i}.yml`)], { cwd: dir, encoding: 'utf8', maxBuffer: 1e8 }); } catch (e) { out = e.stdout; } const said = JSON.parse(out || '[]').filter((x) => !/potentially untrusted|could not read reusable workflow|the runner of .* action is too old|label "/.test(x.message) && !(x.kind === 'action')); for (const x of said) { const f = files[Number(path.basename(x.filepath, '.yml'))]; fail(`${f.name}, read by actionlint`, `line ${x.line}: ${x.message}`); } console.log(`${files.length} workflows read by actionlint`); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 /* Threads do not start inside a browser page, so these run on this machine, C++ twice: once plainly, once under the race detector. */
 function native(t) {
@@ -62,7 +76,7 @@ function fences(src) { // every runnable block with the place of its "out" block
   return out;
 }
 async function main() {
-  const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], scripts = [], answers = [], ids = new Set(); let questions = 0;
+  const args = process.argv.slice(2), flag = (f) => args.includes(f), names = args.filter((a) => !a.startsWith('-')), fails = [], tasks = [], scripts = [], flows = [], answers = [], ids = new Set(); let questions = 0;
   const fail = (where, why) => fails.push(`${where}\n    ${String(why).replace(/\n/g, '\n    ')}`);
   const files = TRACKS.flatMap((t) => { const d = path.join(root, 'content', t.id); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).sort().map((f) => ({ track: t.id, file: f, at: path.join(d, f) })) : []; }).filter((f) => !names.length || names.some((n) => `${f.track}/${f.file}`.includes(n)));
   /* A git question: the answer passes, also when every hash is another one because time went on, and doing nothing does not. */
@@ -77,7 +91,7 @@ async function main() {
     const outs = fences(f.src); let n = 0; const given = {}, setup = {}, parts = new Set(mod.lesson.flatMap((b) => (b.text ? [...b.text.matchAll(/^## (.*)$/gm)].map((m) => slug(m[1].replace(/[`*]/g, ''))) : []))), told = new Map(git.chapters(mod.lesson).map((c) => [c.block, c]));
     const long = []; for (const c of told.values()) { if (!c.before) long.push(c.after); else if (long.length) long[long.length - 1] = c.after; else long.push(c.after); } long.forEach((l, i) => scripts.push({ name: `${mod.id}, session ${i + 1}`, steps: l }));
     const compare = (fence, where, varies) => (r) => {
-      if (r.fail) return fail(where, r.fail); if (fence.role.includes('fails') ? !r.error : r.error) return fail(where, fence.role.includes('fails') ? 'meant to fail, but it ran' : r.text);
+      if (r.fail) return fail(where, r.fail); if (meant(fence) ? !r.error : r.error) return fail(where, meant(fence) ? 'meant to fail, but it ran' : r.text);
       if (varies) { // the numbers differ from run to run, so a recorded output stays for as long as the code does
         const tag = sha(`${varies}\n${fence.code}`).slice(0, 6); if (fence.out?.tag === tag) return; if (flag('--write')) { (f.edits ||= []).push({ fence, text: r.text, tag }); return; }
         return fail(where, fence.out ? 'the code has changed since its output was recorded (run with --write)' : 'no output recorded (run with --write)');
@@ -87,14 +101,15 @@ async function main() {
     for (const b of mod.lesson) {
       if (b.text) continue; if (b.role === 'given') { given[b.lang] = [given[b.lang], b.code].filter(Boolean).join('\n'); continue; } if (b.role === 'setup') { setup[b.lang] = [setup[b.lang], b.code].filter(Boolean).join('\n'); continue; }
       if (!/^(run|native)\b/.test(b.role)) continue; const fence = outs[n++], where = `${mod.id}, line ${fence.line}`; if (fence.code !== b.code) { fail(where, 'blocks out of step'); break; } if (b.lang === 'git') { add({ from: where, do: 'lesson', lang: 'git', code: b.code, before: told.get(b).before, then: compare(fence, where) }); continue; }
-      add({ from: where, do: b.role.startsWith('native') ? 'native' : 'run', role: b.role, lang: b.lang, code: b.code, q: { tables: mod.tables, given: { ...given }, setup: setup[b.lang] }, then: compare(fence, where, /varies|native/.test(b.role) && (given[b.lang] || ' ')) });
+      if (b.lang === 'ci' && !meant(b)) flows.push({ name: where, code: b.code }); add({ from: where, do: b.role.startsWith('native') ? 'native' : 'run', role: b.role, lang: b.lang, code: b.code, q: { tables: mod.tables, given: { ...given }, setup: b.lang === 'ci' ? happens(b.role) : setup[b.lang] }, then: compare(fence, where, b.lang !== 'ci' && /varies|native/.test(b.role) && (given[b.lang] || ' ')) });
     }
     for (const q of mod.questions) {
       questions++; if (ids.has(q.id)) fail(q.id, 'the same title twice'); ids.add(q.id); const need = (c, why) => { if (!c) fail(q.id, why); };
       need(q.ask.length, 'no question text'); need(!q.ask.some((b) => /^(kind|lang|part|tables|uses|avoid|answer|tolerance|unit|order|output|stops|labels): /m.test(b.text || '')), 'a setting stands below the question text, where it only shows as text'); need(q.explain?.length, 'no "### Question" explanation'); need(q.logic?.length, 'no "### Logic"'); need(q.notes?.length || Object.keys(q.code).length, 'no "### Code"'); if (mod.questions.some((x) => x.part)) need(q.part && parts.has(slug(q.part)), q.part ? `the lesson has no part "${q.part}"` : 'no "part:" line');
       const slim = (l) => ({ ...forEngine(q), code: { [l]: q.code[l] } });
       const passes = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail || !r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} does not pass. ${r.fail || r.why}${r.out ? `\n${r.out}` : ''}`); } });
-      const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && l !== 'sql' && l !== 'tsql') fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
+      const fails2 = (l, code, what) => add({ from: q.id, do: 'check', lang: l, code, q: slim(l), then: (r) => { if (r.fail) fail(q.id, r.fail); else if (r.ok) fail(`${q.id} (${LANGS[l]})`, `${what} already passes every check`); else if (r.compile && !['sql', 'tsql', 'ci'].includes(l)) fail(`${q.id} (${LANGS[l]})`, `${what} does not even start: ${r.why}`); } });
+      if (q.code.ci) { flows.push(...[q.code.ci, ...(q.alt.ci || [])].map((code) => ({ name: `${q.id}, answer`, code }))); const said = q.ask.map((b) => b.text || b.code || '').concat(q.head.ci || '', q.now.ci || '', q.buggy || '', q.given.ci || '').join('\n'), jobs = [...q.code.ci.matchAll(/^ {2}([\w-]+):\s*$/gm)].map((m) => m[1]).filter((j) => new RegExp(`(?<![\\w-])${j}(?![\\w-])`).test((q.tests.ci || '').replace(/^.*?: /gm, ''))); for (const j of jobs) need(new RegExp(`(?<![\\w-])${j}(?![\\w-])`).test(said), `the checks ask for the job ${j}, but the question never names it`); if (q.kind === 'code' && !q.now.ci) fails2('ci', 'on: push\njobs:\n  nothing:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo nothing\n', 'A workflow that does nothing'); }
       const graded = (l) => l === 'sql' || l === 'tsql' || q.tests[l]; if (q.lang === 'git' || q.code.git) shells(q, passes, fails2, need);
       if (['choice', 'match', 'word'].includes(q.kind) || q.steps) { // answered with a tap: nothing runs, so the shape is all there is to check
         need(!q.tests[q.lang], 'has code to test but is answered with a tap'); const same = (l) => new Set(l).size !== l.length, longest = (l) => Math.max(...l.map((x) => x.length));
@@ -111,7 +126,7 @@ async function main() {
       for (const l of Object.keys(q.code)) {
         need(graded(l) || q.kind === 'bug', `no ${l} tests`); if (!graded(l)) continue; passes(l, q.code[l], 'The model answer'); (q.alt[l] || []).forEach((a) => passes(l, a, 'The other answer'));
         if (l === 'git') continue; if (/sql/.test(l) && !q.verify && !q.output) add({ from: q.id, do: 'run', lang: l, code: q.code[l], q: { tables: q.tables, given: q.given, setup: q.setup }, then: (r) => { if (/\(no rows\)\s*$/.test(r.text)) fail(q.id, 'the right answer finds nothing in the rows the reader sees'); } });
-        if (q.kind !== 'code' || !['py', 'cpp', 'cs'].includes(l)) continue;
+        if (q.kind !== 'code' || !['py', 'cpp', 'cs', 'ci'].includes(l)) continue; if (l === 'ci') { if (q.now.ci) fails2(l, q.now.ci, 'The workflow of today'); continue; }
         add({ from: q.id, do: 'check', lang: l, code: '', q: slim(l), then: (r) => { if (r.ok) fail(`${q.id} (${LANGS[l]})`, 'an empty answer passes every check'); } }); if (q.now[l]) fails2(l, q.now[l], 'The code of today');
         const told = [...q.ask.map((b) => b.text || b.code || ''), q.head[l], q.given[l], q.after[l], q.now[l]].join('\n'), lost = unsaid(q, l, told); need(!lost.length, `${LANGS[l]}: the checks use ${lost.join(', ')}, but the question never says that name`);
       }
@@ -120,7 +135,7 @@ async function main() {
     }
     if (parts.size && mod.questions.some((q) => q.part)) for (const p of parts) { const k = mod.questions.filter((q) => q.part && slug(q.part) === p).length; if (k < 2) fail(mod.id, `${k ? 'only one question' : 'no question'} about "${p}"`); }
   }
-  await runAll(tasks, flag('--fresh'), flag('-v')); await compareWithGit(scripts, fail, flag('--fresh')); if (flag('--weak')) await weak(answers);
+  await runAll(tasks, flag('--fresh'), flag('-v')); compareWithActionlint(flows, fail); await compareWithGit(scripts, fail, flag('--fresh')); if (flag('--weak')) await weak(answers);
   const lost = tasks.filter((t) => !t.answered); if (lost.length) fail('the checker itself', `${lost.length} tasks were never run`);
   for (const f of files) if (f.edits) { const L = f.src.split('\n'); for (const { fence, text, tag } of f.edits.sort((a, b) => b.fence.line - a.fence.line)) { const block = [`\`\`\`out${tag ? ` ${tag}` : ''}`, ...text.split('\n'), '```']; if (fence.out) L.splice(fence.out.from, fence.out.to - fence.out.from + 1, ...block); else L.splice(fence.end + 1, 0, ...block); } fs.writeFileSync(f.at, L.join('\n')); console.log(`wrote ${f.edits.length} outputs in ${f.track}/${f.file}`); }
   for (const x of fails) console.log(`FAIL ${x}`); console.log(`${files.length} modules, ${questions} questions, ${tasks.length} runs, ${fails.length} problems`); process.exit(fails.length ? 1 : 0);
@@ -146,8 +161,8 @@ async function runAll(tasks, fresh, verbose) {
   stamp.py = src('js/run/python.js', 'js/run/web.js', 'js/run/compare.js', 'js/run/text.js', ...fs.readdirSync(path.join(root, 'vendor/py')).map((x) => `vendor/py/${x}`)) + pyodideDir(); stamp.sql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js'); stamp.tsql = src('js/run/sql.js', 'js/market.js', 'js/run/compare.js', 'js/run/text.js', ...['lexer', 'parser', 'bind', 'helpers', 'gen', 'engine'].map((x) => `js/tsql/${x}.js`)); stamp.cpp = src('js/run/cpp.js', 'js/run/check.hpp.js', 'js/run/wasi.js', 'vendor/cpp/rt.o.gz', 'js/run/compare.js', 'js/run/text.js'); stamp.cs = src('js/run/cs.js', 'js/run/check.hpp.js', 'js/run/compare.js', 'js/run/text.js', 'vendor/cs/net.gz', 'vendor/cs/desk.gz');
   const file = path.join(root, 'node_modules/.cache/check.json'); let memo = {}; try { if (!fresh) memo = JSON.parse(fs.readFileSync(file)); } catch { /* first run */ } const next = { ...memo };
   const todo = { py: [], sql: [], cpp: [], cs: [] };
-  for (const t of tasks.filter((x) => x.lang === 'git')) { const since = Date.now(); let r; try { r = await shell(t); } catch (e) { r = { fail: String(e.stack || e).slice(0, 900) }; } r.ms = Date.now() - since; t.then(r); }
-  for (const t of tasks.filter((x) => x.lang !== 'git')) { const { id, then, answered, from, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
+  for (const t of tasks.filter((x) => x.lang === 'git' || x.lang === 'ci')) { const since = Date.now(); let r; try { r = await (t.lang === 'ci' ? flow : shell)(t); } catch (e) { r = { fail: String(e.stack || e).slice(0, 900) }; } r.ms = Date.now() - since; t.then(r); }
+  for (const t of tasks.filter((x) => x.lang !== 'git' && x.lang !== 'ci')) { const { id, then, answered, from, ...rest } = t; t.key = hash(JSON.stringify(rest) + stamp[t.lang]); if (memo[t.key]) then(memo[t.key]); else todo[t.do === 'native' ? 'cpp' : t.lang === 'tsql' ? 'sql' : t.lang].push(t); }
   const cost = { py: 0.4, sql: 0.3, cpp: 3, cs: 0.2 }, active = { py: 0, sql: 0, cpp: 0, cs: 0 }, load = (k) => (todo[k].length * cost[k]) / (active[k] + 1);
   /* One lane works through the list with one process. If that hangs or dies, the task fails and a new process takes the rest. */
   const lane = (list) => new Promise((done) => {
