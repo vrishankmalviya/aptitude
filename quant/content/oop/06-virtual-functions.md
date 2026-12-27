@@ -1,7 +1,7 @@
 ---
 title: One call, many behaviours
 about: Virtual functions let each object answer in its own way, and this is the heart of OOP
-minutes: 30
+minutes: 35
 ---
 You have a list of orders of different kinds and want the fee of all of them. Without OOP you write `if (kind == "limit") ... else if (kind == "stop") ...`, and you write it again in every function. With **polymorphism** you just say `order.fee()`, and each object knows for itself how to answer.
 
@@ -69,9 +69,29 @@ class BlockOrder : Order
 ```out
 53
 ```
+```py run same
+class Order:
+    def fee(self):
+        return 1
+
+class LimitOrder(Order):
+    def fee(self):
+        return 2
+
+class BlockOrder(Order):
+    def fee(self):
+        return 50
+
+day = [Order(), LimitOrder(), BlockOrder()]
+print(sum(o.fee() for o in day))
+```
+```out
+53
+```
 
 - `virtual` in the base class: "derived classes may answer this in their own way."
 - `override` in the derived class: "this is my own answer."
+- Python needs neither of the two words. Every method may be replaced, just by writing one with the same name.
 - The loop only knows `Order`. If somebody adds a fourth kind next year, **the loop does not change.** That is the whole point.
 
 Always write `override`. The compiler then checks that there really is something to replace. Without it, a typing mistake in the name quietly makes a new function, and nobody ever calls it.
@@ -84,6 +104,7 @@ There are two types for each call: the type of the **variable** and the type of 
 |---|---|---|
 | normal function | the type of the variable | when compiling |
 | `virtual` function | the type of the object | while running |
+| every method in Python | the type of the object | while running |
 
 ```cpp run
 #include <iostream>
@@ -136,6 +157,24 @@ class Derived : Base
 ```out
 Base Derived Derived
 ```
+```py run same
+class Base:
+    def own(self):
+        print("Base", end=" ")
+
+class Derived(Base):
+    def own(self):
+        print("Derived", end=" ")
+
+d = Derived()
+b = d
+b.own()
+Base.own(d)
+print()
+```
+```out
+Derived Base
+```
 
 How does the program find the right function while it runs? Each class with virtual functions has a small table with the addresses of its functions, the **vtable**. Each object carries a hidden pointer to the table of its class. A virtual call follows the pointer, looks into the table and jumps. That costs a few nanoseconds, and it prevents the compiler from inserting the function in place. In most programs that does not matter. In the inner loop of a fast trading program it does.
 
@@ -168,11 +207,11 @@ int main() {
 1 50
 ```
 
-So polymorphism in C++ needs a **reference or a pointer**. A `std::vector<Order>` cuts off every element. Use `std::vector<std::unique_ptr<Order>>`. In C# this cannot happen, because variables of a class are always references.
+So polymorphism in C++ needs a **reference or a pointer**. A `std::vector<Order>` cuts off every element. Use `std::vector<std::unique_ptr<Order>>`. In C# and Python this cannot happen, because variables of a class are always references.
 
 **Trap two: the destructor.** If you delete a derived object through a pointer to the base class, and the destructor is not virtual, only the base part is cleaned up. So **every class with a virtual function needs `virtual ~Name() = default;`**.
 
-**Trap three: calls in the constructor.** While the constructor of the base class runs, the derived part does not exist yet. A virtual call there goes to the base version. In C# it goes to the derived version, whose fields are not filled yet, which is just as bad. Do not call virtual functions in constructors, in either language.
+**Trap three: calls in the constructor.** While the constructor of the base class runs, the derived part does not exist yet. A virtual call there goes to the base version. In C# and Python it goes to the derived version, whose fields are not filled yet, which is just as bad. Do not call virtual functions in constructors, in any of the languages.
 
 ## Use the base version too
 
@@ -215,8 +254,53 @@ class LimitOrder : Order
 ```out
 100 AAPL at 190 or better
 ```
+```py run same
+class Order:
+    def text(self):
+        return "100 AAPL"
 
-Without `Order::` or `base.`, the function would call itself for ever.
+class LimitOrder(Order):
+    def text(self):
+        return super().text() + " at 190 or better"
+
+print(LimitOrder().text())
+```
+```out
+100 AAPL at 190 or better
+```
+
+Without `Order::`, `base.` or `super().`, the function would call itself for ever.
+
+## In Python: duck typing
+
+C++ and C# want a common base class before two kinds of objects may stand in the same list. Python does not. It looks for the method only when the call happens, and takes whatever has it:
+
+```py run
+class Share:
+    def value(self):
+        return 500
+
+class Invoice:
+    def value(self):
+        return 70
+
+things = [Share(), Invoice()]
+print(sum(t.value() for t in things))
+```
+```out
+570
+```
+
+The two classes know nothing of each other. The name for this comes from a saying: if it walks like a duck and quacks like a duck, treat it as a duck. So in Python you do not ask what an object **is**. You ask what it **can do**, or better still, you just do it.
+
+That makes code useful in places you never thought of. A function that goes through lines with `for line in source` works with an open file, a list, a generator, and a test text.
+
+The price: nobody warns you. If you misspell a method that should replace another one, Python has two methods, and the old one goes on answering. Two things help:
+
+- Write `@override` above the method (`from typing import override`, Python 3.12 and newer). A type checker such as mypy then tells you when there is nothing to replace. When the program runs, it does nothing.
+- Write a test that calls the method through the common name.
+
+And one habit to avoid: `if isinstance(o, BlockOrder): ... elif isinstance(o, LimitOrder): ...`. This is the chain of `if` from above in new clothes.
 
 # Practice
 
@@ -378,6 +462,33 @@ TotalIncome([]) == 0m
 TotalIncome([new Bond(100m), new Share(500m), new Asset(9999m)]) == 14m
 ```
 
+```py given
+class Asset:
+    def __init__(self, value):
+        self._value = value
+
+    def income(self):
+        return 0
+```
+
+```py head
+class Bond(Asset):
+    def income(self): ...
+
+class Share(Asset):
+    def income(self): ...
+
+def total_income(assets): ...
+```
+
+```py tests
+Bond(1000).income() == 40
+Share(1000).income() == 20
+Share(10).income() == 5
+total_income([]) == 0
+total_income([Bond(100), Share(500), Asset(9999)]) == 14
+```
+
 ### Question
 Does the function for the total have to know which kinds of assets exist?
 
@@ -422,6 +533,20 @@ public class Share(decimal value) : Asset(value)
 {
     public override decimal Income() => Math.Max(Value * 0.02m, 5m);
 }
+```
+```py
+class Bond(Asset):
+    def income(self):
+        return self._value * 0.04
+
+
+class Share(Asset):
+    def income(self):
+        return max(self._value * 0.02, 5)
+
+
+def total_income(assets):
+    return sum(a.income() for a in assets)
 ```
 `using Asset::Asset;` in C++ takes over the constructors of the base class, so you do not have to write them again.
 
@@ -485,6 +610,28 @@ m = new News("");
 m.Size == 16
 ```
 
+```py head
+class Message:
+    def size(self): ...
+
+class Heartbeat(Message): ...
+class Quote(Message): ...
+class News(Message): ...
+```
+
+```py tests
+m = Heartbeat()
+m.size() == 8
+isinstance(m, Message)
+m = Quote()
+m.size() == 32
+m = News("rates up")
+m.size() == 24
+m = News("")
+m.size() == 16
+Message().size() == 0
+```
+
 ### Question
 Which of the four branches needs data of its own? Where does this data go?
 
@@ -538,6 +685,29 @@ public class News(string text) : Message
 {
     public override int Size => 16 + text.Length;
 }
+```
+```py
+class Message:
+    def size(self):
+        return 0
+
+
+class Heartbeat(Message):
+    def size(self):
+        return 8
+
+
+class Quote(Message):
+    def size(self):
+        return 32
+
+
+class News(Message):
+    def __init__(self, text):
+        self._text = text
+
+    def size(self):
+        return 16 + len(self._text)
 ```
 Look what else got better: a heartbeat does not carry an empty text around any more. A chain of `if` over a kind is the sign to look for. One such chain is fine. When the same chain stands in three functions, make classes.
 
@@ -674,11 +844,30 @@ new Report().Lines().Count == 2
 r.Lines().Count == 3
 ```
 
+```py given
+class Report:
+    def lines(self):
+        return ["pnl 100", "fees 5"]
+```
+
+```py head
+class SignedReport(Report):
+    def __init__(self, name): ...
+    def lines(self): ...
+```
+
+```py tests
+r = SignedReport("Mia")
+r.lines() == ["pnl 100", "fees 5", "signed by Mia"]
+len(Report().lines()) == 2
+len(r.lines()) == 3
+```
+
 ### Question
 How do you get the old lines without copying their texts into your class?
 
 ### Logic
-1. Call the version of the base class: `Report::lines()` or `base.Lines()`.
+1. Call the version of the base class: `Report::lines()`, `base.Lines()` or `super().lines()`.
 2. Add one line to the list and return it.
 
 ### Code
@@ -707,6 +896,14 @@ public class SignedReport(string name) : Report
     }
 }
 ```
+```py
+class SignedReport(Report):
+    def __init__(self, name):
+        self._name = name
+
+    def lines(self):
+        return super().lines() + [f"signed by {self._name}"]
+```
 If the report gets a third line tomorrow, the signed one has it as well.
 
 ## The call without end
@@ -729,7 +926,96 @@ Which `fee` is meant, if no class stands in front?
 ### Logic
 1. The object is a LimitOrder, and its fee is this function.
 2. So it calls itself, without a smallest case.
-3. `Order::fee()` in C++ or `base.Fee()` in C# names the other one.
+3. `Order::fee()` in C++, `base.Fee()` in C# or `super().fee()` in Python names the other one.
 
 ### Code
 You know this picture from the lesson on recursion: no smallest case, and the pile grows until the program stops.
+
+## The answer that nobody calls
+easy | 4 | override, python
+kind: bug
+part: In Python: duck typing
+
+Rush orders should cost 9, but they cost 1 like all the others. Click the line with the mistake, then repair the class.
+
+```py buggy
+class Order:
+    def fee(self):
+        return 1
+
+    def bill(self, shares):
+        return self.fee() * shares
+
+class RushOrder(Order):
+    def fees(self): #!bug
+        return 9
+```
+```py tests
+RushOrder().fee() == 9
+RushOrder().bill(10) == 90
+Order().bill(10) == 10
+```
+
+### Question
+Which method does `bill` call, and does `RushOrder` have one with this name?
+
+### Logic
+1. `bill` calls `self.fee()`.
+2. `RushOrder` offers `fees`, with an s. That is a new method.
+3. So the `fee` of the base class is the only one there is.
+
+### Code
+```py
+class Order:
+    def fee(self):
+        return 1
+
+    def bill(self, shares):
+        return self.fee() * shares
+
+class RushOrder(Order):
+    def fee(self):
+        return 9
+```
+Note how `bill` in the base class calls the `fee` of the derived class. The object decides, no matter where the call stands.
+
+## Prices from anywhere
+easy | 6 | duck typing, python
+part: In Python: duck typing
+
+Write `load_prices(source)`. It gives a dictionary from symbol to price. Each line looks like `"AAPL,190.5"`. Lines that are empty, or hold only spaces, are skipped. `source` can be an open file, a list of texts, or anything else that gives lines.
+
+```py given
+import io
+```
+```py head
+def load_prices(source): ...
+```
+```py tests
+load_prices(["AAPL,190.5", "", "MSFT,400"]) == {"AAPL": 190.5, "MSFT": 400.0}
+load_prices(io.StringIO("AAPL,190.5\n\n  \nMSFT,400\n")) == {"AAPL": 190.5, "MSFT": 400.0}
+load_prices(line for line in ["X,1"]) == {"X": 1.0}
+load_prices([]) == {}
+```
+
+### Question
+What is the one thing that all these sources can do? Do you need to know which one you got?
+
+### Logic
+1. All of them can be used in `for line in source`.
+2. Cut off spaces and the line end with `strip()`, and skip what is empty then.
+3. Split at the comma and turn the second part into a number.
+
+### Code
+```py
+def load_prices(source):
+    prices = {}
+    for line in source:
+        line = line.strip()
+        if not line:
+            continue
+        symbol, price = line.split(",")
+        prices[symbol] = float(price)
+    return prices
+```
+Do not open the file inside the function. Then a test can hand in a list, and nobody has to create files for it.

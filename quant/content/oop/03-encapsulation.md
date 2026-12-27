@@ -1,7 +1,7 @@
 ---
 title: Keep the inside private
 about: Hide the data, offer a few methods, and let the class guard its own rules
-minutes: 25
+minutes: 30
 ---
 An account must never go below zero. You write a method `withdraw` that checks this. But if the balance is public, anybody can write `a.balance = -500` and walk past your check. **Encapsulation** means: the data is locked in, and the only way to it leads through methods that keep the rules.
 
@@ -61,13 +61,40 @@ class Account
 ```out
 False True 70
 ```
+```py run same
+class Account:
+    def __init__(self):
+        self._balance = 0
 
-- `private` means: only methods of this class may use it. In both languages the members of a `class` are private if you say nothing.
+    def deposit(self, amount):
+        if amount > 0:
+            self._balance += amount
+
+    def withdraw(self, amount):
+        if amount <= 0 or amount > self._balance:
+            return False
+        self._balance -= amount
+        return True
+
+    @property
+    def balance(self):
+        return self._balance
+
+a = Account()
+a.deposit(100)
+print(a.withdraw(500), a.withdraw(30), a.balance)
+```
+```out
+False True 70
+```
+
+- `private` means: only methods of this class may use it. In C++ and C# the members of a `class` are private if you say nothing.
 - `public` means: everybody may use it.
 - In C#, `{ get; private set; }` says: everybody may read it, only the class may change it.
 - Many C++ programmers end private fields with `_`, so that you see at once what belongs to the object.
+- **Python** has no such words. A name that **starts** with `_` means "private, please keep out", and everybody respects it. `@property` lets others read the value without being able to set it.
 
-Whoever tries it anyway is stopped before the program even starts:
+Whoever tries it anyway is stopped before the program even starts. Python has no such check, but two underscores in front hide a name so well that the program stops at this line:
 
 ```cpp run fails
 #include <iostream>
@@ -95,6 +122,21 @@ class Account
 ```
 ```out
 line 2: 'Account.balance' is inaccessible due to its protection level. (CS0122)
+```
+```py run fails same
+class Account:
+    def __init__(self):
+        self.__balance = 0
+
+a = Account()
+print(a.__balance)
+```
+```out
+Traceback (most recent call last):
+  File "your code", line 6, in <module>
+    print(a.__balance)
+          ^^^^^^^^^^^
+AttributeError: 'Account' object has no attribute '__balance'
 ```
 
 ## A rule that always holds
@@ -168,9 +210,81 @@ class Basket
 ```out
 0
 ```
+```py run same
+class Basket:
+    def __init__(self):
+        self._ids = []
+
+    def add(self, id):
+        self._ids.append(id)
+
+    def leaky(self):
+        return self._ids
+
+    def ids(self):
+        return tuple(self._ids)
+
+b = Basket()
+b.add(1)
+b.leaky().clear()
+print(len(b.ids()))
+```
+```out
+0
+```
 
 - In C++, give out a `const` reference. It can be read, not changed. Or return a copy.
 - In C#, give out an `IReadOnlyList`. Note that `readonly` on the field only means that no **other** list can be put there. The list itself can still change.
+- In Python, give out a `tuple(...)` or a copy with `list(...)`.
+
+## In Python: underscore and property
+
+There are two ways to mark something as private, and one of them is used far more often:
+
+| Name | What it means |
+|---|---|
+| `self.price` | Open for everybody |
+| `self._price` | Private by agreement. Python lets you in, your colleagues will not like it |
+| `self.__price` | Python renames it to `_Order__price` in secret, so that a derived class cannot hit the same name by chance |
+
+Take `_price`. The two underscores are meant against accidents, not against people who want to get in.
+
+In C++ you write getters from the first day, because a public field can never be guarded later. In Python you begin with a plain field. If a rule is added one day, you turn the field into a **property**. Reading and setting look the same from outside, so no other code has to change:
+
+```py run
+class Order:
+    def __init__(self, price):
+        self.price = price
+
+    @property
+    def price(self):
+        return self._price
+
+    @price.setter
+    def price(self, value):
+        if value <= 0:
+            raise ValueError("price must be above 0")
+        self._price = value
+
+o = Order(10)
+o.price = 12
+print(o.price)
+try:
+    o.price = -1
+except ValueError as e:
+    print(e)
+print(o.price)
+```
+```out
+12
+price must be above 0
+12
+```
+
+- `@property` runs when somebody reads `o.price`.
+- `@price.setter` runs when somebody writes `o.price = ...`. Without it, the value can only be read.
+- `__init__` goes through the same setter, so the check stands in one place only.
+- The value itself lies in `_price`. If you wrote `self.price = value` in the setter, it would call itself again and again.
 
 # Practice
 
@@ -249,6 +363,28 @@ o.Done == true
 o.Fill(1) == false
 ```
 
+```py head
+class Order:
+    def __init__(self, quantity): ...
+    def fill(self, n): ...
+    def open(self): ...
+    def done(self): ...
+```
+
+```py tests
+o = Order(100)
+o.fill(60) == True
+o.open() == 40
+o.fill(41) == False
+o.open() == 40
+o.fill(0) == False
+o.fill(-5) == False
+o.done() == False
+o.fill(40) == True
+o.done() == True
+o.fill(1) == False
+```
+
 ### Question
 What is the sentence that is always true for an order? Which number is enough to store?
 
@@ -290,6 +426,23 @@ public class Order
         return true;
     }
 }
+```
+```py
+class Order:
+    def __init__(self, quantity):
+        self._open = quantity
+
+    def fill(self, n):
+        if n <= 0 or n > self._open:
+            return False
+        self._open -= n
+        return True
+
+    def open(self):
+        return self._open
+
+    def done(self):
+        return self._open == 0
 ```
 First check, then change. If you change first and check afterwards, you need a way back.
 
@@ -404,6 +557,30 @@ u.Send() == false
 u.Status == "cancelled"
 ```
 
+```py head
+class Ticket:
+    def send(self): ...
+    def fill(self): ...
+    def cancel(self): ...
+    def status(self): ...
+```
+
+```py tests
+t = Ticket()
+t.status() == "new"
+t.fill() == False
+t.send() == True
+t.send() == False
+t.status() == "sent"
+t.fill() == True
+t.cancel() == False
+t.status() == "filled"
+u = Ticket()
+u.cancel() == True
+u.send() == False
+u.status() == "cancelled"
+```
+
 ### Question
 Draw the four states as circles and the allowed steps as arrows. What does each method have to check?
 
@@ -457,7 +634,30 @@ public class Ticket
     public bool Cancel() => Go("cancelled", "new", "sent");
 }
 ```
-The C# version puts the check into one private method. In real code the states would be an `enum`, so that a typing mistake does not compile.
+```py
+class Ticket:
+    def __init__(self):
+        self._status = "new"
+
+    def _go(self, to, *allowed):
+        if self._status not in allowed:
+            return False
+        self._status = to
+        return True
+
+    def send(self):
+        return self._go("sent", "new")
+
+    def fill(self):
+        return self._go("filled", "sent")
+
+    def cancel(self):
+        return self._go("cancelled", "new", "sent")
+
+    def status(self):
+        return self._status
+```
+The versions in C# and Python put the check into one private method. In real code the states would be an `enum`, so that a typing mistake does not compile.
 
 ## The list that leaked
 medium | 5 | encapsulation, references
@@ -626,6 +826,36 @@ one.Add(9m);
 one.Average == 9m
 ```
 
+```py given
+from collections import deque
+```
+
+```py head
+class Recent:
+    def __init__(self, n): ...
+    def add(self, price): ...
+    def average(self): ...
+    def count(self): ...
+```
+
+```py tests
+r = Recent(3)
+r.average() == 0
+r.add(1)
+r.add(2)
+r.average() == 1.5
+r.add(3)
+r.add(7)
+r.count() == 3
+r.average() == 4
+r.add(2)
+r.average() == 4
+one = Recent(1)
+one.add(5)
+one.add(9)
+one.average() == 9
+```
+
 ### Question
 What comes in at one end and leaves at the other? Can you keep the sum up to date without adding everything up again?
 
@@ -677,4 +907,142 @@ public class Recent
     public int Count => kept.Count;
 }
 ```
+```py
+class Recent:
+    def __init__(self, n):
+        self._kept = deque()
+        self._n = n
+        self._sum = 0
+
+    def add(self, price):
+        self._kept.append(price)
+        self._sum += price
+        if len(self._kept) > self._n:
+            self._sum -= self._kept.popleft()
+
+    def average(self):
+        return self._sum / len(self._kept) if self._kept else 0
+
+    def count(self):
+        return len(self._kept)
+```
 This is a moving average, and a very common interview task. From outside nobody sees the queue. You could replace it by a ring buffer without changing one line of the code that uses the class.
+
+## The setter that never ends
+medium | 5 | property, python
+kind: bug
+part: In Python: underscore and property
+
+Setting the level stops with `RecursionError`. Click the line with the mistake, then repair the class. The level has to stay between 0 and 10, and values outside are pulled to the nearest end.
+
+```py buggy
+class Risk:
+    def __init__(self, level):
+        self.level = level
+
+    @property
+    def level(self):
+        return self._level
+
+    @level.setter
+    def level(self, value):
+        self.level = min(10, max(0, value)) #!bug
+```
+```py tests
+r = Risk(5)
+r.level == 5
+r.level = 99
+r.level == 10
+r.level = -3
+r.level == 0
+Risk(12).level == 10
+```
+
+### Question
+What does Python do when it reads `self.level = ...`? In which method does this line stand?
+
+### Logic
+1. An assignment to `level` calls the setter.
+2. The line stands in the setter, so it calls itself without end.
+3. The value belongs into the private field `_level`.
+
+### Code
+```py
+class Risk:
+    def __init__(self, level):
+        self.level = level
+
+    @property
+    def level(self):
+        return self._level
+
+    @level.setter
+    def level(self, value):
+        self._level = min(10, max(0, value))
+```
+The assignment in `__init__` is right as it is. It goes through the setter on purpose, so that a new object is checked too.
+
+## A field gets a rule
+medium | 8 | property, python
+part: In Python: underscore and property
+
+Write a class `Spread` that is made with a bid and an ask. `bid` and `ask` can be read and set like fields. Setting a bid above the ask, or an ask below the bid, raises `ValueError` and changes nothing. The same check holds for a new object. `mid` is the middle of both, and can only be read.
+
+```py tests
+s = Spread(10, 12)
+s.mid == 11
+s.bid = 11
+s.bid == 11
+s.mid == 11.5
+raises(ValueError, lambda: setattr(s, "bid", 13))
+s.bid == 11
+raises(ValueError, lambda: setattr(s, "ask", 10))
+s.ask == 12
+raises(AttributeError, lambda: setattr(s, "mid", 5))
+raises(ValueError, lambda: Spread(5, 4))
+Spread(5, 5).mid == 5
+```
+
+### Question
+Which three names look like fields, and which of them needs no setter? In `__init__`, can you call the setters one after the other?
+
+### Logic
+1. Keep `_bid` and `_ask`.
+2. In `__init__` check first, then set both private fields. The setter of `bid` needs an ask that is already there.
+3. Each setter compares the new value with the other side, and only then stores it.
+4. `mid` gets `@property` and nothing else.
+
+### Code
+```py
+class Spread:
+    def __init__(self, bid, ask):
+        if bid > ask:
+            raise ValueError("bid is above ask")
+        self._bid = bid
+        self._ask = ask
+
+    @property
+    def bid(self):
+        return self._bid
+
+    @bid.setter
+    def bid(self, value):
+        if value > self._ask:
+            raise ValueError("bid is above ask")
+        self._bid = value
+
+    @property
+    def ask(self):
+        return self._ask
+
+    @ask.setter
+    def ask(self, value):
+        if value < self._bid:
+            raise ValueError("ask is below bid")
+        self._ask = value
+
+    @property
+    def mid(self):
+        return (self._bid + self._ask) / 2
+```
+`setattr(s, "bid", 13)` in the checks is the same as `s.bid = 13`. In a `lambda` you cannot write an assignment, so the function is used instead.

@@ -1,7 +1,7 @@
 ---
 title: Inheritance
 about: Let a class take over everything from another one, add its own part, and know when not to
-minutes: 25
+minutes: 30
 ---
 Three kinds of orders: market, limit, stop. All have a symbol and a quantity, all can be cancelled. You could write the same fields three times. With **inheritance** you write them once, in a common class, and the three others take them over.
 
@@ -85,10 +85,38 @@ class LimitOrder : Order
 AAPL 19000
 cancelled
 ```
+```py run same
+class Order:
+    def __init__(self, symbol, quantity):
+        self.symbol = symbol
+        self.quantity = quantity
+        self.open = True
 
-- `class LimitOrder : public Order` means: a limit order **is an** order, with everything that belongs to it. In C# you leave out the word `public`.
+    def cancel(self):
+        self.open = False
+
+class LimitOrder(Order):
+    def __init__(self, symbol, quantity, limit):
+        super().__init__(symbol, quantity)
+        self.limit = limit
+
+    @property
+    def most(self):
+        return self.quantity * self.limit
+
+o = LimitOrder("AAPL", 100, 190)
+print(o.symbol, o.most)
+o.cancel()
+print("open" if o.open else "cancelled")
+```
+```out
+AAPL 19000
+cancelled
+```
+
+- `class LimitOrder : public Order` means: a limit order **is an** order, with everything that belongs to it. In C# you leave out the word `public`. In Python the base class stands in brackets: `class LimitOrder(Order)`.
 - `LimitOrder` has `symbol`, `quantity`, `open` and `cancel()` without writing them.
-- Its constructor first builds the part that belongs to `Order`: `: Order(s, q)` in C++, `: base(symbol, quantity)` in C#.
+- Its constructor first builds the part that belongs to `Order`: `: Order(s, q)` in C++, `: base(symbol, quantity)` in C#, `super().__init__(symbol, quantity)` in Python.
 
 In C++, do not forget the word `public` after the colon. Without it, the inheritance of a `class` is private, and nobody outside can use the taken-over parts.
 
@@ -135,8 +163,23 @@ class Derived : Base
 ```out
 Base in, Derived in
 ```
+```py run same
+class Base:
+    def __init__(self):
+        print("Base in", end=", ")
 
-That makes sense: the constructor of `Derived` may already use the fields of `Base`, so they have to be ready. And the destructor of `Derived` may still use them, so they go last. C# has no destructors at a fixed moment, so you see only the first half there.
+class Derived(Base):
+    def __init__(self):
+        super().__init__()
+        print("Derived in")
+
+d = Derived()
+```
+```out
+Base in, Derived in
+```
+
+That makes sense: the constructor of `Derived` may already use the fields of `Base`, so they have to be ready. And the destructor of `Derived` may still use them, so they go last. C# and Python have no destructors at a fixed moment, so you see only the first half there.
 
 ## What the child may see
 
@@ -148,7 +191,7 @@ That makes sense: the constructor of `Derived` may already use the fields of `Ba
 
 Private fields are there, each derived object contains them, but the derived class cannot touch them. It has to use the methods of the base class like everybody else.
 
-`protected` sounds handy. But a protected field can be changed by every derived class, also by one that somebody writes next year. The rule of the base class is then no longer safe. So: **fields private, and at most a protected method.**
+`protected` sounds handy. But a protected field can be changed by every derived class, also by one that somebody writes next year. The rule of the base class is then no longer safe. So: **fields private, and at most a protected method.** Python has no `protected`. A name with one underscore is used for both: outsiders keep away, and a derived class may use it with care.
 
 ## Is it really one
 
@@ -159,6 +202,40 @@ Inheritance is right only if this sentence is true: "A `LimitOrder` **is an** `O
 - A stack is not a list. A list lets you insert in the middle, and a stack must not allow that. If `Stack` inherited from `List`, everybody could break its rule.
 
 Beginners use inheritance to save typing. The price comes later: the derived class depends on every detail of the base class, and nobody dares to change it any more. **Take composition by default, and inheritance when "is a" is really true and you want to treat different kinds in the same way.** The question "Why prefer composition over inheritance?" comes up in nearly every OOP interview.
+
+## In Python: super and several parents
+
+**Nobody builds the base part for you.** If a derived class has its own `__init__`, the one of the base class does not run unless you call it. Forget `super().__init__(...)`, and the fields of the base class do not exist. The error comes later and elsewhere: "object has no attribute 'symbol'". If the derived class has no `__init__` at all, the one of the base class is used, and all is well.
+
+**A class may have several parents.** Python then needs an order in which it looks for a method. You can ask for it:
+
+```py run
+class Base:
+    def note(self):
+        return "base"
+
+class Logged(Base):
+    def note(self):
+        return "logged, " + super().note()
+
+class Checked(Base):
+    def note(self):
+        return "checked, " + super().note()
+
+class Sender(Logged, Checked):
+    pass
+
+print(Sender().note())
+print([c.__name__ for c in Sender.__mro__])
+```
+```out
+logged, checked, base
+['Sender', 'Logged', 'Checked', 'Base', 'object']
+```
+
+The list is the **method resolution order**, MRO for short: first the class itself, then its parents from left to right, and a shared base class comes after all classes that build on it. `super()` does not mean "my parent". It means "the next one in this list". That is why `Logged` calls `Checked` here, although the two know nothing of each other.
+
+A small class that adds one ability, such as `Logged`, is called a **mixin**. More than one or two of them, and nobody can say any more what a call does. Composition is the better choice then.
 
 # Practice
 
@@ -342,6 +419,38 @@ none.AddYear();
 none.Balance == 0m
 ```
 
+```py given
+class Account:
+    def __init__(self, balance):
+        self.__balance = balance
+
+    def balance(self):
+        return self.__balance
+
+    def deposit(self, amount):
+        if amount > 0:
+            self.__balance += amount
+```
+
+```py head
+class Savings(Account):
+    def __init__(self, balance, rate): ...
+    def add_year(self): ...
+```
+
+```py tests
+s = Savings(1000, 5)
+s.balance() == 1000
+s.add_year()
+near(s.balance(), 1050)
+s.deposit(50)
+s.add_year()
+near(s.balance(), 1155)
+none = Savings(0, 5)
+none.add_year()
+none.balance() == 0
+```
+
 ### Question
 The balance is private in `Account`. Which two public methods let you read it and raise it?
 
@@ -368,6 +477,15 @@ public class Savings : Account
 
     public void AddYear() => Deposit(Balance * rate / 100);
 }
+```
+```py
+class Savings(Account):
+    def __init__(self, balance, rate):
+        super().__init__(balance)
+        self._rate = rate
+
+    def add_year(self):
+        self.deposit(self.balance() * self._rate / 100)
 ```
 Because `Savings` goes through `deposit`, every check in there applies to the interest as well.
 
@@ -502,7 +620,7 @@ Square and rectangle is the classic trap. In mathematics a square is a rectangle
 medium | 8 | composition, design
 part: Is it really one
 
-Somebody wrote `class PlateStack : public std::vector<int>`, and now everybody can insert in the middle. Write `PlateStack` with composition instead. It has `push(x)`, `pop()` which removes the top one and gives it back, `size()`, and `highest()`, the largest value that is in it now. `pop` and `highest` on an empty stack throw an exception (`std::logic_error`, `InvalidOperationException`). In C#: `Push`, `Pop`, `Size`, `Highest`.
+Somebody wrote `class PlateStack : public std::vector<int>`, and now everybody can insert in the middle. Write `PlateStack` with composition instead. It has `push(x)`, `pop()` which removes the top one and gives it back, `size()`, and `highest()`, the largest value that is in it now. `pop` and `highest` on an empty stack throw an exception (`std::logic_error`, `InvalidOperationException`, `IndexError`). In C#: `Push`, `Pop`, `Size`, `Highest`.
 
 ```cpp given
 #include <algorithm>
@@ -556,6 +674,30 @@ s.Pop() == 3
 Throws<InvalidOperationException>(() => s.Pop())
 Throws<InvalidOperationException>(() => { var x = s.Highest; })
 typeof(PlateStack).BaseType == typeof(object)
+```
+
+```py head
+class PlateStack:
+    def push(self, x): ...
+    def pop(self): ...
+    def size(self): ...
+    def highest(self): ...
+```
+
+```py tests
+s = PlateStack()
+s.push(3)
+s.push(9)
+s.push(5)
+s.highest() == 9
+s.pop() == 5
+s.pop() == 9
+s.highest() == 3
+s.size() == 1
+s.pop() == 3
+raises(IndexError, s.pop)
+raises(IndexError, s.highest)
+isinstance(s, list) == False
 ```
 
 ### Question
@@ -613,4 +755,124 @@ public class PlateStack
     public int Highest => v.Count > 0 ? v.Max() : throw new InvalidOperationException("the stack is empty");
 }
 ```
+```py
+class PlateStack:
+    def __init__(self):
+        self._plates = []
+
+    def push(self, x):
+        self._plates.append(x)
+
+    def pop(self):
+        if not self._plates:
+            raise IndexError("the stack is empty")
+        return self._plates.pop()
+
+    def size(self):
+        return len(self._plates)
+
+    def highest(self):
+        if not self._plates:
+            raise IndexError("the stack is empty")
+        return max(self._plates)
+```
 You had to write four methods yourself. In return, nobody can do anything else with it. `highest` walks through everything here. Can you make it a single step? Store the highest value so far next to each plate.
+
+## The symbol that is missing
+easy | 5 | super, python
+kind: bug
+part: In Python: super and several parents
+
+`StopOrder("AAPL", 10, 95).describe()` stops with "object has no attribute 'symbol'". Click the line with the mistake, then repair the class.
+
+```py buggy
+class Order:
+    def __init__(self, symbol, quantity):
+        self.symbol = symbol
+        self.quantity = quantity
+
+    def describe(self):
+        return f"{self.quantity} {self.symbol}"
+
+class StopOrder(Order):
+    def __init__(self, symbol, quantity, stop): #!bug
+        self.stop = stop
+
+    def describe(self):
+        return f"{super().describe()} stop {self.stop}"
+```
+```py tests
+o = StopOrder("AAPL", 10, 95)
+o.describe() == "10 AAPL stop 95"
+o.quantity == 10
+Order("X", 1).describe() == "1 X"
+```
+
+### Question
+Which line gives `symbol` its value, and does it run for a stop order?
+
+### Logic
+1. `StopOrder` has an `__init__` of its own, so the one of `Order` is replaced.
+2. Nobody fills symbol and quantity.
+3. The first line of the new `__init__` should be `super().__init__(symbol, quantity)`.
+
+### Code
+```py
+class Order:
+    def __init__(self, symbol, quantity):
+        self.symbol = symbol
+        self.quantity = quantity
+
+    def describe(self):
+        return f"{self.quantity} {self.symbol}"
+
+class StopOrder(Order):
+    def __init__(self, symbol, quantity, stop):
+        super().__init__(symbol, quantity)
+        self.stop = stop
+
+    def describe(self):
+        return f"{super().describe()} stop {self.stop}"
+```
+C++ and C# would call the base constructor by themselves, or refuse to compile. Python trusts you to do it.
+
+## Who is next
+medium | 5 | super, python
+kind: trace
+part: In Python: super and several parents
+
+What does this print?
+
+```py trace
+class A:
+    def go(self):
+        return "A"
+
+class B(A):
+    def go(self):
+        return "B" + super().go()
+
+class C(A):
+    def go(self):
+        return "C" + super().go()
+
+class D(B, C):
+    def go(self):
+        return "D" + super().go()
+
+print(D().go(), B().go())
+```
+```out
+DBCA BA
+```
+
+### Question
+Write down the order for D: the class itself, the parents from left to right, the shared base last.
+
+### Logic
+1. For a D object the order is D, B, C, A.
+2. `super()` in B means the next one in this list, and that is C.
+3. For a plain B object the list is B, A.
+
+### Code
+The same line in B calls C once and A the other time. It depends on the object, not on the place where the line stands. This picture has the name "diamond", and it is asked in C++ too.

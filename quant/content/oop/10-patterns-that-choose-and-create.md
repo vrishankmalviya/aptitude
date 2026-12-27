@@ -1,7 +1,7 @@
 ---
 title: Patterns that choose and create
 about: Strategy, factory, builder and singleton, each one from the problem to the code
-minutes: 30
+minutes: 35
 ---
 A **design pattern** is a solution that so many people have found that it got a name. You have already used some without knowing: the list of rules, the fake, the common way with a gap. The names are useful because one word replaces five sentences: "make it a strategy".
 
@@ -86,8 +86,31 @@ class Half : ISlicer
 100 100 50
 125 63 31 16 8 4 2 1
 ```
+```py run same
+class Even:
+    def next(self, left):
+        return min(left, 100)
 
-If the step is a single function, you can hand in the function itself: `std::function<int(int)>` in C++, `Func<int, int>` in C#, for example `Send(250, left => left)`. That is the same pattern with less to write. Take a class when the strategy has settings, a name or several functions.
+class Half:
+    def next(self, left):
+        return (left + 1) // 2
+
+def send(quantity, how):
+    while quantity > 0:
+        piece = how.next(quantity)
+        print(piece, end=" ")
+        quantity -= piece
+    print()
+
+send(250, Even())
+send(250, Half())
+```
+```out
+100 100 50
+125 63 31 16 8 4 2 1
+```
+
+If the step is a single function, you can hand in the function itself: `std::function<int(int)>` in C++, `Func<int, int>` in C#, for example `Send(250, left => left)`. In Python every function can be handed over just like that. That is the same pattern with less to write. Take a class when the strategy has settings, a name or several functions.
 
 ## Factory: who decides which class
 
@@ -167,8 +190,32 @@ class Limit : IOrder
 limit order
 unknown kind X
 ```
+```py run same
+class Market:
+    name = "market order"
 
-Yes, there is an `if` over the kind. But it is the **only** one in the program. Everything behind it works with the promise.
+class Limit:
+    name = "limit order"
+
+KINDS = {"M": Market, "L": Limit}
+
+def make_order(kind):
+    if kind not in KINDS:
+        raise ValueError(f"unknown kind {kind}")
+    return KINDS[kind]()
+
+print(make_order("L").name)
+try:
+    make_order("X")
+except ValueError as e:
+    print(e)
+```
+```out
+limit order
+unknown kind X
+```
+
+Yes, there is an `if` over the kind. But it is the **only** one in the program. In Python a dictionary does it, because a class is a value like any other: `KINDS["L"]` is the class, and the brackets behind it make the object. Everything behind it works with the promise.
 
 An unknown word must be an error. A factory that gives back a market order when in doubt will buy something one day that nobody wanted.
 
@@ -218,10 +265,25 @@ record Order
 ```out
 Order { Symbol = AAPL, Quantity = 100, Limit = 190, DayOnly = True }
 ```
+```py run same
+from dataclasses import dataclass
+
+@dataclass(frozen=True, kw_only=True)
+class Order:
+    symbol: str
+    quantity: int
+    limit: float = 0
+    day_only: bool = True
+
+print(Order(symbol="AAPL", quantity=100, limit=190))
+```
+```out
+Order(symbol='AAPL', quantity=100, limit=190, day_only=True)
+```
 
 Each setter gives back `*this`, the builder itself. So the calls can be chained. The check for missing values stands in `build`.
 
-C# has most of this built in: named settings with `{ }`, and `required` makes the compiler complain about missing ones. So you rarely write a builder there.
+C# has most of this built in: named settings with `{ }`, and `required` makes the compiler complain about missing ones. So you rarely write a builder there. Python has named arguments with default values, and `kw_only=True` forces everybody to write the names.
 
 ## Singleton: exactly one
 
@@ -265,10 +327,59 @@ sealed class Settings
 loaded once
 50
 ```
+```py run same
+from functools import cache
 
-The constructor is private, so nobody else can make one. Both versions are safe when several threads ask at the same time.
+class Settings:
+    def __init__(self):
+        print("loaded once")
+        self.limit = 100
+
+@cache
+def settings():
+    return Settings()
+
+settings().limit = 50
+print(settings().limit)
+```
+```out
+loaded once
+50
+```
+
+In C++ and C# the constructor is private, so nobody else can make one. Both versions are safe when several threads ask at the same time. In Python, `@cache` remembers the result of the first call and gives it back every time. Often even that is not needed: a module is loaded only once, so an object at the top of a file exists only once too.
 
 You should know it, because it is asked for. And you should know why many people avoid it: it is a **global variable**. Every class can change it, tests influence each other, and you cannot see from outside who depends on it. The better way is mostly: make one object at the start of the program, and hand it to those who need it.
+
+## In Python: patterns that shrink
+
+Many patterns were invented for languages in which a function could not be passed around. In Python functions, classes and modules are values like numbers, and some patterns shrink to one line:
+
+| Pattern | What is mostly enough in Python |
+|---|---|
+| Strategy | hand in a function |
+| Factory | a dictionary from the word to the class |
+| Builder | named arguments with default values, or a dataclass |
+| Singleton | an object at the top of a module |
+
+Sometimes a strategy needs settings, but you still want a plain function. Then write a function that **makes** one. The inner function remembers the values around it. This is called a **closure**:
+
+```py run
+def discount(percent):
+    def price(base, quantity):
+        return base * quantity * (1 - percent / 100)
+    return price
+
+five, ten = discount(5), discount(10)
+print(five(2, 100), ten(2, 100))
+```
+```out
+190.0 180.0
+```
+
+One trap comes with it: the inner function remembers the **variable**, not its value at that moment. If you make several of them in a loop, all see the last value. A default value catches the current one: `lambda x, p=p: x * p`.
+
+In an interview, name the pattern and then say how you would write it in Python. That shows more than a class diagram.
 
 # Practice
 
@@ -365,6 +476,31 @@ Cheapest(all, 2m, 100) == 180m
 Cheapest(all, 2m, 10) == 19m
 ```
 
+```py head
+class Plain:
+    def price(self, base, quantity): ...
+
+class Bulk:
+    def price(self, base, quantity): ...
+
+class Member:
+    def __init__(self, percent): ...
+    def price(self, base, quantity): ...
+
+def cheapest(options, base, quantity): ...
+```
+
+```py tests
+Plain().price(2, 100) == 200
+near(Bulk().price(2, 100), 180)
+Bulk().price(2, 99) == 198
+near(Member(5).price(2, 100), 190)
+cheapest([Plain()], 2, 100) == 200
+every = [Plain(), Bulk(), Member(5)]
+near(cheapest(every, 2, 100), 180)
+near(cheapest(every, 2, 10), 19)
+```
+
 ### Question
 Which strategy needs data of its own? Which of the five loops is `cheapest`?
 
@@ -430,6 +566,28 @@ public class Member(decimal percent) : IPricing
         basePrice * quantity * (1 - percent / 100);
 }
 ```
+```py
+class Plain:
+    def price(self, base, quantity):
+        return base * quantity
+
+
+class Bulk:
+    def price(self, base, quantity):
+        return base * quantity * (0.9 if quantity >= 100 else 1)
+
+
+class Member:
+    def __init__(self, percent):
+        self._percent = percent
+
+    def price(self, base, quantity):
+        return base * quantity * (1 - self._percent / 100)
+
+
+def cheapest(options, base, quantity):
+    return min(o.price(base, quantity) for o in options)
+```
 `cheapest` could itself be a strategy that contains others. Patterns fit into each other.
 
 ## A function is enough
@@ -463,6 +621,18 @@ int limit = 8;
 Pick([5, 20, 8], p => p <= limit) == [5, 8]
 ```
 
+```py head
+def pick(prices, good): ...
+```
+
+```py tests
+pick([5, 20, 8, 30], lambda p: p > 10) == [20, 30]
+pick([5, 20, 8], lambda p: p % 2 == 0) == [20, 8]
+pick([], lambda p: True) == []
+limit = 8
+pick([5, 20, 8], lambda p: p <= limit) == [5, 8]
+```
+
 ### Question
 How do you call a function that came in as a parameter?
 
@@ -491,13 +661,21 @@ List<int> Pick(int[] prices, Func<int, bool> good)
     return result;
 }
 ```
-You have just written `Where` from LINQ. The loop is written once, and the condition is the strategy.
+```py
+def pick(prices, good):
+    result = []
+    for p in prices:
+        if good(p):
+            result.append(p)
+    return result
+```
+You have just written `Where` from LINQ, and `filter` from Python. The loop is written once, and the condition is the strategy.
 
 ## From a line to an object
 medium | 9 | factory, parsing
 part: Factory: who decides which class
 
-`Event` promises `effect()`, the change of the balance. Write `Deposit` (plus the amount), `Fee` (minus the amount) and the factory `make_event(line)` for lines such as `"deposit 100"` or `"fee 5"`. For an unknown word it throws `std::invalid_argument` or `ArgumentException`. In C#: `IEvent`, `Effect` and `MakeEvent`.
+`Event` promises `effect()`, the change of the balance. Write `Deposit` (plus the amount), `Fee` (minus the amount) and the factory `make_event(line)` for lines such as `"deposit 100"` or `"fee 5"`. For an unknown word it throws `std::invalid_argument`, `ArgumentException` or `ValueError`. In C#: `IEvent`, `Effect` and `MakeEvent`.
 
 ```cpp given
 #include <memory>
@@ -543,6 +721,25 @@ MakeEvent("fee 0").Effect == 0
 Throws<ArgumentException>(() => MakeEvent("gift 9"))
 Throws<ArgumentException>(() => MakeEvent(""))
 MakeEvent("fee 5") is Fee
+```
+
+```py head
+class Deposit:
+    def effect(self): ...
+
+class Fee:
+    def effect(self): ...
+
+def make_event(line): ...
+```
+
+```py tests
+make_event("deposit 100").effect() == 100
+make_event("fee 5").effect() == -5
+make_event("fee 0").effect() == 0
+raises(ValueError, lambda: make_event("gift 9"))
+raises(ValueError, lambda: make_event(""))
+isinstance(make_event("fee 5"), Fee)
 ```
 
 ### Question
@@ -601,13 +798,39 @@ public class Fee(int amount) : IEvent
     public int Effect => -amount;
 }
 ```
+```py
+class Deposit:
+    def __init__(self, amount):
+        self._amount = amount
+
+    def effect(self):
+        return self._amount
+
+
+class Fee:
+    def __init__(self, amount):
+        self._amount = amount
+
+    def effect(self):
+        return -self._amount
+
+
+KINDS = {"deposit": Deposit, "fee": Fee}
+
+
+def make_event(line):
+    kind, _, amount = line.partition(" ")
+    if kind not in KINDS:
+        raise ValueError(f"unknown event: {line}")
+    return KINDS[kind](int(amount))
+```
 For many kinds, a dictionary from the word to a function that makes the object replaces the chain. New kinds can then sign up by themselves.
 
 ## A builder for a filter
 medium | 9 | builder
 part: Builder: many settings
 
-`Filter` is given. Write `FilterBuilder` with `min_price(v)`, `max_price(v)` and `symbol(s)`, which can be chained, and `build()`. If the lowest price is above the highest one, `build` throws an exception (`std::logic_error`, `InvalidOperationException`). What is not set keeps the default of `Filter`. In C#: `MinPrice`, `MaxPrice`, `Symbol`, `Build`.
+`Filter` is given. Write `FilterBuilder` with `min_price(v)`, `max_price(v)` and `symbol(s)`, which can be chained, and `build()`. If the lowest price is above the highest one, `build` throws an exception (`std::logic_error`, `InvalidOperationException`, `ValueError`). What is not set keeps the default of `Filter`. In C#: `MinPrice`, `MaxPrice`, `Symbol`, `Build`.
 
 ```cpp given
 #include <stdexcept>
@@ -659,6 +882,34 @@ Throws<InvalidOperationException>(() => new FilterBuilder().MinPrice(5).MaxPrice
 new FilterBuilder().MaxPrice(4).MinPrice(4).Build().Max == 4
 ```
 
+```py given
+from dataclasses import dataclass
+
+@dataclass
+class Filter:
+    min: int = 0
+    max: int = 1000000
+    symbol: str = "*"
+```
+
+```py head
+class FilterBuilder:
+    def min_price(self, v): ...
+    def max_price(self, v): ...
+    def symbol(self, s): ...
+    def build(self): ...
+```
+
+```py tests
+f = FilterBuilder().min_price(10).symbol("AAPL").build()
+f.min == 10
+f.max == 1000000
+f.symbol == "AAPL"
+FilterBuilder().build().symbol == "*"
+raises(ValueError, lambda: FilterBuilder().min_price(5).max_price(4).build())
+FilterBuilder().max_price(4).min_price(4).build().max == 4
+```
+
 ### Question
 What must each setter give back, so that a dot can follow? Why does the check not stand in `min_price`?
 
@@ -698,6 +949,29 @@ public class FilterBuilder
         return f;
     }
 }
+```
+```py
+class FilterBuilder:
+    def __init__(self):
+        self._values = {}
+
+    def min_price(self, v):
+        self._values["min"] = v
+        return self
+
+    def max_price(self, v):
+        self._values["max"] = v
+        return self
+
+    def symbol(self, s):
+        self._values["symbol"] = s
+        return self
+
+    def build(self):
+        f = Filter(**self._values)
+        if f.min > f.max:
+            raise ValueError("min is above max")
+        return f
 ```
 In C++, forgetting the `&` in the return type is a nasty mistake: then each call works on a copy of the builder.
 
@@ -782,7 +1056,7 @@ A good answer in an interview: write it correctly, name the disadvantages, and a
 medium | 7 | singleton
 part: Singleton: exactly one
 
-Write a singleton `Ids` that gives out numbers: `next()` gives 1, then 2, then 3 and so on, no matter from where it is called. The only object is reached with `Ids::get()`. Nobody may make or copy one. In C#: `Ids.One` and `Next()`.
+Write a singleton `Ids` that gives out numbers: `next()` gives 1, then 2, then 3 and so on, no matter from where it is called. The only object is reached with `Ids::get()`. Nobody may make or copy one. In C#: `Ids.One` and `Next()`. Python cannot lock the constructor, so there it is enough that `Ids.get()` always gives the same object.
 
 ```cpp head
 class Ids {
@@ -814,6 +1088,22 @@ same.Next() == a + 1
 Ids.One.Next() == a + 2
 ReferenceEquals(same, Ids.One)
 typeof(Ids).GetConstructors().Length == 0
+```
+
+```py head
+class Ids:
+    @classmethod
+    def get(cls): ...
+    def next(self): ...
+```
+
+```py tests
+a = Ids.get().next()
+same = Ids.get()
+same.next() == a + 1
+Ids.get().next() == a + 2
+same is Ids.get()
+isinstance(same, Ids)
 ```
 
 ### Question
@@ -852,4 +1142,138 @@ public sealed class Ids
     public int Next() => Interlocked.Increment(ref last);
 }
 ```
+```py
+class Ids:
+    _one = None
+
+    def __init__(self):
+        self._last = 0
+
+    @classmethod
+    def get(cls):
+        if cls._one is None:
+            cls._one = cls()
+        return cls._one
+
+    def next(self):
+        self._last += 1
+        return self._last
+```
 There is one object, but that does not make its methods safe for several threads. `Interlocked.Increment` in C# and `std::atomic<int>` in C++ take care of that.
+
+## Small tools for large names
+easy | 4 | patterns, python
+kind: match
+part: In Python: patterns that shrink
+labels: a function | a dictionary | named arguments | a module
+
+What is enough in Python for this task?
+
+```pairs
+Sort trades by a rule that the caller chooses => a function | sorted(trades, key=...) takes the rule as a function
+The first word of a message decides which class is made => a dictionary | {"M": Market, "L": Limit}, and an error for everything else
+A report has twelve settings, and nearly all have a usual value => named arguments | report(width=80), and the rest keeps its default
+All parts of the program should use the same connection pool => a module | A file is loaded once, so its object exists once
+The way to round a price differs from exchange to exchange => a function | One step is replaceable, that is a strategy
+```
+
+### Question
+Is it about one step, about the kind of object, about many settings, or about a single object for all?
+
+### Logic
+1. One step that changes: hand in a function.
+2. A word that chooses a class: a dictionary.
+3. Many optional values: named arguments.
+4. One for all: a module.
+
+### Code
+The rule about the global variable stays true, also for a module. For tests it is still better to hand the object in as a parameter.
+
+## Fees made to order
+medium | 7 | closure, strategy, python
+part: In Python: patterns that shrink
+
+Write `tiered(steps)`. It gets a list such as `[(0, 0.002), (10000, 0.001)]`: from this value on, this rate applies to the whole value. It gives back a **function** `fee(value)`. The steps can come in any order, and there is always one with 0. Then write `cheapest(fees, value)`: `fees` is a dictionary from a name to such a function, and the result is the name with the lowest fee.
+
+```py head
+def tiered(steps): ...
+def cheapest(fees, value): ...
+```
+```py tests
+fee = tiered([(0, 0.002), (10000, 0.001)])
+near(fee(5000), 10)
+near(fee(10000), 10)
+near(fee(20000), 20)
+near(tiered([(100, 0.5), (0, 1)])(100), 50)
+fees = {"step": fee, "flat": lambda value: 12}
+cheapest(fees, 5000) == "step"
+cheapest(fees, 9000) == "flat"
+near(fee(5000), 10) # the first function still knows its own steps
+```
+
+### Question
+Which part of the work can be done once in `tiered`, and which part for each value in `fee`?
+
+### Logic
+1. `tiered` sorts the steps once and defines the inner function.
+2. `fee` looks for the last step whose limit is not above the value, and takes its rate.
+3. `cheapest` is `min` over the names, with the fee as the key.
+
+### Code
+```py
+def tiered(steps):
+    steps = sorted(steps)
+
+    def fee(value):
+        rate = [r for limit, r in steps if value >= limit][-1]
+        return value * rate
+
+    return fee
+
+
+def cheapest(fees, value):
+    return min(fees, key=lambda name: fees[name](value))
+```
+A class `Tiered` with one method `fee` would be just as right. As soon as you want to print the steps or save them, the class is the better choice.
+
+## All the same in the end
+medium | 5 | closure, python
+kind: bug
+part: In Python: patterns that shrink
+
+`rules` should hold three checks, for the limits 10, 100 and 1000. But all three check against 1000. Click the line with the mistake, then repair the function.
+
+```py buggy
+def make_rules(limits):
+    rules = []
+    for limit in limits:
+        rules.append(lambda quantity: quantity <= limit) #!bug
+    return rules
+```
+```py tests
+a, b, c = make_rules([10, 100, 1000])
+a(10) == True
+a(11) == False
+b(100) == True
+b(101) == False
+c(1000) == True
+make_rules([]) == []
+```
+
+### Question
+When does the lambda look at `limit`: when it is made, or when it is called?
+
+### Logic
+1. All three functions remember the same variable.
+2. When they are called, the loop is over, and the variable holds the last limit.
+3. Catch the value while the function is made: `lambda quantity, limit=limit: ...`.
+
+### Code
+```py
+def make_rules(limits):
+    rules = []
+    for limit in limits:
+        rules.append(lambda quantity, limit=limit: quantity <= limit)
+    return rules
+```
+A function that makes the check, such as `def at_most(limit): return lambda quantity: quantity <= limit`, works as well, because each call has a `limit` of its own.

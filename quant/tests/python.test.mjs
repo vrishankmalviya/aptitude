@@ -25,3 +25,9 @@ test('a variable of the environment does not reach the next program', async () =
   const r = await python(); await r.run({ code: "import os\nos.environ['WORKERS'] = 'many'\nos.environ.pop('HOME', None)" });
   assert.equal(text((await r.run({ code: "import os\nprint(os.environ.get('WORKERS'), 'HOME' in os.environ)" })).out), 'None True');
 });
+test('a setter that calls itself ends with a message, not with a broken page', async () => {
+  const deep = `class R:\n    @property\n    def x(self): return 1\n    @x.setter\n    def x(self, v): self.x = v\nr = R()\nr.x = 5`;
+  const run = await (await python()).run({ code: deep }); assert.match(run.out.at(-1).message, /^RecursionError/); assert.equal(run.broken, true);
+  const r = await (await python()).check({ code: deep, q: { tests: { py: 'r.x == 1' } } }); assert.match(r.error.message, /^RecursionError/); assert.equal(r.broken, true);
+  const plain = await (await python()).run({ code: 'def f(n): return f(n + 1)\nf(1)' }); assert.match(plain.out.at(-1).message, /^RecursionError/); assert.ok(!plain.broken);
+});

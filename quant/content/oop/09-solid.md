@@ -1,7 +1,7 @@
 ---
 title: SOLID, five rules for classes that last
 about: Five short rules, each with a broken example that you repair
-minutes: 30
+minutes: 35
 ---
 You can write classes now. These five rules help you to write **good** ones. "Good" has a simple meaning: when a wish comes in next month, you change one place, and nothing else breaks. In interviews SOLID comes up nearly always, and an example of your own counts more than the definition.
 
@@ -64,6 +64,30 @@ class ReportText
 {
     public string Line(Trade t, decimal fee) => $"{t.Symbol} {fee:F0}";
 }
+```
+```out
+AAPL 5
+MSFT 9
+```
+```py run same
+from dataclasses import dataclass
+
+@dataclass
+class Trade:
+    symbol: str
+    value: float
+
+class FeeRule:
+    def fee(self, trade):
+        return trade.value * 0.001
+
+class ReportText:
+    def line(self, trade, fee):
+        return f"{trade.symbol} {fee:.0f}"
+
+rule, text = FeeRule(), ReportText()
+for t in [Trade("AAPL", 5000), Trade("MSFT", 9000)]:
+    print(text.line(t, rule.fee(t)))
 ```
 ```out
 AAPL 5
@@ -142,6 +166,31 @@ class MaxValue : IRule
 ```out
 True False
 ```
+```py run same
+from dataclasses import dataclass
+
+@dataclass
+class Order:
+    quantity: int
+    price: float
+
+class MaxQuantity:
+    def ok(self, order):
+        return order.quantity <= 1000
+
+class MaxValue:
+    def ok(self, order):
+        return order.quantity * order.price <= 50000
+
+def allowed(rules, order):
+    return all(r.ok(order) for r in rules)
+
+rules = [MaxQuantity(), MaxValue()]
+print(allowed(rules, Order(100, 190)), allowed(rules, Order(900, 190)))
+```
+```out
+True False
+```
 
 A new rule is a new class and one more line in the list. `allowed` has been tested, and nobody touches it. With one long function full of `if`, every new rule could break the old ones.
 
@@ -153,7 +202,7 @@ A derived class must keep everything that the base class promises:
 
 - It may not **demand more**. If the base class accepts every quantity above 0, the child may not suddenly refuse odd ones.
 - It may not **give less**. If the base class promises a price above 0, the child may not return -1.
-- It may not **throw** where nobody expects it. `throw new NotSupportedException()` in an override is the clearest sign.
+- It may not **throw** where nobody expects it. `throw new NotSupportedException()` or `raise NotImplementedError` in an override is the clearest sign.
 
 The test: take a function that works with the base class. Put in the derived one. Does it still work, without an `if (x is Child)`?
 
@@ -162,6 +211,42 @@ The test: take a function that works with the base class. Put in the derived one
 You know these two from the last lesson. **I**: a report that only reads should not have to know `Withdraw`. **D**: the strategy asks for "somebody who can buy", and gets the real exchange or a fake.
 
 Why "inversion"? Normally the high level (the strategy) depends on the low level (the connection to the exchange). With an interface it turns around: the strategy says what it needs, and the connection has to fit.
+
+## In Python: the same rules with less code
+
+The five rules hold in every language. In Python the tools are often smaller:
+
+- **S**: not every job needs a class. A file with a few functions about one topic is also "one job".
+- **O**: a rule with one question and no data of its own can be a plain function. A list of functions is as open as a list of objects.
+- **L**: Python does not compare the heads of the methods. A child whose method wants one more parameter is accepted, and breaks only when somebody calls it like the base class. Extra parameters of a child therefore always need a default value.
+- **I** and **D**: hand in what is needed. Duck typing makes the promise as small as the calls you really make.
+
+For the O there is a pretty trick: a **decorator** that puts each function on a list. A new rule then signs itself up, and the list is never edited:
+
+```py run
+RULES = []
+
+def rule(check):
+    RULES.append(check)
+    return check
+
+@rule
+def small_enough(quantity):
+    return quantity <= 1000
+
+@rule
+def not_empty(quantity):
+    return quantity > 0
+
+print([r.__name__ for r in RULES if not r(0)])
+print([r.__name__ for r in RULES if not r(5000)])
+```
+```out
+['not_empty']
+['small_enough']
+```
+
+`@rule` above a function means: make the function, hand it to `rule`, and keep what comes back. Here it only notes the function and gives it back unchanged. Web frameworks work like this too, `@app.get("/orders")` puts a function on the list of addresses.
 
 # Practice
 
@@ -290,6 +375,42 @@ Failed(rules, new Order("AAPL", 101)) == ["max quantity"]
 Failed(rules, new Order("XYZ", 500)) == ["max quantity", "no XYZ"]
 ```
 
+```py given
+from dataclasses import dataclass
+
+@dataclass
+class Order:
+    symbol: str
+    quantity: int
+
+class Rule:
+    def name(self):
+        raise NotImplementedError
+
+    def ok(self, order):
+        raise NotImplementedError
+```
+
+```py head
+class MaxQuantity(Rule):
+    def __init__(self, limit): ...
+    # name() and ok()
+
+class NoSymbol(Rule):
+    def __init__(self, symbol): ...
+    # name() and ok()
+
+def failed(rules, order): ...
+```
+
+```py tests
+failed([], Order("AAPL", 5)) == []
+rules = [MaxQuantity(100), NoSymbol("XYZ")]
+failed(rules, Order("AAPL", 100)) == []
+failed(rules, Order("AAPL", 101)) == ["max quantity"]
+failed(rules, Order("XYZ", 500)) == ["max quantity", "no XYZ"]
+```
+
 ### Question
 Which part would you have to change for a third rule? Make sure that the answer is "none".
 
@@ -345,6 +466,32 @@ public class NoSymbol(string symbol) : IRule
     public string Name => $"no {symbol}";
     public bool Ok(Order o) => o.Symbol != symbol;
 }
+```
+```py
+class MaxQuantity(Rule):
+    def __init__(self, limit):
+        self._limit = limit
+
+    def name(self):
+        return "max quantity"
+
+    def ok(self, order):
+        return order.quantity <= self._limit
+
+
+class NoSymbol(Rule):
+    def __init__(self, symbol):
+        self._symbol = symbol
+
+    def name(self):
+        return f"no {self._symbol}"
+
+    def ok(self, order):
+        return order.symbol != self._symbol
+
+
+def failed(rules, order):
+    return [r.name() for r in rules if not r.ok(order)]
 ```
 All reasons at once are friendlier than the first one only. Whoever sends the order can fix everything in one go.
 
@@ -516,6 +663,32 @@ new TradingDesk(new FixedClock(3)).Open == false
 typeof(IClock).IsInterface
 ```
 
+```py given
+from abc import ABC, abstractmethod
+```
+
+```py head
+class Clock(ABC):
+    @abstractmethod
+    def hour(self): ...
+
+class FixedClock(Clock):
+    def __init__(self, hour): ...
+    def hour(self): ...
+
+class Desk:
+    def __init__(self, clock): ...
+    def open(self): ...
+```
+
+```py tests
+Desk(FixedClock(9)).open() == True
+Desk(FixedClock(16)).open() == True
+Desk(FixedClock(17)).open() == False
+Desk(FixedClock(3)).open() == False
+raises(TypeError, lambda: Clock())
+```
+
 ### Question
 What exactly does the desk want to know from the outside world? How small can the promise be?
 
@@ -562,6 +735,27 @@ public class TradingDesk(IClock clock)
     public bool Open => clock.Hour >= 9 && clock.Hour < 17;
 }
 ```
+```py
+class Clock(ABC):
+    @abstractmethod
+    def hour(self): ...
+
+
+class FixedClock(Clock):
+    def __init__(self, hour):
+        self._hour = hour
+
+    def hour(self):
+        return self._hour
+
+
+class Desk:
+    def __init__(self, clock):
+        self._clock = clock
+
+    def open(self):
+        return 9 <= self._clock.hour() < 17
+```
 In a backtest the same trick lets a year pass in a second: the clock is moved by the data, not by the wall. .NET even has a ready-made promise for it, `TimeProvider`.
 
 ## How small is small enough
@@ -583,7 +777,113 @@ Look at each user. Which methods would it be better off not having?
 
 ### Logic
 1. Cut along the users, not along the class.
-2. The broker keeps all three promises. In C# and C++ one class can do that.
+2. The broker keeps all three promises. In all three languages one class can do that.
 
 ### Code
 For anything that can cost money, small promises are a safety measure too. What a class cannot call, it cannot call by mistake.
+
+## Rules that sign up
+medium | 8 | open/closed, decorator, python
+part: In Python: the same rules with less code
+
+Write a class `Rules`. `rules.add("name")` is used as a decorator above a function that takes an order and says `True` or `False`. `rules.failed(order)` gives the names of all functions that said no, in the order in which they signed up. The function itself must stay usable.
+
+```py head
+class Rules:
+    def add(self, name): ...
+    def failed(self, order): ...
+```
+```py tests
+rules = Rules()
+rules.failed({"quantity": 5}) == []
+@rules.add("too large")
+def small(order):
+    return order["quantity"] <= 100
+
+@rules.add("no price")
+def priced(order):
+    return order.get("price", 0) > 0
+
+rules.failed({"quantity": 5, "price": 1}) == []
+rules.failed({"quantity": 500}) == ["too large", "no price"]
+small({"quantity": 5}) == True
+Rules().failed({"quantity": 500}) == []
+```
+
+### Question
+`@rules.add("too large")` first calls `add` with a text. What does this call have to give back, so that it can be applied to the function below?
+
+### Logic
+1. Keep a list of pairs, name and function, for each object.
+2. `add(name)` gives back an inner function, and Python calls that with the function below.
+3. The inner function notes the pair and gives the function back unchanged.
+4. `failed` goes through the pairs and collects the names of those that say no.
+
+### Code
+```py
+class Rules:
+    def __init__(self):
+        self._checks = []
+
+    def add(self, name):
+        def note(check):
+            self._checks.append((name, check))
+            return check
+        return note
+
+    def failed(self, order):
+        return [name for name, check in self._checks if not check(order)]
+```
+If `note` forgot the `return check`, the rule would still work, but `small` would be `None` afterwards. The second but last check looks for that.
+
+## One parameter too many
+medium | 5 | Liskov, python
+kind: bug
+part: In Python: the same rules with less code
+
+`total` works with every feed, only not with the new `VenueFeed`. Click the line with the mistake, then repair it, so that `total` can stay as it is. Without a venue, the feed should use `"main"`.
+
+```py buggy
+class Feed:
+    def price(self, symbol):
+        return 100
+
+class VenueFeed(Feed):
+    PRICES = {("AAPL", "main"): 190, ("AAPL", "dark"): 189}
+
+    def price(self, symbol, venue): #!bug
+        return self.PRICES[symbol, venue]
+
+def total(feed, symbols):
+    return sum(feed.price(s) for s in symbols)
+```
+```py tests
+total(Feed(), ["A", "B"]) == 200
+total(VenueFeed(), ["AAPL"]) == 190
+VenueFeed().price("AAPL", "dark") == 189
+```
+
+### Question
+How does `total` call the method? What does the child demand that the base class does not?
+
+### Logic
+1. The base class promises: a symbol is enough.
+2. The child asks for a venue as well. It demands more, and breaks the L.
+3. With a default value it can do more, but demands nothing.
+
+### Code
+```py
+class Feed:
+    def price(self, symbol):
+        return 100
+
+class VenueFeed(Feed):
+    PRICES = {("AAPL", "main"): 190, ("AAPL", "dark"): 189}
+
+    def price(self, symbol, venue="main"):
+        return self.PRICES[symbol, venue]
+
+def total(feed, symbols):
+    return sum(feed.price(s) for s in symbols)
+```
+C++ and C# would have noticed at once, because the head does not fit. In Python, mypy finds it, or a test that calls every feed through the base class.

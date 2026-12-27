@@ -205,11 +205,15 @@ export class PythonRunner {
     try { const { from, own } = needs(all); if (from.length || own.length) await prepare(this.py, all, this.wheels, quiet, tell); await this.py.loadPackagesFromImports(all, quiet); if (/\bzoneinfo\b|\btz_|\btz=/.test(all)) await this.py.loadPackage('tzdata', quiet); } catch (e) { this.trouble = String(e); }
   }
   go(q, lang, code, tests, emit) {
-    const r = JSON.parse(this.fn(q.given?.[lang] || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s)), q.after?.[lang] || undefined)); if (this.trouble && /^ModuleNotFoundError/.test(r.error?.message)) r.error = { type: 'error', message: r.error.message, text: `${r.error.message}\nThis package has to be downloaded once. Check your internet connection and run it again.`, line: r.error.line }; return r;
+    let r; try { r = JSON.parse(this.fn(q.given?.[lang] || undefined, code, tests ?? undefined, (s) => emit(JSON.parse(s)), q.after?.[lang] || undefined)); } catch (e) {
+      if (!/call stack|recursion/i.test(e)) throw e; // a property or a __repr__ that calls itself uses up the browser's own stack before Python counts to its limit, and this Python cannot go on
+      return { checks: [], broken: true, error: { type: 'error', message: 'RecursionError: maximum recursion depth exceeded', text: 'RecursionError: maximum recursion depth exceeded\nA function, a method or a property calls itself again and again, and never stops.', line: null } };
+    }
+    if (this.trouble && /^ModuleNotFoundError/.test(r.error?.message)) r.error = { type: 'error', message: r.error.message, text: `${r.error.message}\nThis package has to be downloaded once. Check your internet connection and run it again.`, line: r.error.line }; return r;
   }
-  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out }; }
+  async run({ code, q = {}, lang = 'py' }, emit = () => {}) { await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, null, (x) => { out.push(x); emit(x); }); if (r.error) out.push(r.error); return { out, broken: r.broken }; }
   async check({ code, q, lang = 'py' }, emit = () => {}) {
-    await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error }; }
+    await this.prepare({ code, q, lang }); const out = []; const r = await this.go(q, lang, code, q.tests[lang], (x) => { out.push(x); emit(x); }); if (r.error) { out.push(r.error); return { out, checks: [], error: r.error, broken: r.broken }; }
     const broken = rules(q, code, 'py'); if (broken && r.checks.every((c) => c.ok)) r.checks.push({ label: 'How it is written', ok: false, why: broken }); return { out, checks: r.checks };
   }
 }

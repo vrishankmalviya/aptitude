@@ -1,11 +1,11 @@
 ---
 title: Class and object
 about: Put data and the code that works on it into one thing, and make many of that thing
-minutes: 25
+minutes: 30
 ---
 OOP means **object-oriented programming**. It is not a new language, it is a way to keep large programs in order. Until now you had data in one place and functions in another. In OOP, data and the functions that belong to it live together in one thing: an **object**.
 
-You need the first lessons of C++ or C#: variables, `if`, loops, functions, lists. Every example can be switched between both languages with the buttons above the code.
+You need the first lessons of C++, C# or Python: variables, `if`, loops, functions, lists. Every example can be switched between the three languages with the buttons above the code. You can do the whole course in one of them. Switch now and then all the same: the idea stays, and only the spelling changes.
 
 | Word | In plain words |
 |---|---|
@@ -64,13 +64,31 @@ class Account
 ```out
 Mia has 150
 ```
+```py run same
+class Account:
+    def __init__(self):
+        self.owner = ""
+        self.balance = 0
+
+    def deposit(self, amount):
+        self.balance += amount
+
+a = Account()
+a.owner = "Mia"
+a.deposit(100)
+a.deposit(50)
+print(f"{a.owner} has {a.balance}")
+```
+```out
+Mia has 150
+```
 
 - `class Account { ... }` is only the plan. Nothing exists yet, just as a drawing of a house is not a house.
-- `Account a;` in C++ and `new Account()` in C# build one object.
+- `Account a;` in C++, `new Account()` in C# and `Account()` in Python build one object.
 - `a.deposit(100)` means: ask **this** account to deposit 100. Inside the method, `balance` is the balance of that account. You do not have to hand it over.
 - `public` means that everybody may use it from outside. The lesson about encapsulation is all about this word.
 
-In C#, classes stand below the program lines. In C++ they stand above `main`, and a `;` follows the closing bracket.
+In C#, classes stand below the program lines. In C++ they stand above `main`, and a `;` follows the closing bracket. In Python the class stands above the lines that use it, and the indentation says what belongs to it. `__init__` is the place where a new object gets its fields. More about that in the next lesson.
 
 ## One plan, many objects
 
@@ -113,12 +131,29 @@ class Counter
 ```out
 2 1
 ```
+```py run same
+class Counter:
+    def __init__(self):
+        self.value = 0
 
-The methods exist only once, the fields exist once per object. How does `hit` know which `value` it should change? The object in front of the dot is handed over in secret. Inside the method it has the name `this`. You can write `this->value` in C++ and `this.Value` in C#, but you rarely need to.
+    def hit(self):
+        self.value += 1
+
+fills, rejects = Counter(), Counter()
+fills.hit()
+fills.hit()
+rejects.hit()
+print(fills.value, rejects.value)
+```
+```out
+2 1
+```
+
+The methods exist only once, the fields exist once per object. How does `hit` know which `value` it should change? The object in front of the dot is handed over in secret. Inside the method it has the name `this`. You can write `this->value` in C++ and `this.Value` in C#, but you rarely need to. In Python the object is not handed over in secret: it stands there as the first parameter, `self`, and you always have to write `self.value`.
 
 ## The big difference: copy or same object
 
-What happens when you write `b = a`? This is the **most important difference** between the two languages, and an interview question in both:
+What happens when you write `b = a`? This is the **most important difference** between the languages, and an interview question in all of them:
 
 ```cpp run
 #include <iostream>
@@ -152,19 +187,32 @@ class Counter
 ```out
 9 9
 ```
+```py run same
+class Counter:
+    def __init__(self):
+        self.value = 0
+
+a = Counter()
+b = a
+b.value = 9
+print(a.value, b.value)
+```
+```out
+9 9
+```
 
 - In **C++** a variable **is** the object. `b = a` copies the whole object, and you have two.
-- In **C#** a variable of a class only **points at** the object, like a note with an address. `b = a` copies the note. There is still one object, with two names.
+- In **C#** and in **Python** a variable of a class only **points at** the object, like a note with an address. `b = a` copies the note. There is still one object, with two names.
 
-If you want the behaviour of C# in C++, write a reference `Counter& b = a;` or a pointer. If you want the behaviour of C++ in C#, use a `struct` instead of a `class`.
+If you want the behaviour of C# in C++, write a reference `Counter& b = a;` or a pointer. If you want the behaviour of C++ in C#, use a `struct` instead of a `class`. In Python you ask for a copy: `copy.copy(a)`.
 
-The same goes for method calls. An object of a class in C# can be changed by the method you hand it to. In C++ the method gets a copy, unless the parameter has an `&`.
+The same goes for method calls. An object in C# or Python can be changed by the method you hand it to. In C++ the method gets a copy, unless the parameter has an `&`.
 
 ## Which methods belong in a class
 
 Ask: **whose data does it need?** If a function needs only the data of an account, it belongs into the account. The name gets shorter too: `account_fee(owner, balance)` becomes `account.fee()`.
 
-A method can answer a question without changing anything. In C++ you put `const` behind its head, and the compiler makes sure of it. In C#, such a small answer is often written as a **property**, which looks like a field from outside:
+A method can answer a question without changing anything. In C++ you put `const` behind its head, and the compiler makes sure of it. In C# and Python, such a small answer is often written as a **property**, which looks like a field from outside:
 
 ```cpp run
 #include <iostream>
@@ -200,8 +248,53 @@ class Trade
 ```out
 1250.0
 ```
+```py run same
+class Trade:
+    def __init__(self):
+        self.quantity = 0
+        self.price = 0
+
+    @property
+    def value(self):
+        return self.quantity * self.price
+
+t = Trade()
+t.quantity = 100
+t.price = 12.5
+print(t.value)
+```
+```out
+1250.0
+```
 
 Do not store what you can work out. If `value` were a field, somebody would change the price one day and forget the value.
+
+## In Python: self and fields
+
+Python has fewer rules here, and that brings two traps of its own.
+
+**The first parameter is the object.** `a.deposit(50)` is turned into `Account.deposit(a, 50)`. So every method needs `self` in front of its other parameters. If you forget it, you get a strange message: "takes 1 positional argument but 2 were given". The second one is the object that Python handed over.
+
+**A field exists as soon as you assign it.** Nobody checks the name. A typing mistake therefore does not give an error, it gives a second field:
+
+```py run
+class Account:
+    def __init__(self):
+        self.balance = 0
+
+a = Account()
+a.balence = 100
+print(a.balance, a.balence)
+print(vars(a))
+```
+```out
+0 100
+{'balance': 0, 'balence': 100}
+```
+
+`vars(a)` shows all fields of an object, and helps when something does not add up. If you want an error for unknown names, write `__slots__ = ("balance",)` into the class. The object then has room for exactly these fields, and it needs less memory as well.
+
+So give each field its value in `__init__`. Then whoever reads the class sees at once what an object has.
 
 # Practice
 
@@ -276,7 +369,7 @@ For traces with objects, draw one rectangle per **object**, not per variable. In
 easy | 6 | class, methods
 part: From loose variables to one thing
 
-Write a class `Turnstile` that counts people in a room. `enter()` lets one in, `leave()` lets one out, but never below 0. The field `inside` holds how many are there now. In C# the names are `Enter`, `Leave` and `Inside`.
+Write a class `Turnstile` that counts people in a room. `enter()` lets one in, `leave()` lets one out, but never below 0. The field `inside` holds how many are there now. In C# the names are `Enter`, `Leave` and `Inside`. Python uses the same names as C++, here and in all the following exercises.
 
 ```cpp head
 class Turnstile {
@@ -323,6 +416,28 @@ other.Enter();
 t.Inside == 0
 ```
 
+```py head
+class Turnstile:
+    inside: int
+    def enter(self): ...
+    def leave(self): ...
+```
+
+```py tests
+t = Turnstile()
+t.inside == 0
+t.enter()
+t.enter()
+t.leave()
+t.inside == 1
+t.leave()
+t.leave()
+t.inside == 0
+other = Turnstile()
+other.enter()
+t.inside == 0
+```
+
 ### Question
 Which value must each object remember, and with what does it start? What has to be asked before somebody leaves?
 
@@ -357,7 +472,19 @@ public class Turnstile
     }
 }
 ```
-In C++ a field of a number type without `= 0` holds garbage. In C# it starts at 0 by itself, but writing it down helps the reader.
+```py
+class Turnstile:
+    def __init__(self):
+        self.inside = 0
+
+    def enter(self):
+        self.inside += 1
+
+    def leave(self):
+        if self.inside > 0:
+            self.inside -= 1
+```
+In C++ a field of a number type without `= 0` holds garbage. In C# it starts at 0 by itself, but writing it down helps the reader. In Python a field does not exist until something is assigned to it.
 
 ## How many objects are there
 easy | 4 | references, copies
@@ -418,7 +545,7 @@ In each language, how many order objects exist after `b = a`?
 2. C#: the variable is a reference. Two references, one object.
 
 ### Code
-This holds for a `class` in C#. A `struct` in C# behaves like C++. And in C++ you get the behaviour of C# with `Order& b = a;`.
+Python does the same as C#. This holds for a `class` in C#. A `struct` in C# behaves like C++. And in C++ you get the behaviour of C# with `Order& b = a;`.
 
 ## The method that changed nothing
 easy | 5 | references, copies
@@ -461,7 +588,7 @@ void give_bonus(Account& account) {
     account.balance += 10;
 }
 ```
-In C# the same method would work without any sign, because the reference is handed over. Better still: make it a method of the account, `a.give_bonus()`.
+In C# and Python the same method would work without any sign, because the reference is handed over. Better still: make it a method of the account, `a.give_bonus()`.
 
 ## A trade that knows its value
 easy | 6 | class, methods
@@ -515,6 +642,28 @@ t.IsBuy == false
 t.Fee == 1m
 ```
 
+```py head
+class Trade:
+    quantity: int
+    price: float
+    def value(self): ...
+    def is_buy(self): ...
+    def fee(self): ...
+```
+
+```py tests
+t = Trade()
+t.quantity = 100
+t.price = 20
+t.value() == 2000
+t.is_buy() == True
+near(t.fee(), 2)
+t.quantity = -50
+t.value() == -1000
+t.is_buy() == False
+near(t.fee(), 1)
+```
+
 ### Question
 Which of these five things have to be stored, and which can be worked out?
 
@@ -546,7 +695,22 @@ public class Trade
     public decimal Fee => Math.Abs(Value) * 0.001m;
 }
 ```
-`fee` calls `value`. Methods of the same object use each other without a dot in front.
+```py
+class Trade:
+    def __init__(self):
+        self.quantity = 0
+        self.price = 0
+
+    def value(self):
+        return self.quantity * self.price
+
+    def is_buy(self):
+        return self.quantity > 0
+
+    def fee(self):
+        return abs(self.value()) * 0.001
+```
+`fee` calls `value`. Methods of the same object use each other without a dot in front. Only Python wants `self.` there as well.
 
 ## Highest price of the day
 medium | 8 | class, state
@@ -605,6 +769,31 @@ e.Add(-5m);
 e.High == -5m
 ```
 
+```py head
+class DayStats:
+    def add(self, price): ...
+    def count(self): ...
+    def high(self): ...
+    def low(self): ...
+    def average(self): ...
+```
+
+```py tests
+d = DayStats()
+d.average() == 0
+d.high() == 0
+d.add(10)
+d.add(14)
+d.add(9)
+d.count() == 3
+d.high() == 14
+d.low() == 9
+d.average() == 11
+e = DayStats()
+e.add(-5)
+e.high() == -5
+```
+
 ### Question
 Do you have to keep all prices? Which four numbers are enough? What is special about the first price?
 
@@ -652,6 +841,32 @@ public class DayStats
     }
 }
 ```
+```py
+class DayStats:
+    def __init__(self):
+        self._count = 0
+        self._sum = self._high = self._low = 0
+
+    def add(self, price):
+        if self._count == 0 or price > self._high:
+            self._high = price
+        if self._count == 0 or price < self._low:
+            self._low = price
+        self._sum += price
+        self._count += 1
+
+    def count(self):
+        return self._count
+
+    def high(self):
+        return self._high
+
+    def low(self):
+        return self._low
+
+    def average(self):
+        return self._sum / self._count if self._count else 0
+```
 You just used the loop "best so far" without a loop: the object remembers the state between the calls. That is what objects are good at. The fields are hidden here, and the next lessons explain why.
 
 ## Where does it belong
@@ -678,3 +893,89 @@ Who has the list? And who knows price and quantity?
 
 ### Code
 The rule has a name: "tell, don't ask". Do not take the data out of an object to calculate somewhere else. Ask the object for the result.
+
+## The argument too many
+easy | 5 | self, python
+kind: bug
+part: In Python: self and fields
+
+`c.add(5)` stops with "takes 1 positional argument but 2 were given". But there is only one argument in the brackets. Click the line with the mistake, then repair the class.
+
+```py buggy
+class Cash:
+    def __init__(self):
+        self.total = 0
+
+    def add(amount): #!bug
+        self.total += amount
+
+    def is_empty(self):
+        return self.total == 0
+```
+```py tests
+c = Cash()
+c.is_empty() == True
+c.add(5)
+c.add(7)
+c.total == 12
+Cash().total == 0
+```
+
+### Question
+Which two things does Python hand over in `c.add(5)`?
+
+### Logic
+1. The object in front of the dot comes first, then the 5.
+2. The method has room for only one of them.
+3. `self` has to stand in front of `amount`.
+
+### Code
+```py
+class Cash:
+    def __init__(self):
+        self.total = 0
+
+    def add(self, amount):
+        self.total += amount
+
+    def is_empty(self):
+        return self.total == 0
+```
+The name `self` is only a habit, but everybody keeps to it. Whenever the number in the message is one higher than what you wrote, look for a missing `self`.
+
+## One name with a mistake in it
+easy | 4 | fields, python
+kind: trace
+part: In Python: self and fields
+
+What does this print?
+
+```py trace
+class Order:
+    def __init__(self):
+        self.quantity = 10
+
+    def double(self):
+        self.quantity = self.quantity * 2
+
+a = Order()
+b = Order()
+a.double()
+b.quantiti = 99
+b.double()
+print(a.quantity, b.quantity, len(vars(b)))
+```
+```out
+20 20 2
+```
+
+### Question
+Which field does `b.quantiti = 99` change? How many fields does b have afterwards?
+
+### Logic
+1. a doubles its 10 to 20.
+2. The misspelled name makes a new field in b. The real quantity stays 10.
+3. b doubles 10 to 20, and it has two fields now.
+
+### Code
+In C++ and C# the compiler would refuse the line. In Python, a tool such as mypy does it, if you write the types of the fields down.

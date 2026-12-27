@@ -1,7 +1,7 @@
 ---
 title: Patterns that connect
 about: Observer, state, command, decorator and adapter: how objects talk without being glued together
-minutes: 30
+minutes: 35
 ---
 The last lesson was about making and choosing objects. This one is about objects that work together without knowing much about each other. Trading programs are full of these five.
 
@@ -66,10 +66,41 @@ got 101
 got 99
 high 101
 ```
+```py run same
+class Feed:
+    def __init__(self):
+        self._listeners = []
+
+    def on_price(self, f):
+        self._listeners.append(f)
+
+    def publish(self, price):
+        for f in self._listeners:
+            f(price)
+
+class High:
+    def __init__(self):
+        self.value = 0
+
+    def update(self, price):
+        self.value = max(self.value, price)
+
+feed, high = Feed(), High()
+feed.on_price(high.update)
+feed.on_price(lambda p: print("got", p))
+feed.publish(101)
+feed.publish(99)
+print("high", high.value)
+```
+```out
+got 101
+got 99
+high 101
+```
 
 C# has this pattern built in: `event`. With `+=` you sign up, with `-=` you leave. `?.Invoke` avoids the exception when nobody has signed up.
 
-The classic mistake: somebody signs up and is thrown away later, but never leaves the list. In C++ the feed then calls a function of an object that is gone. In C# the feed keeps the object alive for ever, which is the most common memory leak there.
+The classic mistake: somebody signs up and is thrown away later, but never leaves the list. In C++ the feed then calls a function of an object that is gone. In C# and Python the feed keeps the object alive for ever, which is the most common memory leak there.
 
 ## State: each phase in its own class
 
@@ -129,6 +160,28 @@ class Order
 ```out
 False True True False filled
 ```
+```py run same
+class Order:
+    NEXT = {
+        "new": {"sent", "cancelled"},
+        "sent": {"filled", "cancelled"},
+    }
+
+    def __init__(self):
+        self.state = "new"
+
+    def go(self, to):
+        if to not in self.NEXT.get(self.state, ()):
+            return False
+        self.state = to
+        return True
+
+o = Order()
+print(o.go("filled"), o.go("sent"), o.go("filled"), o.go("cancelled"), o.state)
+```
+```out
+False True True False filled
+```
 
 All rules stand in one table that you can read, print and show to others. What is not in it is not allowed.
 
@@ -178,6 +231,30 @@ Trade(-30);
 Console.Write($"{position} ");
 done.Pop().Undo();
 Console.WriteLine(position);
+```
+```out
+70 100
+```
+```py run same
+class Trade:
+    def __init__(self, book, quantity):
+        self.book, self.quantity = book, quantity
+
+    def run(self):
+        self.book["position"] += self.quantity
+
+    def undo(self):
+        self.book["position"] -= self.quantity
+
+book, done = {"position": 0}, []
+for q in (100, -30):
+    t = Trade(book, q)
+    t.run()
+    done.append(t)
+
+print(book["position"], end=" ")
+done.pop().undo()
+print(book["position"])
 ```
 ```out
 70 100
@@ -258,8 +335,70 @@ wire: buy
 wire: sell
 2 sent
 ```
+```py run same
+class Wire:
+    def send(self, text):
+        print("wire:", text)
+
+class Counting:
+    def __init__(self, inner):
+        self._inner = inner
+        self.count = 0
+
+    def send(self, text):
+        self.count += 1
+        self._inner.send(text)
+
+s = Counting(Wire())
+s.send("buy")
+s.send("sell")
+print(s.count, "sent")
+```
+```out
+wire: buy
+wire: sell
+2 sent
+```
 
 The user of `Sender` does not notice anything. And because decorators have the same face, you can stack them: a log around a limit around the wire.
+
+## In Python: a decorator with an @
+
+Python has a sign of its own for wrapping a **function**. Three lines of theory first: a decorator is a function that takes a function and gives one back. `@log` above `def price(...)` means `price = log(price)`. From then on, everybody who calls `price` calls the wrapper.
+
+```py run
+from functools import wraps
+
+def log(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        result = f(*args, **kwargs)
+        print(f"{f.__name__}{args} gave {result}")
+        return result
+    return wrapper
+
+@log
+def fee(value, rate=0.001):
+    return value * rate
+
+fee(5000)
+print(fee(100, rate=0.5) + 1)
+print(fee.__name__)
+```
+```out
+fee(5000,) gave 5.0
+fee(100,) gave 50.0
+51.0
+fee
+```
+
+- `*args, **kwargs` takes whatever comes and passes it on. So the wrapper fits around every function.
+- **Give the result back.** Forgetting `return result` is the most common mistake, and the function suddenly gives `None`.
+- `@wraps(f)` copies the name and the description. Without it, every wrapped function is called "wrapper" in the logs.
+
+If the decorator needs settings, such as `@retry(times=3)`, there is one more layer: `retry(times=3)` runs first and gives back the real decorator.
+
+You use ready-made ones all the time: `@property`, `@dataclass`, `@cache`, `@app.get("/orders")`. In trading code the same idea is used for time measurement, for retries, and for limits on how often something may be called.
 
 # Practice
 
@@ -351,12 +490,36 @@ feed.Publish(7);
 got.Count == 3
 ```
 
+```py head
+class Feed:
+    def subscribe(self, f): ...
+    def unsubscribe(self, number): ...
+    def publish(self, price): ...
+```
+
+```py tests
+feed = Feed()
+got = []
+a = feed.subscribe(lambda p: got.append(p))
+b = feed.subscribe(lambda p: got.append(p * 10))
+a != b
+feed.publish(5)
+got == [5, 50]
+feed.unsubscribe(a) == True
+feed.unsubscribe(a) == False
+feed.publish(6)
+got == [5, 50, 60]
+feed.unsubscribe(b) == True
+feed.publish(7)
+len(got) == 3
+```
+
 ### Question
 You need a structure that finds an entry by its number and keeps the order of the numbers. Which one is that?
 
 ### Logic
 1. Keep a counter for the next number.
-2. Store number and function in a sorted map: `std::map` or `SortedDictionary`. Growing numbers mean the order of signing up.
+2. Store number and function in a sorted map: `std::map` or `SortedDictionary`. Growing numbers mean the order of signing up. In Python a plain dictionary is enough, because it keeps the order in which things came in.
 3. `publish` goes through all of them.
 
 ### Code
@@ -398,7 +561,26 @@ public class Feed
     }
 }
 ```
-What if a listener signs off while the feed is calling? The list changes while you go through it, and in C# that throws an exception. That is why the C# version goes through a copy. Mention this in an interview, it shows experience.
+```py
+class Feed:
+    def __init__(self):
+        self._listeners = {}
+        self._next = 1
+
+    def subscribe(self, f):
+        number = self._next
+        self._next += 1
+        self._listeners[number] = f
+        return number
+
+    def unsubscribe(self, number):
+        return self._listeners.pop(number, None) is not None
+
+    def publish(self, price):
+        for f in list(self._listeners.values()):
+            f(price)
+```
+What if a listener signs off while the feed is calling? The list changes while you go through it, and in C# and Python that throws an exception. That is why these two versions go through a copy. Mention this in an interview, it shows experience.
 
 ## Who is still listening
 medium | 5 | observer, lifetime
@@ -482,6 +664,27 @@ end.Go("red") == false
 end.Path == ["done"]
 ```
 
+```py head
+class Machine:
+    def __init__(self, table, first): ...
+    def go(self, to): ...
+    def state(self): ...
+    def path(self): ...
+```
+
+```py tests
+m = Machine({"red": {"green"}, "green": {"yellow"}, "yellow": {"red"}}, "red")
+m.go("yellow") == False
+m.state() == "red"
+m.go("green") == True
+m.go("yellow") == True
+m.go("red") == True
+m.path() == ["red", "green", "yellow", "red"]
+end = Machine({}, "done")
+end.go("red") == False
+end.path() == ["done"]
+```
+
 ### Question
 If you store the path, do you still need to store the state?
 
@@ -523,6 +726,24 @@ public class Machine(Dictionary<string, string[]> table, string first)
         return true;
     }
 }
+```
+```py
+class Machine:
+    def __init__(self, table, first):
+        self._table = table
+        self._path = [first]
+
+    def go(self, to):
+        if to not in self._table.get(self.state(), ()):
+            return False
+        self._path.append(to)
+        return True
+
+    def state(self):
+        return self._path[-1]
+
+    def path(self):
+        return list(self._path)
 ```
 This class knows nothing about traffic lights or orders. The rules came in as data.
 
@@ -617,6 +838,34 @@ e.Undo() == true
 e.Undo() == false
 ```
 
+```py head
+class Editor:
+    def apply(self, n): ...
+    def undo(self): ...
+    def redo(self): ...
+    def value(self): ...
+```
+
+```py tests
+e = Editor()
+e.undo() == False
+e.apply(5)
+e.apply(3)
+e.undo() == True
+e.value() == 5
+e.redo() == True
+e.value() == 8
+e.redo() == False
+e.undo()
+e.undo()
+e.value() == 0
+e.apply(7)
+e.redo() == False
+e.value() == 7
+e.undo() == True
+e.undo() == False
+```
+
 ### Question
 Undo needs the last change that was done. Redo needs the last one that was undone. Which structure gives you "the last one", and how many of them do you need?
 
@@ -689,6 +938,37 @@ public class Editor
         return true;
     }
 }
+```
+```py
+class Editor:
+    def __init__(self):
+        self._value = 0
+        self._done = []
+        self._undone = []
+
+    def apply(self, n):
+        self._value += n
+        self._done.append(n)
+        self._undone.clear()
+
+    def undo(self):
+        if not self._done:
+            return False
+        n = self._done.pop()
+        self._undone.append(n)
+        self._value -= n
+        return True
+
+    def redo(self):
+        if not self._undone:
+            return False
+        n = self._undone.pop()
+        self._done.append(n)
+        self._value += n
+        return True
+
+    def value(self):
+        return self._value
 ```
 The commands here are just numbers, because every action is an addition. With different kinds of actions, each one becomes an object with `run` and `undo`. The two stacks stay the same.
 
@@ -793,6 +1073,38 @@ no.Answer = true;
 m.Send(100) == true
 ```
 
+```py given
+class TestSender:
+    def __init__(self, answer=True):
+        self.seen = []
+        self.answer = answer
+
+    def send(self, quantity):
+        self.seen.append(quantity)
+        return self.answer
+```
+
+```py head
+class Limited:
+    def __init__(self, inner, limit): ...
+    def send(self, quantity): ...
+```
+
+```py tests
+t = TestSender()
+s = Limited(t, 100)
+s.send(60) == True
+s.send(50) == False
+t.seen == [60]
+s.send(40) == True
+s.send(1) == False
+no = TestSender(answer=False)
+m = Limited(no, 100)
+m.send(80) == False
+no.answer = True
+m.send(100) == True
+```
+
 ### Question
 When does a quantity count towards the total: when it is passed on, or when the inner sender says yes?
 
@@ -830,4 +1142,185 @@ public class Limited(ISender inner, int limit) : ISender
     }
 }
 ```
+```py
+class Limited:
+    def __init__(self, inner, limit):
+        self._inner = inner
+        self._left = limit
+
+    def send(self, quantity):
+        if quantity > self._left:
+            return False
+        if not self._inner.send(quantity):
+            return False
+        self._left -= quantity
+        return True
+```
 The last check finds the subtle mistake: an order that was refused inside must not use up the limit.
+
+## The wrapper that swallows the answer
+easy | 5 | decorator, python
+kind: bug
+part: In Python: a decorator with an @
+
+`counted` should count the calls and change nothing else. But `price("AAPL")` gives `None`. Click the line with the mistake, then repair the function.
+
+```py buggy
+from functools import wraps
+
+calls = []
+
+def counted(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        calls.append(f.__name__)
+        f(*args, **kwargs) #!bug
+    return wrapper
+```
+```py tests
+@counted
+def price(symbol, venue="main"):
+    """Last price"""
+    return f"{symbol}@{venue}"
+
+price("AAPL") == "AAPL@main"
+price("AAPL", venue="dark") == "AAPL@dark"
+calls == ["price", "price"]
+price.__name__ == "price"
+```
+
+### Question
+Who gets the result of the inner call? And who should get it?
+
+### Logic
+1. The caller calls the wrapper, not `price`.
+2. The wrapper calls `price` and drops the result.
+3. Put a `return` in front of the call.
+
+### Code
+```py
+from functools import wraps
+
+calls = []
+
+def counted(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        calls.append(f.__name__)
+        return f(*args, **kwargs)
+    return wrapper
+```
+When a function that used to work gives `None` all of a sudden, look at what was written above it.
+
+## Try it again
+medium | 9 | decorator, python
+part: In Python: a decorator with an @
+
+Write a decorator `retry(times, on)`. The function is called up to `times` times in all, as long as it raises the exception `on`. The first result that comes is given back. If the last try fails too, its exception goes on to the caller. All other exceptions go to the caller at once. Name and parameters of the function stay as they were.
+
+```py given
+from functools import wraps
+```
+```py head
+def retry(times, on): ...
+```
+```py tests
+log = []
+@retry(times=3, on=ConnectionError)
+def load(fail, answer="ok"):
+    log.append(1)
+    if len(log) <= fail:
+        raise ConnectionError("no line")
+    return answer
+
+load(0) == "ok"
+len(log) == 1
+log.clear()
+load(2, answer="late") == "late"
+len(log) == 3
+log.clear()
+raises(ConnectionError, load, 3)
+len(log) == 3
+log.clear()
+@retry(times=3, on=ConnectionError)
+def wrong():
+    log.append(1)
+    raise ValueError("a real mistake")
+
+raises(ValueError, wrong)
+len(log) == 1
+load.__name__ == "load"
+```
+
+### Question
+How many functions stand inside each other here, and what does each of them get? What is different about the last try?
+
+### Logic
+1. `retry(times, on)` gets the settings and gives back `around`.
+2. `around(f)` gets the function and gives back the wrapper.
+3. The wrapper calls `f` in a loop. In the first `times - 1` tries it catches `on` and goes on.
+4. The last call stands outside of the `try`, so its exception goes to the caller by itself.
+
+### Code
+```py
+def retry(times, on):
+    def around(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            for _ in range(times - 1):
+                try:
+                    return f(*args, **kwargs)
+                except on:
+                    pass
+            return f(*args, **kwargs)
+        return wrapper
+    return around
+```
+A real one waits longer after each failure. And think twice before you put it around something that sends orders: if the order arrived and only the answer was lost, the second try buys again.
+
+## A plug for a foreign library
+easy | 7 | adapter, python
+part: Decorator and adapter: the same face, or another one
+
+Your code expects a source with `price(symbol)`, which gives dollars and raises `KeyError` for an unknown symbol. A bought library `VendorFeed` has `getPx(code)`, which gives cents and -1 for an unknown code. Its codes look like `"AAPL.US"`. Write the adapter `VendorPrices`, made with a vendor feed.
+
+```py given
+class VendorFeed:
+    _PX = {"AAPL.US": 19050, "MSFT.US": 40000}
+
+    def getPx(self, code):
+        return self._PX.get(code, -1)
+```
+```py head
+class VendorPrices:
+    def __init__(self, feed): ...
+    def price(self, symbol): ...
+```
+```py tests
+p = VendorPrices(VendorFeed())
+p.price("AAPL") == 190.5
+p.price("MSFT") == 400
+raises(KeyError, lambda: p.price("XYZ"))
+```
+
+### Question
+Which three things have to be translated on the way in and on the way out?
+
+### Logic
+1. On the way in: add `.US` to the symbol.
+2. On the way out: -1 becomes a `KeyError`.
+3. Everything else is divided by 100.
+
+### Code
+```py
+class VendorPrices:
+    def __init__(self, feed):
+        self._feed = feed
+
+    def price(self, symbol):
+        cents = self._feed.getPx(f"{symbol}.US")
+        if cents == -1:
+            raise KeyError(symbol)
+        return cents / 100
+```
+Everything strange about the library stays in these few lines. If you change the vendor next year, you write a new adapter, and the rest of the program does not notice.

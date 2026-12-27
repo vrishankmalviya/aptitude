@@ -1,7 +1,7 @@
 ---
 title: OOP interview
 about: The questions that always come, traps to read aloud, and design tasks against the clock
-minutes: 40
+minutes: 45
 ---
 This lesson is training, not theory. Everything here appeared in the lessons before. Take a clock: one minute for a spoken answer, two for a trap, twenty for a design task. And speak aloud, also when you are alone. Knowing something and saying it well are two different skills.
 
@@ -26,8 +26,8 @@ Every answer has the same shape: **one sentence, one example, one limit.** "Poly
 
 Before you say what a piece of code prints, go through this list:
 
-1. Is there a **copy** where you expect the original? Look for a missing `&` in C++, and for a `struct` in C#.
-2. Is the function **virtual**? If not, the type of the variable decides.
+1. Is there a **copy** where you expect the original? Look for a missing `&` in C++, and for a `struct` in C#. In Python it is the other way round: do two names mean the same object?
+2. Is the function **virtual**? If not, the type of the variable decides. In Python it always is.
 3. Does it say **override**? If not, compare the heads: `const`, parameter types, spelling.
 4. In which **order** are the parts built and destroyed?
 5. Is something **static**, and therefore shared?
@@ -71,8 +71,23 @@ class Special : Order
 ```out
 1
 ```
+```py run same
+class Order:
+    def fee(self):
+        return 1
 
-In both languages it looks as if the 9 would come. In C++ the `const` makes it a different function, in C# the `long` does. The C++ compiler at least warns here, C# says nothing. The word `override` would have turned both into an error.
+class Special(Order):
+    def Fee(self):
+        return 9
+
+o = Special()
+print(o.fee())
+```
+```out
+1
+```
+
+In all of them it looks as if the 9 would come. In C++ the `const` makes it a different function, in C# the `long` does, and in Python a capital letter is enough. The C++ compiler at least warns here, C# says nothing. The word `override` would have turned both into an error.
 
 ## Design tasks that come up
 
@@ -87,6 +102,44 @@ These are asked again and again. For each one, know the main classes and the one
 | Order book | Order, Level, Book | Best price at once, first come first served |
 | Logger | Logger, Sink, Formatter | Several targets without changing the logger |
 | Cache | Cache, eviction rule | Everything in constant time |
+
+## In Python: what they ask
+
+| Question | A short, good answer |
+|---|---|
+| What is `self`? | The object in front of the dot. Python hands it over as the first argument |
+| `is` or `==`? | The very same object, or equal content. `is` only for `None` |
+| Why not `def f(x=[])`? | The list is made once, when the function is defined, and all calls share it |
+| `@classmethod` or `@staticmethod`? | The first gets the class, and is mostly used to make objects in another way. The second gets nothing, and is a plain function that lives in the class |
+| `_x` or `__x`? | Private by agreement. Or renamed by Python, so that a child cannot hit it by accident |
+| `__str__` or `__repr__`? | For people, or for programmers. In a list, Python shows `__repr__` |
+| What is the MRO? | The order in which classes are searched for a name. `super()` means the next one in it |
+| What is duck typing? | What counts is what an object can do, not which class it has |
+| `ABC` or `Protocol`? | A base class with gaps that must be filled. Or a list of methods that a type checker looks for, without a common base |
+| What is `__slots__` for? | A fixed list of fields. Less memory for millions of small objects, and an error for a misspelled field |
+| `__init__` or `__new__`? | `__new__` makes the object, `__init__` fills it. You nearly never write the first one |
+
+And one example to read aloud. Three classic traps are in it:
+
+```py run
+class Desk:
+    names = []
+    limit = 100
+
+    def __init__(self, name):
+        self.names.append(name)
+        self.limit += 1
+
+a, b = Desk("a"), Desk("b")
+print(a.names, a.limit, Desk.limit)
+print(a.names is b.names)
+```
+```out
+['a', 'b'] 101 100
+True
+```
+
+`names` is one shared list, and `append` changes it for all. `self.limit += 1` makes a field of its own in each object, and the shared 100 stays as it was. The two lines look alike, and do opposite things.
 
 # Practice
 
@@ -293,6 +346,35 @@ seen.Count == 52
 f.Deal() == -1
 ```
 
+```py head
+class Deck:
+    def shuffle(self, rnd): ...
+    def deal(self): ...
+    def left(self): ...
+```
+
+```py tests
+d = Deck()
+d.left() == 52
+d.deal() == 51
+d.deal() == 50
+d.left() == 50
+e = Deck()
+e.shuffle(lambda n: 0)
+e.deal() == 0
+e.deal() == 51
+state = [1]
+def rnd(n):
+    state[0] = state[0] * 7 % 101
+    return state[0] % n
+
+f = Deck()
+f.shuffle(rnd)
+seen = {f.deal() for _ in range(52)}
+len(seen) == 52
+f.deal() == -1
+```
+
 ### Question
 Why does the random function come in from outside? And why does the limit get smaller with i?
 
@@ -347,6 +429,23 @@ public class Deck
         return card;
     }
 }
+```
+```py
+class Deck:
+    def __init__(self):
+        self._cards = list(range(52))
+
+    def shuffle(self, rnd):
+        c = self._cards
+        for i in range(len(c) - 1, 0, -1):
+            j = rnd(i + 1)
+            c[i], c[j] = c[j], c[i]
+
+    def deal(self):
+        return self._cards.pop() if self._cards else -1
+
+    def left(self):
+        return len(self._cards)
 ```
 If you swap each card with a random one of **all** 52 places, some orders come more often than others. This is a well-known trap. The function from outside makes the shuffle testable, as you see in the checks.
 
@@ -421,6 +520,34 @@ all.Lines == ["info: start", "warning: slow", "error: down"]
 errors.Lines == ["error: down"]
 ```
 
+```py given
+class Memory:
+    def __init__(self):
+        self.lines = []
+
+    def write(self, line):
+        self.lines.append(line)
+```
+
+```py head
+class Logger:
+    def add(self, sink, level): ...
+    def log(self, level, text): ...
+```
+
+```py tests
+log = Logger()
+log.log(3, "nobody") == 0
+everything, errors = Memory(), Memory()
+log.add(everything, 1)
+log.add(errors, 3)
+log.log(1, "start") == 1
+log.log(2, "slow") == 1
+log.log(3, "down") == 2
+everything.lines == ["info: start", "warning: slow", "error: down"]
+errors.lines == ["error: down"]
+```
+
 ### Question
 Who knows the wanted level: the message, the target, or the logger? What has to be kept together in the list?
 
@@ -471,6 +598,25 @@ public class Logger
         return count;
     }
 }
+```
+```py
+class Logger:
+    NAMES = {1: "info", 2: "warning", 3: "error"}
+
+    def __init__(self):
+        self._targets = []
+
+    def add(self, sink, level):
+        self._targets.append((sink, level))
+
+    def log(self, level, text):
+        line = f"{self.NAMES[level]}: {text}"
+        count = 0
+        for sink, wanted in self._targets:
+            if wanted <= level:
+                sink.write(line)
+                count += 1
+        return count
 ```
 A file, the screen or a mail are new sinks, and the logger never changes. The next question will be: "What if a sink is slow?" Then put a queue and a thread of its own behind that sink, as a decorator.
 
@@ -537,6 +683,32 @@ e.Step() == 4
 e.Step() == -1
 ```
 
+```py head
+class Elevator:
+    def request(self, floor): ...
+    def step(self): ...
+```
+
+```py tests
+e = Elevator()
+e.step() == -1
+e.request(5)
+e.request(2)
+e.request(5)
+e.request(0)
+e.step() == 2
+e.request(1)
+e.request(3)
+e.step() == 3
+e.step() == 5
+e.step() == 1
+e.request(4)
+e.request(0)
+e.step() == 0
+e.step() == 4
+e.step() == -1
+```
+
 ### Question
 Which structure keeps the stops sorted, without duplicates, and finds the nearest one above or below?
 
@@ -595,6 +767,28 @@ public class Elevator
         return floor;
     }
 }
+```
+```py
+class Elevator:
+    def __init__(self):
+        self._stops = set()
+        self._floor = 0
+        self._up = True
+
+    def request(self, floor):
+        if floor != self._floor:
+            self._stops.add(floor)
+
+    def step(self):
+        if not self._stops:
+            return -1
+        above = [s for s in self._stops if s > self._floor]
+        below = [s for s in self._stops if s < self._floor]
+        if not (above if self._up else below):
+            self._up = not self._up
+        self._floor = min(above) if self._up else max(below)
+        self._stops.remove(self._floor)
+        return self._floor
 ```
 Because the current floor is never in the set, everything in it is either above or below. Such a small rule makes the rest simple. Old hard disks moved their heads in the same way, and the method is called the elevator algorithm there.
 
@@ -671,3 +865,163 @@ public class LastTrades
 }
 ```
 The better way in the long run: `public record Trade(string Symbol, int Quantity);`. What cannot be changed may be shared without fear.
+
+## Three desks and a list
+medium | 5 | class attribute, copies, python
+kind: trace
+part: In Python: what they ask
+
+What does this print?
+
+```py trace
+class Book:
+    fees = {"buy": 1}
+
+    def __init__(self, fills=None):
+        self.fills = fills or []
+
+    def add(self, x):
+        self.fills.append(x)
+        self.fees["buy"] += 1
+
+mine = [5]
+empty = []
+a = Book(mine)
+b = Book(empty)
+a.add(6)
+b.add(7)
+print(len(mine), len(empty), a.fees["buy"], Book.fees["buy"])
+```
+```out
+2 0 3 3
+```
+
+### Question
+Which lists do a and b work with? Look closely at `fills or []`: when does it take the right side?
+
+### Logic
+1. a gets the list `mine` itself, so the 6 lands there too: length 2.
+2. An empty list counts as false. So b gets a new list, and `empty` stays empty.
+3. `self.fees["buy"] += 1` changes the shared dictionary, because the assignment goes into the dictionary and not to `self`. Two calls: 3.
+
+### Code
+`fills or []` is a well-known trap. For "nothing was given", ask exactly that: `[] if fills is None else fills`.
+
+## Sometimes right, sometimes wrong
+easy | 4 | identity, python
+kind: bug
+part: In Python: what they ask
+
+`done()` works in every test at the desk, but not with a status that was read from a message. Click the line with the mistake, then repair the class.
+
+```py buggy
+class Order:
+    def __init__(self, status="new"):
+        self.status = status
+
+    def done(self):
+        return self.status is "filled" #!bug
+```
+```py tests
+from_wire = "".join(["fil", "led"])
+Order("filled").done() == True
+Order(from_wire).done() == True
+Order().done() == False
+```
+
+### Question
+Does the line ask for the same text, or for the same object?
+
+### Logic
+1. `is` asks for the same object.
+2. Python often keeps equal short texts from the source code only once, so the test works by luck.
+3. A text that is put together while the program runs is a new object with the same content.
+4. `==` compares the content.
+
+### Code
+```py
+class Order:
+    def __init__(self, status="new"):
+        self.status = status
+
+    def done(self):
+        return self.status == "filled"
+```
+Newer versions of Python give a warning for `is` with a fixed text. Better still is an `Enum`: each value exists only once there, so `is` is right, and a misspelled status is an error.
+
+## A cache that forgets
+hard | 12 | design, cache, python
+part: Design tasks that come up
+
+Write a class `Cache`, made with the seconds that a value stays valid, and with a function `clock` that gives the time in seconds. `get(key, load)` gives the value of the key. If there is none, or if it is as old as the limit or older, it calls `load(key)`, keeps the result and gives it back. If `load` raises an exception and there is an old value, the old value is given back. Without an old value, the exception goes on to the caller. `len(cache)` gives the number of keys.
+
+```py head
+class Cache:
+    def __init__(self, seconds, clock): ...
+    def get(self, key, load): ...
+    def __len__(self): ...
+```
+```py tests
+now, calls = [0], []
+def load(key):
+    calls.append(key)
+    return f"{key} at {now[0]}"
+
+def broken(key):
+    calls.append(key)
+    raise ConnectionError("no line")
+
+c = Cache(10, lambda: now[0])
+c.get("a", load) == "a at 0"
+now[0] = 9
+c.get("a", load) == "a at 0"
+len(calls) == 1
+now[0] = 10
+c.get("a", load) == "a at 10"
+len(calls) == 2
+now[0] = 25
+c.get("a", broken) == "a at 10"
+raises(ConnectionError, c.get, "b", broken)
+len(c) == 1
+c.get("a", load) == "a at 25" # an old value given in need must not count as fresh
+c.get("n", lambda key: None) is None
+len(c) == 2
+```
+
+### Question
+What do you have to keep for each key? In which of the cases must the stored time not change?
+
+### Logic
+1. A dictionary from the key to a pair: the time and the value.
+2. If the pair is there and younger than the limit, give the value.
+3. Otherwise call `load` inside a `try`. If it works, store the new pair.
+4. If it fails and there is an old pair, give its value, and leave its time alone. The next call then tries again.
+5. Ask whether the key is in the dictionary, not whether the value is `None`. `None` may be a real value.
+
+### Code
+```py
+class Cache:
+    def __init__(self, seconds, clock):
+        self._seconds = seconds
+        self._clock = clock
+        self._kept = {}
+
+    def get(self, key, load):
+        now = self._clock()
+        if key in self._kept:
+            time, value = self._kept[key]
+            if now - time < self._seconds:
+                return value
+        try:
+            value = load(key)
+        except Exception:
+            if key in self._kept:
+                return self._kept[key][1]
+            raise
+        self._kept[key] = (now, value)
+        return value
+
+    def __len__(self):
+        return len(self._kept)
+```
+Giving out an old value has a name: "stale if error". For a company name that is fine, for a price in a trading program it may be a disaster. Say that in the interview. A good design would let the caller decide.

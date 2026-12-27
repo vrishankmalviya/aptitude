@@ -33,7 +33,7 @@ async function job(t, engine) {
   const r = await engine(ENGINE[t.lang]), alive = (x) => { if (x.broken) engine.lost(ENGINE[t.lang]); return x; };
   if (t.do === 'run') { const { out } = alive(await r.run({ lang: t.lang, code: t.code, q: t.q })); return { text: toText(t.bare ? out.filter((x) => x.type !== 'warn' && x.type !== 'note') : out, t.lang), error: out.some((x) => x.type === 'error') }; }
   const c = alive(await r.check({ lang: t.lang, code: t.code, q: t.q })); const bad = c.checks.find((x) => !x.ok);
-  return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text || c.error.message : bad ? `${bad.label}: ${bad.why || bad.error || `got ${bad.got}, expected ${bad.want}`}` : c.checks.length ? '' : 'no checks ran', compile: !!c.error, out: toText(c.out || [], t.lang).slice(0, 400) };
+  return { ok: !c.error && !bad && c.checks.length > 0, n: c.checks.length, why: c.error ? c.error.text || c.error.message : bad ? `${bad.label}: ${bad.why || bad.error || `got ${bad.got}, expected ${bad.want}`}` : c.checks.length ? '' : 'no checks ran', compile: !!c.error && !/^RecursionError/.test(c.error.message), out: toText(c.out || [], t.lang).slice(0, 400) };
 }
 /* git needs no engine, it runs right here. */
 async function shell(t) {

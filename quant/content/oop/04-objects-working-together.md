@@ -1,7 +1,7 @@
 ---
 title: Objects that work together
 about: Build larger things out of smaller ones, and decide who owns whom and who only knows whom
-minutes: 25
+minutes: 30
 ---
 One class is easy. Real programs have dozens, and the interesting question is how they are connected. A portfolio **has** positions. An order **knows** its client. A desk **uses** a price feed. This lesson shows these connections, and how to get from a written task to classes.
 
@@ -74,6 +74,36 @@ class Portfolio
 ```out
 4000
 ```
+```py run same
+class Position:
+    def __init__(self, symbol, quantity, price):
+        self.symbol = symbol
+        self._quantity = quantity
+        self._price = price
+
+    @property
+    def value(self):
+        return self._quantity * self._price
+
+class Portfolio:
+    def __init__(self):
+        self._positions = []
+
+    def add(self, position):
+        self._positions.append(position)
+
+    @property
+    def value(self):
+        return sum(p.value for p in self._positions)
+
+mine = Portfolio()
+mine.add(Position("AAPL", 10, 200))
+mine.add(Position("MSFT", 5, 400))
+print(mine.value)
+```
+```out
+4000
+```
 
 The portfolio does not know how a position works out its value. It only asks. If a position later has a currency as well, only `Position` changes. Building larger objects from smaller ones is called **composition**, and it is the most important tool in OOP. More important than inheritance, which comes next and gets more attention than it deserves.
 
@@ -87,7 +117,7 @@ Two kinds of "has" look alike and are very different:
 | If the larger one goes | the parts go with it | the other one lives on |
 | Shared with others | no | yes, one client has many orders |
 | In C++ | a field of that type, a `vector` of them, `unique_ptr` | a reference or a plain pointer |
-| In C# | a private field nobody else gets | a field with a reference that others have too |
+| In C# and Python | a private field nobody else gets | a field with a reference that others have too |
 
 In C++ you write down the difference, and it matters: if you store a client **by value** in each order, each order has its own copy, and a change of the address reaches none of them.
 
@@ -134,8 +164,29 @@ class Order(Client client)
 ```out
 Oslo Oslo
 ```
+```py run same
+class Client:
+    def __init__(self, city):
+        self.city = city
 
-The price in C++: you must make sure that the client lives longer than the orders. A reference to a client that is gone is one of the worst mistakes there is. In C# the garbage collector keeps the client alive as long as an order knows it.
+class Order:
+    def __init__(self, client):
+        self._client = client
+
+    @property
+    def ship_to(self):
+        return self._client.city
+
+mia = Client("Rome")
+a, b = Order(mia), Order(mia)
+mia.city = "Oslo"
+print(a.ship_to, b.ship_to)
+```
+```out
+Oslo Oslo
+```
+
+The price in C++: you must make sure that the client lives longer than the orders. A reference to a client that is gone is one of the worst mistakes there is. In C# and Python the client is kept alive as long as an order knows it.
 
 ## From a text to classes
 
@@ -162,6 +213,36 @@ client.price_of(3)                      asks the one you know
 ```
 
 The first line knows how a client stores its orders, how an order stores its price, and how a price is built. If any of the three changes, this line breaks, and there may be a hundred of them. So **talk to your neighbours only**, not to the neighbours of your neighbours. The rule has the name "Law of Demeter".
+
+## In Python: copies of nested objects
+
+In Python every variable, every field and every place in a list holds only an arrow to an object. So "own" and "know" look the same in the code, and you have to take care yourself. It gets interesting when you copy something that contains other objects:
+
+```py run
+import copy
+
+class Book:
+    def __init__(self):
+        self.rows = [[100, 5], [101, 7]]
+
+a = Book()
+flat = copy.copy(a)
+deep = copy.deepcopy(a)
+a.rows[0][1] = 99
+a.rows.append([102, 1])
+print(flat.rows)
+print(deep.rows)
+```
+```out
+[[100, 99], [101, 7], [102, 1]]
+[[100, 5], [101, 7]]
+```
+
+- `copy.copy` makes a new outer object, but its fields point to the **same** inner objects. Both books share one list. This is a shallow copy.
+- `copy.deepcopy` copies everything, as deep as it goes. Safe, and slow for large objects.
+- `list(x)` and `x[:]` are shallow too: a new list with the same objects in it.
+
+The same trap once more, without any copy: `grid = [[0] * 3] * 2` gives you two arrows to one single row. Write `[[0] * 3 for _ in range(2)]`.
 
 # Practice
 
@@ -310,6 +391,40 @@ e.Add(new Trader("Noor", -10));
 e.Best == "Noor"
 ```
 
+```py given
+class Trader:
+    def __init__(self, name, result):
+        self._name = name
+        self._result = result
+
+    def name(self):
+        return self._name
+
+    def result(self):
+        return self._result
+```
+
+```py head
+class Team:
+    def add(self, trader): ...
+    def total(self): ...
+    def best(self): ...
+```
+
+```py tests
+d = Team()
+d.best() == ""
+d.total() == 0
+d.add(Trader("Mia", 50))
+d.add(Trader("Ben", 80))
+d.add(Trader("Asha", 80))
+d.total() == 210
+d.best() == "Ben"
+e = Team()
+e.add(Trader("Noor", -10))
+e.best() == "Noor"
+```
+
 ### Question
 Which two of the five loops do you need? What is the start value for the best one, if all results are negative?
 
@@ -372,6 +487,24 @@ public class Team
         }
     }
 }
+```
+```py
+class Team:
+    def __init__(self):
+        self._traders = []
+
+    def add(self, trader):
+        self._traders.append(trader)
+
+    def total(self):
+        return sum(t.result() for t in self._traders)
+
+    def best(self):
+        best = None
+        for t in self._traders:
+            if best is None or t.result() > best.result():
+                best = t
+        return best.name() if best else ""
 ```
 The team never touches the inside of a trader. It asks for the result and for the name, and that is all it knows.
 
@@ -455,6 +588,46 @@ b.Balance(9) == -1
 b.Transfer(9, 1, 10) == false
 ```
 
+```py given
+class Account:
+    def __init__(self, balance=0):
+        self._balance = balance
+
+    def balance(self):
+        return self._balance
+
+    def deposit(self, amount):
+        self._balance += amount
+
+    def withdraw(self, amount):
+        if amount <= 0 or amount > self._balance:
+            return False
+        self._balance -= amount
+        return True
+```
+
+```py head
+class Bank:
+    def open(self, number, balance): ...
+    def transfer(self, source, target, amount): ...
+    def balance(self, number): ...
+```
+
+```py tests
+b = Bank()
+b.open(1, 100)
+b.open(2, 0)
+b.transfer(1, 2, 60) == True
+b.balance(1) == 40
+b.balance(2) == 60
+b.transfer(1, 2, 41) == False
+b.balance(1) == 40
+b.transfer(1, 9, 10) == False
+b.balance(1) == 40
+b.balance(9) == -1
+b.transfer(9, 1, 10) == False
+```
+
 ### Question
 Which structure finds an account by its number at once? What must be checked before the first cent moves?
 
@@ -502,6 +675,27 @@ public class Bank
 
     public int Balance(int number) => accounts.TryGetValue(number, out var a) ? a.Balance : -1;
 }
+```
+```py
+class Bank:
+    def __init__(self):
+        self._accounts = {}
+
+    def open(self, number, balance):
+        self._accounts[number] = Account(balance)
+
+    def transfer(self, source, target, amount):
+        a, b = self._accounts.get(source), self._accounts.get(target)
+        if a is None or b is None:
+            return False
+        if not a.withdraw(amount):
+            return False
+        b.deposit(amount)
+        return True
+
+    def balance(self, number):
+        a = self._accounts.get(number)
+        return -1 if a is None else a.balance()
 ```
 If you withdraw first and look for the receiver afterwards, money disappears when the receiver does not exist. The eighth and ninth check find that.
 
@@ -608,12 +802,42 @@ ben.Borrow(a) == true
 mia.Count == 2
 ```
 
+```py head
+class Book:
+    def __init__(self, title): ...
+    def lent(self): ...
+
+class Member:
+    def borrow(self, book): ...
+    def give_back(self, book): ...
+    def count(self): ...
+```
+
+```py tests
+a, b, c, d = Book("A"), Book("B"), Book("C"), Book("D")
+mia, ben = Member(), Member()
+mia.borrow(a) == True
+a.lent() == True
+ben.borrow(a) == False
+ben.give_back(a) == False
+a.lent() == True
+mia.borrow(b) == True
+mia.borrow(c) == True
+mia.borrow(d) == False
+d.lent() == False
+mia.count() == 3
+mia.give_back(a) == True
+a.lent() == False
+ben.borrow(a) == True
+mia.count() == 2
+```
+
 ### Question
 Who owns the books, the member or somebody else? What does a member have to store to know which books it has?
 
 ### Logic
-1. The member only **knows** the books. In C++ that is a list of pointers, in C# a list of references.
-2. The book has two small methods of its own, such as `take()` and `free()`, that change its state.
+1. The member only **knows** the books. In C++ that is a list of pointers, in C# and Python a list of references.
+2. The book has two small methods of its own, such as `take()` and `put_back()`, that change its state.
 3. `borrow`: check the number, then ask the book. `give_back`: look for the book in the own list first.
 
 ### Code
@@ -691,6 +915,45 @@ public class Member
     }
 }
 ```
+```py
+class Book:
+    def __init__(self, title):
+        self.title = title
+        self._lent = False
+
+    def lent(self):
+        return self._lent
+
+    def take(self):
+        if self._lent:
+            return False
+        self._lent = True
+        return True
+
+    def put_back(self):
+        self._lent = False
+
+
+class Member:
+    def __init__(self):
+        self._books = []
+
+    def borrow(self, book):
+        if len(self._books) >= 3 or not book.take():
+            return False
+        self._books.append(book)
+        return True
+
+    def give_back(self, book):
+        if book not in self._books:
+            return False
+        self._books.remove(book)
+        book.put_back()
+        return True
+
+    def count(self):
+        return len(self._books)
+```
 Look at the order in `borrow`: the number is checked before the book is taken. The other way round, a full member would mark the book as lent and then refuse it. This task, a little larger, is a real design question in interviews.
 
 ## The long arm
@@ -758,6 +1021,23 @@ CanTrade(new Client(1000, 0, true), 1) == false
 CanTrade(new Client(0, 0, false), 0) == true
 ```
 
+```py head
+class Client:
+    def __init__(self, balance, credit, blocked): ...
+    def can_pay(self, amount): ...
+
+def can_trade(client, amount): ...
+```
+
+```py tests
+c = Client(100, 50, False)
+can_trade(c, 150) == True
+can_trade(c, 151) == False
+c.can_pay(100) == True
+can_trade(Client(1000, 0, True), 1) == False
+can_trade(Client(0, 0, False), 0) == True
+```
+
 ### Question
 Which of the three values does the function need to see? And which does the client keep to itself?
 
@@ -789,4 +1069,105 @@ public class Client(int balance, int credit, bool blocked)
     public bool CanPay(int amount) => !blocked && balance + credit >= amount;
 }
 ```
+```py
+class Client:
+    def __init__(self, balance, credit, blocked):
+        self._balance = balance
+        self._credit = credit
+        self._blocked = blocked
+
+    def can_pay(self, amount):
+        return not self._blocked and self._balance + self._credit >= amount
+
+
+def can_trade(client, amount):
+    return client.can_pay(amount)
+```
 Next month there may be a new rule, for example a limit per day. It goes into `can_pay`, and every caller has it at once.
+
+## Two rows or one
+easy | 4 | copies, python
+kind: trace
+part: In Python: copies of nested objects
+
+What does this print?
+
+```py trace
+class Level:
+    def __init__(self, size):
+        self.size = size
+
+a = [Level(1), Level(2)]
+b = list(a)
+b[0].size = 10
+b[1] = Level(20)
+b.append(Level(30))
+print(len(a), a[0].size, a[1].size)
+```
+```out
+2 10 2
+```
+
+### Question
+Draw list a, list b and the objects. Which of the three lines changes an object, and which ones only change list b?
+
+### Logic
+1. b is a list of its own with arrows to the same two objects.
+2. `b[0].size = 10` goes along the arrow and changes the object. a sees it.
+3. `b[1] = ...` and `append` change only list b.
+
+### Code
+Ask of each line: do I follow an arrow and change what is there, or do I put a new arrow somewhere? Only the first one is seen by others.
+
+## A picture of the book
+medium | 7 | copies, python
+part: In Python: copies of nested objects
+
+Write a class `Holdings`. `set(symbol, quantity, price)` stores a position, `quantity(symbol)` gives its quantity, or 0. `snapshot()` gives a dictionary such as `{"AAPL": [10, 200]}` which stays as it is, whatever happens to the holdings later, and whatever the caller does with it must not change the holdings either.
+
+```py head
+class Holdings:
+    def set(self, symbol, quantity, price): ...
+    def quantity(self, symbol): ...
+    def snapshot(self): ...
+```
+```py tests
+h = Holdings()
+h.quantity("AAPL") == 0
+h.set("AAPL", 10, 200)
+h.set("MSFT", 5, 400)
+s = h.snapshot()
+s == {"AAPL": [10, 200], "MSFT": [5, 400]}
+s["AAPL"][0] = 999
+s.clear()
+h.quantity("AAPL") == 10
+later = h.snapshot()
+h.set("AAPL", 11, 201)
+later["AAPL"] == [10, 200]
+h.snapshot()["AAPL"] == [11, 201]
+```
+
+### Question
+How many layers does the result have? Which of them does `dict(...)` copy?
+
+### Logic
+1. The outer layer is a dictionary, the inner ones are lists.
+2. `dict(x)` copies only the outer layer.
+3. Copy each list as well, or use `copy.deepcopy`.
+
+### Code
+```py
+class Holdings:
+    def __init__(self):
+        self._rows = {}
+
+    def set(self, symbol, quantity, price):
+        self._rows[symbol] = [quantity, price]
+
+    def quantity(self, symbol):
+        return self._rows[symbol][0] if symbol in self._rows else 0
+
+    def snapshot(self):
+        return {symbol: list(row) for symbol, row in self._rows.items()}
+```
+If the inner values were tuples, `dict(self._rows)` would be enough, because nobody can change a tuple. That is one more reason to like objects that never change.

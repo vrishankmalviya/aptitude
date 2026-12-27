@@ -171,6 +171,8 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   app('stops an endless loop and goes on working', {}, async (t) => {
     const { page } = t; await t.go('/q/python/values-loops-functions/longest-losing-streak'); await t.write('while True:\n    pass'); await page.click('[data-run]'); await page.waitForSelector('[data-stop]'); await page.click('[data-stop]'); await page.waitForSelector('.bench:not(.busy) .err'); assert.match(await t.say('.err'), /Stopped/);
     await t.write('print(6 * 7)'); await page.click('[data-run]'); await page.waitForSelector('.out pre.text'); assert.equal(await t.say('.out pre.text'), '42');
+    await t.write('class A:\n    def __repr__(self): return f"{self}"\nprint(A())'); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .err'); assert.match(await t.say('.err'), /RecursionError/);
+    await t.write('print(6 * 9)'); await page.click('[data-run]'); await page.waitForSelector('.bench:not(.busy) .out pre.text'); assert.equal(await t.say('.out pre.text'), '54', 'a new Python after the old one broke'); assert.ok(t.errors.splice(0).every((e) => /fatal error|call stack/.test(e)), 'only Pyodide says why it stopped');
   });
 
   app('runs a mock round against the clock', {}, async (t) => {
@@ -200,8 +202,8 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
   });
 
   app('switches an example between languages, and remembers which', { phone: true }, async (t) => {
-    const { page } = t, now = () => page.$$eval('.both', (l) => l.map((b) => [...b.querySelectorAll('.snip')].filter((x) => !x.hidden).map((x) => x.dataset.l).join()));
-    await t.go('/m/oop/class-and-object'); await page.waitForSelector('.both .langs'); const first = await now(); assert.ok(first.length > 2 && first.every((l) => l === 'cpp'), first.join()); await page.click('.both .langs [data-l="cs"]'); assert.ok((await now()).every((l) => l === 'cs'), 'all examples change together');
+    const { page } = t, now = () => page.$$eval('.both', (l) => l.map((b) => [...b.querySelectorAll('.snip')].filter((x) => x.offsetHeight > 0).map((x) => x.dataset.l).join())); // what the eye sees, not what the page says about itself
+    await t.go('/m/oop/class-and-object'); await page.waitForSelector('.both .langs'); const first = await now(); assert.ok(first.length > 2 && first.every((l) => l === 'cpp'), first.join()); await page.click('.both .langs [data-l="cs"]'); assert.ok((await now()).every((l) => l === 'cs'), 'all examples change together'); await page.click('.both .langs [data-l="py"]'); assert.ok((await now()).every((l) => l === 'py'), 'OOP is there in Python too'); await page.click('.both .langs [data-l="cs"]');
     await t.go('/m/dsa/think-in-steps'); await page.waitForSelector('.both .langs'); assert.ok((await now()).every((l) => l === 'cs'), 'the next lesson remembers it');
     await t.go('/q/oop/class-and-object/your-first-class'); await page.waitForSelector('.work'); assert.match(await page.locator('.work').innerText(), /public class Turnstile/, 'and so does a question');
   });

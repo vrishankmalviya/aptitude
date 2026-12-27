@@ -2,6 +2,7 @@
 @font-face { font-family: 'Sofia Sans'; src: url('../vendor/fonts/sofia-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 1 1000; font-display: swap; }
 @font-face { font-family: 'JetBrains Mono'; src: url('../vendor/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
 
+[hidden] { display: none !important; } /* a display of a class would show it again */
 :root {
   color-scheme: light dark;
   --desk: light-dark(#e8ebee, #121418); --sheet: light-dark(#fff, #1b1e24); --raised: light-dark(#f4f6f7, #23272f); --ink: light-dark(#14171c, #eceef2); --soft: light-dark(#535a66, #a5acb8); --line: light-dark(#cfd5db, #383f4a);

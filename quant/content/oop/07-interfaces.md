@@ -1,7 +1,7 @@
 ---
 title: Interfaces and abstract classes
 about: Ask for a promise instead of a certain class, and make your code easy to test and to extend
-minutes: 25
+minutes: 30
 ---
 A strategy needs a price. Does it matter whether the price comes from the exchange, from a file, or from a test? No. All it needs is somebody who **promises**: "ask me for a price, and I will give you one." Such a promise is called an **interface**. This is the fourth big word of OOP, abstraction: depend on what something can do, not on what it is.
 
@@ -55,12 +55,32 @@ class FixedPrices : IPriceSource
 ```out
 1900
 ```
+```py run same
+from abc import ABC, abstractmethod
+
+class PriceSource(ABC):
+    @abstractmethod
+    def price(self, symbol): ...
+
+class FixedPrices(PriceSource):
+    def price(self, symbol):
+        return 190 if symbol == "AAPL" else 100
+
+def value(source, symbol, quantity):
+    return source.price(symbol) * quantity
+
+print(value(FixedPrices(), "AAPL", 10))
+```
+```out
+1900
+```
 
 - C# has the word `interface`. It lists the methods, without code. By custom the name starts with an `I`.
 - C++ has no such word. There you use a class with only **pure virtual** functions, `= 0`, and a virtual destructor.
+- Python has the module `abc`. The class builds on `ABC`, and `@abstractmethod` marks each gap. The three dots `...` stand where the code would be.
 - `value` works with **every** class that keeps the promise, also with one that does not exist yet.
 
-You cannot make an object of an interface. If a class forgets one of the promised methods, the compiler refuses it.
+You cannot make an object of an interface. If a class forgets one of the promised methods, the compiler refuses it. Python refuses it too, but only at the moment when somebody tries to make an object.
 
 ## Abstract class or interface
 
@@ -115,6 +135,29 @@ class Flat : Fee
 ```
 ```out
 5.000 1 5
+```
+```py run same
+from abc import ABC, abstractmethod
+
+class Fee(ABC):
+    def charge(self, value):
+        return max(self._raw(value), 1)
+
+    @abstractmethod
+    def _raw(self, value): ...
+
+class Percent(Fee):
+    def _raw(self, value):
+        return value * 0.001
+
+class Flat(Fee):
+    def _raw(self, value):
+        return 5
+
+print(Percent().charge(5000), Percent().charge(10), Flat().charge(10))
+```
+```out
+5.0 1 5
 ```
 
 The minimum of 1 stands in one place, and no derived class can forget it. This way of working is called the **template method**.
@@ -186,6 +229,26 @@ class FakeExchange : IExchange
 ```out
 1 order for 50
 ```
+```py run same
+def rebalance(exchange, have, want):
+    if have < want:
+        exchange.buy("AAPL", want - have)
+
+class FakeExchange:
+    def __init__(self):
+        self.bought = []
+
+    def buy(self, symbol, quantity):
+        self.bought.append(quantity)
+
+fake = FakeExchange()
+rebalance(fake, 100, 150)
+rebalance(fake, 150, 150)
+print(f"{len(fake.bought)} order for {fake.bought[0]}")
+```
+```out
+1 order for 50
+```
 
 Handing in what a class needs from outside, instead of letting it make it itself, is called **dependency injection**. The big name hides a simple idea: it is a parameter.
 
@@ -193,9 +256,44 @@ Handing in what a class needs from outside, instead of letting it make it itself
 
 A class may keep several promises at once. In C#, one base class and any number of interfaces are allowed. In C++ a class may have several base classes. As long as at most one of them has data, this is harmless.
 
-It becomes difficult when two bases both come from a common one. Then the common part is there **twice**, which is known as the **diamond problem**. In C++ `virtual` inheritance solves it, `class B : public virtual A`. C# does not allow several base classes, so the problem does not exist there.
+It becomes difficult when two bases both come from a common one. Then the common part is there **twice**, which is known as the **diamond problem**. In C++ `virtual` inheritance solves it, `class B : public virtual A`. C# does not allow several base classes, so the problem does not exist there. In Python the common part is there only once, and the lesson on inheritance showed the order in which `super()` goes through the classes.
 
 Keep promises small. `IReadable` with one method is easier to fulfil, to fake and to understand than `IEverything` with twenty.
+
+## In Python: ABC, Protocol or a function
+
+Python offers three ways to write a promise down. Take the smallest one that is enough:
+
+| Way | How it works | Take it when |
+|---|---|---|
+| A plain function as a parameter | `def run(clock): now = clock()` | the promise is one single call |
+| `Protocol` | Lists the methods. A class fits if it has them, without naming the protocol | you want a type checker to watch over duck typing |
+| `ABC` | A real base class with gaps. Each class has to name it | the base class also has common code, or nobody shall forget a method |
+
+A `Protocol` looks like this. `Feed` has never heard of it, and fits all the same:
+
+```py run
+from typing import Protocol
+
+class PriceSource(Protocol):
+    def price(self, symbol: str) -> float: ...
+
+class Feed:
+    def price(self, symbol: str) -> float:
+        return 190.0
+
+def value(source: PriceSource, quantity: int) -> float:
+    return source.price("AAPL") * quantity
+
+print(value(Feed(), 10))
+```
+```out
+1900.0
+```
+
+A checker such as mypy reads the types and complains when `Feed` lacks a method, or has one with other parameters. When the program runs, Python pays no attention to it.
+
+The first row of the table is the one that people forget. Time, random numbers, "send this text": often a function is all you need, and a fake for the test is then one `lambda`.
 
 # Practice
 
@@ -286,6 +384,34 @@ o.Decide(50m) == 0
 new Opposite(o).Decide(101m) == 1
 ```
 
+```py given
+from abc import ABC, abstractmethod
+
+class Signal(ABC):
+    @abstractmethod
+    def decide(self, price): ...
+```
+
+```py head
+class Above(Signal):
+    def __init__(self, limit): ...
+    def decide(self, price): ...
+
+class Opposite(Signal):
+    def __init__(self, other): ...
+    def decide(self, price): ...
+```
+
+```py tests
+a = Above(100)
+a.decide(101) == 1
+a.decide(100) == 0
+o = Opposite(a)
+o.decide(101) == -1
+o.decide(50) == 0
+Opposite(o).decide(101) == 1
+```
+
 ### Question
 What does `Opposite` have to know about the other signal? Does it matter which class it is?
 
@@ -321,6 +447,22 @@ public class Opposite(ISignal other) : ISignal
 {
     public int Decide(decimal price) => -other.Decide(price);
 }
+```
+```py
+class Above(Signal):
+    def __init__(self, limit):
+        self._limit = limit
+
+    def decide(self, price):
+        return 1 if price > self._limit else 0
+
+
+class Opposite(Signal):
+    def __init__(self, other):
+        self._other = other
+
+    def decide(self, price):
+        return -self._other.decide(price)
 ```
 An object that keeps a promise and uses another one that keeps the same promise: this is the pattern "decorator". You will meet it again soon. The last check wraps one Opposite in another. In C++ that needs the cast, because otherwise the compiler makes a copy instead of wrapping.
 
@@ -401,6 +543,31 @@ e.Run(3) == "failed"
 typeof(Check).IsAbstract
 ```
 
+```py given
+from abc import ABC, abstractmethod
+```
+
+```py head
+class Check(ABC):
+    def run(self, value): ...
+    @abstractmethod
+    def ok(self, value): ...
+
+class MaxCheck(Check): ...
+class EvenCheck(Check): ...
+```
+
+```py tests
+c = MaxCheck(10)
+c.run(10) == "passed"
+c.run(11) == "failed"
+c.run(0) == "skipped"
+e = EvenCheck()
+e.run(4) == "passed"
+e.run(3) == "failed"
+raises(TypeError, lambda: Check())
+```
+
 ### Question
 Which part is the same for all checks? Which single question is different?
 
@@ -457,6 +624,29 @@ public class EvenCheck : Check
 {
     protected override bool Ok(int value) => value % 2 == 0;
 }
+```
+```py
+class Check(ABC):
+    def run(self, value):
+        if value == 0:
+            return "skipped"
+        return "passed" if self.ok(value) else "failed"
+
+    @abstractmethod
+    def ok(self, value): ...
+
+
+class MaxCheck(Check):
+    def __init__(self, limit):
+        self._limit = limit
+
+    def ok(self, value):
+        return value <= self._limit
+
+
+class EvenCheck(Check):
+    def ok(self, value):
+        return value % 2 == 0
 ```
 `run` is not virtual on purpose. Nobody can leave out the rule for 0.
 
@@ -531,6 +721,39 @@ f.LastTo == "Mia"
 f.Count == 2
 ```
 
+```py given
+from abc import ABC, abstractmethod
+
+class Mailer(ABC):
+    @abstractmethod
+    def send(self, to, text): ...
+
+def warn(mailer, loss, limit):
+    if loss > limit:
+        mailer.send("desk", f"loss {loss}")
+```
+
+```py head
+class FakeMailer(Mailer):
+    def send(self, to, text): ...
+    def count(self): ...
+    def last_to(self): ...
+```
+
+```py tests
+f = FakeMailer()
+_ = warn(f, 50, 100)
+f.count() == 0
+f.last_to() == ""
+_ = warn(f, 150, 100)
+f.count() == 1
+f.last_to() == "desk"
+f.send("Mia", "hi")
+f.last_to() == "Mia"
+f.count() == 2
+isinstance(f, Mailer)
+```
+
 ### Question
 What does the test want to know afterwards? What is the least you have to remember for that?
 
@@ -559,6 +782,20 @@ public class FakeMailer : IMailer
     public int Count => to.Count;
     public string LastTo => to.Count == 0 ? "" : to[^1];
 }
+```
+```py
+class FakeMailer(Mailer):
+    def __init__(self):
+        self._to = []
+
+    def send(self, to, text):
+        self._to.append(to)
+
+    def count(self):
+        return len(self._to)
+
+    def last_to(self):
+        return self._to[-1] if self._to else ""
 ```
 The first check is the important one: with a small loss, **nothing** may be sent. Without a fake you could hardly test that something does not happen.
 
@@ -653,3 +890,88 @@ What is the least that the report has to know?
 
 ### Code
 In C# you write `interface IBroker : IHistory`, and every broker is a history as well. The caller decides how much of it a class gets to see.
+
+## When does it complain
+easy | 4 | abstract, python
+kind: choice
+part: In Python: ABC, Protocol or a function
+
+`Feed` builds on `ABC` and has an abstract method `next`. Somebody writes `class Broken(Feed): pass` and forgets the method. When does Python complain?
+
+```choices
++ When somebody calls Broken() to make an object | TypeError: Can't instantiate abstract class Broken without an implementation for abstract method 'next'
+- When it reads the line class Broken(Feed) | The class itself is allowed. It could be an abstract class as well, with gaps for others to fill
+- When somebody calls next() on a Broken object | It never gets that far, because there is no such object
+- Never, because Python does not check anything | It does check, only later than a compiler
+```
+
+### Question
+Could a class with a gap be meant that way? What can surely not be meant?
+
+### Logic
+1. A class may leave gaps for its own children, so the class alone is no mistake.
+2. An object with a gap makes no sense. That is where Python stops you.
+
+### Code
+Without `ABC` as a base, `@abstractmethod` does nothing at all, and `Broken()` works. The error then comes at the first call. Forgetting `(ABC)` is a common mistake.
+
+## A clock you can turn
+medium | 9 | dependency injection, python
+part: In Python: ABC, Protocol or a function
+
+An exchange allows only a few orders per second. Write a class `Limiter`, made with `limit`, `seconds` and `clock`. `allow()` gives `True` and counts the call if fewer than `limit` calls were allowed in the last `seconds`, otherwise it gives `False`. A call that is exactly `seconds` old does not count any more. `clock` is a function that gives the time in seconds. If it is left out, `time.monotonic` is used.
+
+```py given
+import time
+from collections import deque
+```
+```py head
+class Limiter:
+    def __init__(self, limit, seconds, clock=time.monotonic): ...
+    def allow(self): ...
+```
+```py tests
+now = [0]
+r = Limiter(2, 10, lambda: now[0])
+r.allow() == True
+now[0] = 4
+r.allow() == True
+r.allow() == False
+now[0] = 9
+r.allow() == False
+now[0] = 10
+r.allow() == True
+r.allow() == False
+now[0] = 14
+r.allow() == True
+Limiter(1, 60).allow() == True
+```
+
+### Question
+What do you have to remember about each allowed call? Which ones can be thrown away before you count?
+
+### Logic
+1. Keep the times of the allowed calls in a queue, the oldest one in front.
+2. At each call ask the clock, and drop times from the front that are `seconds` old or older.
+3. If there are fewer than `limit` left, add the time and say yes.
+4. A refused call is not written down.
+
+### Code
+```py
+class Limiter:
+    def __init__(self, limit, seconds, clock=time.monotonic):
+        self._limit = limit
+        self._seconds = seconds
+        self._clock = clock
+        self._times = deque()
+
+    def allow(self):
+        now = self._clock()
+        while self._times and now - self._times[0] >= self._seconds:
+            self._times.popleft()
+        if len(self._times) >= self._limit:
+            return False
+        self._times.append(now)
+        return True
+```
+The checks turn the clock by hand, and need no waiting. With `time.sleep` in them, they would take 14 seconds and fail now and then. `time.monotonic` is right here, because the normal clock of a computer can be set back.

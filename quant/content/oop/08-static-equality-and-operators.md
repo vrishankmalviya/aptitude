@@ -1,7 +1,7 @@
 ---
 title: Static members, equality and operators
 about: What belongs to the class itself, when two objects are the same, and how to give them signs like +
-minutes: 25
+minutes: 30
 ---
 Three smaller topics that every OOP interview touches, and that cause real mistakes in daily work: things that exist once per class, the question "are these two equal?", and operators for your own types.
 
@@ -43,8 +43,27 @@ class Order
 ```out
 123 made 3
 ```
+```py run same
+class Order:
+    _next_id = 1
+
+    def __init__(self):
+        self.id = Order._next_id
+        Order._next_id += 1
+
+    @classmethod
+    def made(cls):
+        return cls._next_id - 1
+
+a, b, c = Order(), Order(), Order()
+print(f"{a.id}{b.id}{c.id} made {Order.made()}")
+```
+```out
+123 made 3
+```
 
 - A static method belongs to the class. It is called with the class name, `Order::made()` or `Order.Made`, and has no `this`. So it cannot use normal fields: of which object?
+- In Python, a name that you set right under `class` is shared by all objects. `@classmethod` gives a method the class as `cls` instead of an object. `@staticmethod` gives it nothing at all.
 - Good uses: constants, small helpers such as `Math.Max`, methods that make objects, such as `Price::from_text("10.50")`.
 - Bad use: changing state that everybody shares. It is a global variable in disguise. Two tests disturb each other, and two threads even more. The counter above is already such a case.
 
@@ -88,9 +107,29 @@ record Price(int Cents);
 False
 True False
 ```
+```py run same
+from dataclasses import dataclass
+
+class Plain:
+    def __init__(self, cents):
+        self.cents = cents
+
+@dataclass(frozen=True)
+class Price:
+    cents: int
+
+print(Plain(1050) == Plain(1050))
+c, d = Price(1050), Price(1050)
+print(c == d, c is d)
+```
+```out
+False
+True False
+```
 
 - **C++**: without `operator==` two objects of your class cannot be compared at all. `= default` compares all fields. Whether it is the very same object is a question of the address: `&a == &b`.
 - **C#**: for a `class`, `==` asks "is it the same object?". A `record` compares the values.
+- **Python**: for a plain class, `==` asks "is it the same object?" as well. A `@dataclass`, or a class with its own `__eq__`, compares the values. `is` always asks for the same object.
 
 What do you want? Ask: do two of them with the same content mean the same? Two prices of 10.50: yes, compare values. Two orders with the same symbol and quantity: no, they are two orders. Orders are compared by their id.
 
@@ -140,9 +179,32 @@ readonly record struct Money(int Cents)
 ```out
 61.00 True
 ```
+```py run same
+from dataclasses import dataclass
+
+@dataclass(frozen=True, order=True)
+class Money:
+    cents: int
+
+    def __add__(self, other):
+        return Money(self.cents + other.cents)
+
+    def __mul__(self, n):
+        return Money(self.cents * n)
+
+    def __str__(self):
+        return f"{self.cents // 100}.{self.cents % 100:02}"
+
+a, b = Money(1050), Money(2525)
+print(a + b * 2, a < b)
+```
+```out
+61.00 True
+```
 
 - In C++, `<=>` with `= default` gives you `<`, `<=`, `>` and `>=` in one line, and `==` as well.
 - In C#, `<` and `>` must come as a pair.
+- In Python each sign has a method with a fixed name: `+` is `__add__`, `*` is `__mul__`, `<` is `__lt__`, `==` is `__eq__`. A dataclass with `order=True` brings all comparisons.
 - An operator should not change its operands. `a + b` gives something new.
 - **Only define what makes sense.** Money plus money: yes. Money times money: no. If a sign needs an explanation, use a method with a name.
 
@@ -155,6 +217,51 @@ Three words that sound alike and are asked about again and again:
 | **overload** | the same name, other parameters, in the same class | when compiling, by the parameters |
 | **override** | a derived class replaces a virtual function with the same head | while running, by the object |
 | **hide** | a derived class has a function with the same name that is not an override | when compiling, by the type of the variable |
+
+Python has only the second one. If a class has two methods with the same name, the later one simply replaces the first. Where the others use an overload, you write default values: `def price(self, quantity, discount=0)`.
+
+## In Python: special methods
+
+Methods with two underscores on both sides connect your class with the language. You write them, and Python calls them:
+
+| You write | Python calls | Needed for |
+|---|---|---|
+| `print(x)`, `str(x)` | `__str__` | a text for people |
+| a list with x in it, a debugger | `__repr__` | a text for programmers. If you write only one of the two, write this one |
+| `len(x)` | `__len__` | also `if x:`, which is false when the length is 0 |
+| `a in x` | `__contains__` | |
+| `for a in x` | `__iter__` | also `sum(x)`, `sorted(x)`, `list(x)` |
+| `x[3]` | `__getitem__` | |
+| `x()` | `__call__` | an object that is used like a function |
+
+```py run
+class Fills:
+    def __init__(self, *sizes):
+        self._sizes = list(sizes)
+
+    def __len__(self):
+        return len(self._sizes)
+
+    def __iter__(self):
+        return iter(self._sizes)
+
+    def __repr__(self):
+        return f"Fills{tuple(self._sizes)}"
+
+f = Fills(50, 20, 30)
+print(len(f), sum(f), max(f), 20 in f)
+print([f])
+```
+```out
+3 100 50 True
+[Fills(50, 20, 30)]
+```
+
+Two traps you should know:
+
+**A shared number that is not shared.** `self.made += 1` reads the shared value, adds 1 and stores the result as a field of **this one object**. Write `Order.made += 1`, with the name of the class.
+
+**Equal, but not fit to be a key.** As soon as you write `__eq__`, Python takes `__hash__` away from the class, and `{key: 1}` stops with "unhashable type". It is the rule from above: equal objects need equal hash codes, and Python cannot know yours. Write `__hash__` from the same fields, `return hash((self.bank, self.number))`, or take `@dataclass(frozen=True)`, which does both.
 
 # Practice
 
@@ -233,7 +340,7 @@ The compiler message in C# is "An object reference is required for the non-stati
 medium | 8 | static, factory
 part: One for the whole class
 
-Write a class `Price` that stores cents. The static method `from_text(text)` makes one from a text such as `"10.50"`. The text always has a dot and two digits behind it. `cents()` gives the cents. The constructor is private, so `from_text` is the only way in. In C#: `FromText`, which returns `null` for a text without a dot, and the property `Cents`. In C++ a text without a dot throws `std::invalid_argument`.
+Write a class `Price` that stores cents. The static method `from_text(text)` makes one from a text such as `"10.50"`. The text always has a dot and two digits behind it. `cents()` gives the cents. The constructor is private, so `from_text` is the only way in. In C#: `FromText`, which returns `null` for a text without a dot, and the property `Cents`. In C++ a text without a dot throws `std::invalid_argument`. In Python it is a class method and raises `ValueError`. The constructor stays open there and takes the cents, because Python cannot lock it.
 
 ```cpp given
 #include <stdexcept>
@@ -266,6 +373,22 @@ Price.FromText("0.07")!.Cents == 7
 Price.FromText("123.00")!.Cents == 12300
 Price.FromText("12") == null
 typeof(Price).GetConstructors().Length == 0
+```
+
+```py head
+class Price:
+    def __init__(self, cents): ...
+    @classmethod
+    def from_text(cls, text): ...
+    def cents(self): ...
+```
+
+```py tests
+Price.from_text("10.50").cents() == 1050
+Price.from_text("0.07").cents() == 7
+Price.from_text("123.00").cents() == 12300
+raises(ValueError, lambda: Price.from_text("12"))
+Price(5).cents() == 5
 ```
 
 ### Question
@@ -304,6 +427,20 @@ public class Price
         return new Price(int.Parse(text.Replace(".", "")));
     }
 }
+```
+```py
+class Price:
+    def __init__(self, cents):
+        self._cents = cents
+
+    @classmethod
+    def from_text(cls, text):
+        if "." not in text:
+            raise ValueError(f"no dot in {text}")
+        return cls(int(text.replace(".", "")))
+
+    def cents(self):
+        return self._cents
 ```
 A named method has two advantages over a constructor: the name says what goes in, and it can refuse without an exception.
 
@@ -404,7 +541,7 @@ public class AccountKey
 easy | 7 | operators
 part: Operators for your own types
 
-Write a type `Money` with `cents`. It can be added, subtracted and compared: `+`, `-`, `==`, `<`. In C# it is a `readonly record struct` with `Cents`, and you need `<` and `>` together.
+Write a type `Money` with `cents`. It can be added, subtracted and compared: `+`, `-`, `==`, `<`. In C# it is a `readonly record struct` with `Cents`, and you need `<` and `>` together. In Python the four signs are `__add__`, `__sub__`, `__eq__` and `__lt__`, or you let a dataclass write the last two.
 
 ```cpp given
 #include <compare>
@@ -445,6 +582,21 @@ new Money(5) + new Money(5) == new Money(10)
 (new Money(6) > new Money(5)) == true
 ```
 
+```py given
+from dataclasses import dataclass
+```
+
+```py tests
+(Money(100) + Money(50)).cents == 150
+(Money(100) - Money(150)).cents == -50
+Money(5) + Money(5) == Money(10)
+(Money(5) < Money(6)) == True
+(Money(6) < Money(6)) == False
+a = Money(1)
+b = a + a
+a.cents == 1
+```
+
 ### Question
 Does `a + b` change a, or does it make something new?
 
@@ -470,6 +622,17 @@ public readonly record struct Money(int Cents)
     public static bool operator <(Money a, Money b) => a.Cents < b.Cents;
     public static bool operator >(Money a, Money b) => a.Cents > b.Cents;
 }
+```
+```py
+@dataclass(frozen=True, order=True)
+class Money:
+    cents: int
+
+    def __add__(self, other):
+        return Money(self.cents + other.cents)
+
+    def __sub__(self, other):
+        return Money(self.cents - other.cents)
 ```
 `Money + 5` does not compile, and that is good. 5 what?
 
@@ -566,3 +729,126 @@ Is an overload chosen by the object or by the type of the variable?
 
 ### Code
 Only the object in front of the dot of a **virtual** call is looked at while the program runs. Parameters never are. If you need both, you have to call twice, and this trick is called the visitor pattern.
+
+## The counter that stays at one
+easy | 5 | class attribute, python
+kind: bug
+part: In Python: special methods
+
+`Ticket.made` should count all tickets. It stays at 0. Click the line with the mistake, then repair the class.
+
+```py buggy
+class Ticket:
+    made = 0
+
+    def __init__(self, seat):
+        self.seat = seat
+        self.made += 1 #!bug
+```
+```py tests
+a = Ticket("A1")
+b = Ticket("A2")
+Ticket.made == 2
+"made" not in vars(a) # the object needs no field of its own
+```
+
+### Question
+Where does Python store the result of `self.made += 1`: in the class or in the object?
+
+### Logic
+1. The line means `self.made = self.made + 1`.
+2. On the right, Python finds no field in the object and takes the 0 of the class.
+3. On the left, an assignment to `self` always goes into the object.
+4. Name the class instead: `Ticket.made += 1`.
+
+### Code
+```py
+class Ticket:
+    made = 0
+
+    def __init__(self, seat):
+        self.seat = seat
+        Ticket.made += 1
+```
+With a list it looks different: `self.all.append(x)` changes the shared list, because nothing is assigned. That is the same trap from the other side.
+
+## A watchlist that behaves like a list
+medium | 8 | special methods, python
+part: In Python: special methods
+
+Write a class `Watchlist`. It is made with any number of symbols, `Watchlist("AAPL", "MSFT")`, and keeps each symbol once, in the order in which it came. It works with `len`, `in`, `for` and `[number]`. `a + b` gives a new watchlist with the symbols of both. Two watchlists are equal if they have the same symbols in the same order.
+
+```py tests
+w = Watchlist("AAPL", "MSFT", "AAPL")
+len(w) == 2
+"MSFT" in w
+"X" not in w
+list(w) == ["AAPL", "MSFT"]
+w[1] == "MSFT"
+both = w + Watchlist("MSFT", "X")
+list(both) == ["AAPL", "MSFT", "X"]
+len(w) == 2
+w == Watchlist("AAPL", "MSFT")
+w != Watchlist("MSFT", "AAPL")
+bool(Watchlist()) == False
+```
+
+### Question
+Which special method belongs to each of the six wishes? Which structure keeps the order and drops doubles?
+
+### Logic
+1. Keep a private list. `list(dict.fromkeys(symbols))` drops doubles and keeps the order.
+2. `__len__`, `__iter__` and `__getitem__` hand the question on to the list.
+3. `in` works without `__contains__`, because Python then goes through `__iter__`.
+4. `__add__` makes a new object: `Watchlist(*self, *other)`.
+5. `__eq__` compares the two lists. If the other one is no watchlist, give back `NotImplemented`.
+
+### Code
+```py
+class Watchlist:
+    def __init__(self, *symbols):
+        self._symbols = list(dict.fromkeys(symbols))
+
+    def __len__(self):
+        return len(self._symbols)
+
+    def __iter__(self):
+        return iter(self._symbols)
+
+    def __getitem__(self, i):
+        return self._symbols[i]
+
+    def __add__(self, other):
+        return Watchlist(*self, *other)
+
+    def __eq__(self, other):
+        if not isinstance(other, Watchlist):
+            return NotImplemented
+        return self._symbols == other._symbols
+```
+An empty watchlist counts as false by itself, because its length is 0. That is handy, and sometimes a trap: `if w:` does not ask "is there a watchlist", but "is something in it". For the first question write `if w is not None:`.
+
+## The key that is refused
+easy | 4 | hash, python
+kind: choice
+part: In Python: special methods
+
+A class `AccountKey` has a bank and a number, and somebody adds a correct `__eq__`. From then on `positions[key] = 100` stops with "unhashable type: 'AccountKey'". What is the best repair?
+
+```choices
++ Make it a dataclass with frozen=True | It brings a fitting pair of __eq__ and __hash__, and nobody can change a key any more
+- Add __hash__ that returns id(self) | Then two equal keys have different hash codes, and the entry is not found again
+- Remove __eq__ again | The error is gone, but two keys with the same content are different keys now
+- Add __hash__ that returns 1 | Correct, but every key lands in the same drawer, and the dictionary gets as slow as a list
+```
+
+### Question
+What do two equal keys have to have in common? And what must never happen to a key while it lies in the dictionary?
+
+### Logic
+1. Equal keys need equal hash codes.
+2. The hash code should come from the fields that `__eq__` compares.
+3. The fields must not change afterwards.
+
+### Code
+Tuples do all of this too: `positions[("north", 7)]`. For a quick program that is enough. In a larger one, `key.bank` reads better than `key[0]`.

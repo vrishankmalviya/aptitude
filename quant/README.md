@@ -7,16 +7,16 @@ Learn Python, SQL, T-SQL, C++, C#, object-oriented programming, DSA, git and CI/
 | Page | What it does |
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
-| Learn | 156 lessons with 1112 questions, as one route in 18 stages or by subject. C++, C# and OOP start from zero. Every example can be run and changed, and each stage has a button for a mixed set |
+| Learn | 156 lessons with 1142 questions, as one route in 18 stages or by subject. C++, C# and OOP start from zero. Every example can be run and changed, and each stage has a button for a mixed set |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
 | DSA | Data structures and algorithms on trading examples: 24 lessons with 238 questions, from "what is an algorithm" to graphs and streams, answers in Python, C++ or C# |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
-| Mock | Eleven kinds of timed rounds without help, with a review at the end |
+| Mock | Twelve kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
-Thirteen subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (21), C# (18), object-oriented programming in C++ and C# (13), git (16), CI/CD (16: from the first workflow to safe releases, attacks and interview questions), DSA (a tab of its own), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+Thirteen subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (21), C# (18), object-oriented programming in Python, C++ and C# (13), git (16), CI/CD (16: from the first workflow to safe releases, attacks and interview questions), DSA (a tab of its own), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 

@@ -6,7 +6,7 @@ export const TRACKS = [
   { id: 'tsql', name: 'T-SQL', lang: 'tsql', about: 'SQL Server the way trading firms use it' },
   { id: 'cpp', name: 'C++', lang: 'cpp', about: 'From the first line to an order book and lock-free code' },
   { id: 'cs', name: 'C#', lang: 'cs', about: 'C# on .NET, from the first line to an order gateway' },
-  { id: 'oop', name: 'OOP', lang: 'cpp', about: 'Object-oriented programming in C++ and C#, from the first class to design rounds' },
+  { id: 'oop', name: 'OOP', lang: 'cpp', about: 'Object-oriented programming in Python, C++ and C#, from the first class to design rounds' },
   { id: 'git', name: 'Git', lang: 'git', about: 'From the first commit to rescuing a broken branch' },
   { id: 'cicd', name: 'CI/CD', lang: 'ci', about: 'Workflows that test, build and release on their own' },
   { id: 'backend', name: 'Backend', lang: 'py', about: 'From the first request to a service that holds', own: true },

@@ -1,7 +1,7 @@
 ---
 title: Design rounds
 about: Three complete design tasks, worked through the way an interviewer wants to see it
-minutes: 35
+minutes: 40
 ---
 "Design a parking garage." You get 40 minutes, an empty page and a friendly face. The task is vague on purpose. What counts is not a perfect result but your way there: do you ask, do you start small, does the code still hold when a wish is added?
 
@@ -112,6 +112,46 @@ class Garage(Dictionary<string, int> free)
 ticket 1, second car: full
 price 9, again: refused
 ```
+```py run same
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Ticket:
+    id: int
+    kind: str
+    hour: int
+
+class Garage:
+    def __init__(self, places):
+        self._free = dict(places)
+        self._inside = {}
+        self._next = 1
+
+    def enter(self, kind, hour):
+        if self._free.get(kind, 0) == 0:
+            return None
+        self._free[kind] -= 1
+        ticket = Ticket(self._next, kind, hour)
+        self._next += 1
+        self._inside[ticket.id] = ticket
+        return ticket
+
+    def leave(self, id, hour):
+        ticket = self._inside.pop(id, None)
+        if ticket is None:
+            return None
+        self._free[ticket.kind] += 1
+        return max(1, hour - ticket.hour) * 3
+
+g = Garage({"car": 1, "bike": 5})
+t = g.enter("car", 9)
+print(f"ticket {t.id}, second car:", "in" if g.enter("car", 10) else "full")
+print(f"price {g.leave(t.id, 12)}, again:", "paid" if g.leave(t.id, 13) else "refused")
+```
+```out
+ticket 1, second car: full
+price 9, again: refused
+```
 
 Look at what is **not** there: no class `Car`, no class `Motorbike`. They would differ in nothing but the name. Many candidates begin with a family tree of vehicles, and after 20 minutes nothing can be parked. Classes are for different **behaviour**.
 
@@ -124,6 +164,45 @@ After the first version the interviewer adds something: "At night it is half the
 - Several entrances at the same time: a lock around `enter` and `leave`, because both change two things that belong together.
 
 If a wish touches five classes, say so openly and explain how you would cut it now. That is not a failure, it is the best moment of the talk.
+
+## In Python: quick, but not careless
+
+Python is a good language for a design round, because you write less and so have more time to talk. Four habits help you to use that:
+
+- **A dataclass for each noun that is mostly data.** Three lines, and you can print and compare it. `frozen=True` shows that you have thought about who may change it.
+- **Types in the public methods.** `def enter(self, kind: str, hour: int) -> Ticket | None:` answers three questions before they are asked: what goes in, what comes out, and that "no place" is a normal result.
+- **`None` or an exception?** `None` for a normal case that everybody must expect, such as "the garage is full". An exception for something that should not happen, such as an unknown kind of vehicle. Say the reason aloud.
+- **Checks right below the class.** Three lines with `assert`, one normal case and two edge cases. Run them after every change.
+
+```py run
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Seat:
+    row: int
+    letter: str
+
+class Plane:
+    def __init__(self, rows: int):
+        self._free = {Seat(r, x) for r in range(1, rows + 1) for x in "AB"}
+
+    def book(self, seat: Seat) -> bool:
+        if seat not in self._free:
+            return False
+        self._free.remove(seat)
+        return True
+
+p = Plane(2)
+assert p.book(Seat(1, "A"))
+assert not p.book(Seat(1, "A")), "twice"
+assert not p.book(Seat(9, "A")), "no such row"
+print("all checks passed")
+```
+```out
+all checks passed
+```
+
+Two small traps in interviews: a dictionary that you change while a loop goes through it stops with an error, so collect first and delete afterwards. And a set has no fixed order, so sort before you show something.
 
 # Practice
 
@@ -233,6 +312,28 @@ a.Price("MSFT", 999) == []
 a.Cancel(77) == false
 ```
 
+```py head
+class Alerts:
+    def add(self, symbol, above): ...
+    def price(self, symbol, value): ...
+    def cancel(self, number): ...
+```
+
+```py tests
+a = Alerts()
+a.add("AAPL", 100) == 1
+a.add("AAPL", 90) == 2
+a.add("MSFT", 50) == 3
+a.price("AAPL", 90) == []
+a.price("AAPL", 95) == [2]
+a.price("AAPL", 120) == [1]
+a.price("AAPL", 130) == []
+a.cancel(1) == False
+a.cancel(3) == True
+a.price("MSFT", 999) == []
+a.cancel(77) == False
+```
+
 ### Question
 What is an alert made of? How does the system know that an alert has fired already? The simplest way needs no flag.
 
@@ -291,6 +392,27 @@ public class Alerts
 
     public bool Cancel(int number) => open.Remove(number);
 }
+```
+```py
+class Alerts:
+    def __init__(self):
+        self._open = {}
+        self._next = 1
+
+    def add(self, symbol, above):
+        number = self._next
+        self._next += 1
+        self._open[number] = (symbol, above)
+        return number
+
+    def price(self, symbol, value):
+        fired = [n for n, (s, above) in self._open.items() if s == symbol and value > above]
+        for n in fired:
+            del self._open[n]
+        return fired
+
+    def cancel(self, number):
+        return self._open.pop(number, None) is not None
 ```
 Next question of the interviewer: "What if there are a million alerts?" Then each price should only look at the alerts of its symbol, sorted by the value. So a map from the symbol to a sorted map. The outside stays the same.
 
@@ -382,6 +504,27 @@ both.Price(17, 21) == 12
 both.Price(22, 22) == 1
 ```
 
+```py head
+class PerHour:
+    def __init__(self, rate): ...
+    def price(self, start, end): ...
+
+class NightHalf:
+    def __init__(self, day): ...
+    def price(self, start, end): ...
+```
+
+```py tests
+day = PerHour(3)
+day.price(9, 12) == 9
+day.price(9, 9) == 3
+both = NightHalf(day)
+both.price(9, 12) == 9
+both.price(18, 21) == 4
+both.price(17, 21) == 12
+both.price(22, 22) == 1
+```
+
 ### Question
 Which two patterns are in this task? Which class wraps another one with the same promise?
 
@@ -423,6 +566,23 @@ public class NightHalf(ITariff day) : ITariff
         return from >= 18 ? full / 2 : full;
     }
 }
+```
+```py
+class PerHour:
+    def __init__(self, rate):
+        self._rate = rate
+
+    def price(self, start, end):
+        return max(1, end - start) * self._rate
+
+
+class NightHalf:
+    def __init__(self, day):
+        self._day = day
+
+    def price(self, start, end):
+        full = self._day.price(start, end)
+        return full // 2 if start >= 18 else full
 ```
 The garage itself has not changed by one line. That is the answer the interviewer hoped for.
 
@@ -518,6 +678,34 @@ m.Buy("tea") == "money"
 m.Change() == 119
 ```
 
+```py head
+class Machine:
+    def stock(self, name, price, count): ...
+    def insert(self, cents): ...
+    def buy(self, name): ...
+    def change(self): ...
+```
+
+```py tests
+m = Machine()
+m.stock("tea", 120, 2)
+m.stock("cola", 200, 0)
+m.buy("milk") == "unknown"
+m.buy("cola") == "empty"
+m.buy("tea") == "money"
+m.insert(200)
+m.insert(100)
+m.buy("tea") == "ok"
+m.buy("tea") == "ok"
+m.buy("tea") == "empty"
+m.change() == 60
+m.change() == 0
+m.stock("tea", 120, 1)
+m.insert(119)
+m.buy("tea") == "money"
+m.change() == 119
+```
+
 ### Question
 Which two things does the machine have to remember? What is a product made of? In which order do you check?
 
@@ -586,6 +774,34 @@ public class Machine
         return rest;
     }
 }
+```
+```py
+class Machine:
+    def __init__(self):
+        self._products = {}
+        self._money = 0
+
+    def stock(self, name, price, count):
+        self._products[name] = {"price": price, "count": count}
+
+    def insert(self, cents):
+        self._money += cents
+
+    def buy(self, name):
+        p = self._products.get(name)
+        if p is None:
+            return "unknown"
+        if p["count"] == 0:
+            return "empty"
+        if self._money < p["price"]:
+            return "money"
+        p["count"] -= 1
+        self._money -= p["price"]
+        return "ok"
+
+    def change(self):
+        rest, self._money = self._money, 0
+        return rest
 ```
 A possible next wish: "It can only give change in coins of 50 and 20." Where would you put that? Into a class of its own, that the machine asks before it says ok.
 
@@ -685,6 +901,54 @@ d.Send(new Order("A", -100)) == "ok"
 d.Send(new Order("A", -100)) == "position"
 ```
 
+```py given
+from dataclasses import dataclass
+
+@dataclass
+class Order:
+    symbol: str
+    quantity: int
+
+class Check:
+    def reason(self):
+        raise NotImplementedError
+
+    def ok(self, order):
+        raise NotImplementedError
+
+    def taken(self, order):
+        pass
+```
+
+```py head
+class MaxSize(Check):
+    def __init__(self, limit): ...
+
+class Position(Check):
+    def __init__(self, limit): ...
+
+class Desk:
+    def use(self, check): ...
+    def send(self, order): ...
+```
+
+```py tests
+d = Desk()
+d.send(Order("A", 9999)) == "ok"
+d.use(MaxSize(100))
+d.use(Position(150))
+d.send(Order("A", 101)) == "size"
+d.send(Order("A", -101)) == "size"
+d.send(Order("A", 100)) == "ok"
+d.send(Order("A", 60)) == "position"
+d.send(Order("A", 50)) == "ok"
+d.send(Order("B", 100)) == "ok"
+d.send(Order("A", -100)) == "ok"
+d.send(Order("A", -100)) == "ok"
+d.send(Order("A", -100)) == "ok"
+d.send(Order("A", -100)) == "position"
+```
+
 ### Question
 Why are there two functions, `ok` and `taken`? What would go wrong if the position were changed inside `ok`?
 
@@ -765,4 +1029,145 @@ public class RiskDesk
     }
 }
 ```
+```py
+class MaxSize(Check):
+    def __init__(self, limit):
+        self._limit = limit
+
+    def reason(self):
+        return "size"
+
+    def ok(self, order):
+        return abs(order.quantity) <= self._limit
+
+
+class Position(Check):
+    def __init__(self, limit):
+        self._limit = limit
+        self._held = {}
+
+    def reason(self):
+        return "position"
+
+    def ok(self, order):
+        return abs(self._held.get(order.symbol, 0) + order.quantity) <= self._limit
+
+    def taken(self, order):
+        self._held[order.symbol] = self._held.get(order.symbol, 0) + order.quantity
+
+
+class Desk:
+    def __init__(self):
+        self._checks = []
+
+    def use(self, check):
+        self._checks.append(check)
+
+    def send(self, order):
+        for check in self._checks:
+            if not check.ok(order):
+                return check.reason()
+        for check in self._checks:
+            check.taken(order)
+        return "ok"
+```
 You have used almost everything from this course here: an interface, open for new checks, small classes with one job, and state that only its owner can change. Such a chain of checks stands in front of every real exchange connection.
+
+## Shared costs
+hard | 15 | design, dictionaries, python
+part: In Python: quick, but not careless
+
+Friends travel together and settle up at the end. Write a class `Trip`. `pay(who, cents, people)` says that `who` paid for all in `people`, and each of them bears the same share. The amount can always be divided evenly. `balance(name)` gives what somebody gets back, negative if they owe money, and 0 for an unknown name. `settle()` gives the payments that make everything even, as a list of `(from, to, cents)`. It works like this: the one who owes most pays the one who gets most, as much as possible, and so on. With equal amounts, the name that comes first in the alphabet goes first. `settle` changes nothing in the trip.
+
+```py head
+class Trip:
+    def pay(self, who, cents, people): ...
+    def balance(self, name): ...
+    def settle(self): ...
+```
+```py tests
+t = Trip()
+t.settle() == []
+t.pay("Mia", 9000, ["Mia", "Ben", "Asha"])
+t.balance("Mia") == 6000
+t.balance("Ben") == -3000
+t.balance("Noor") == 0
+t.settle() == [("Asha", "Mia", 3000), ("Ben", "Mia", 3000)]
+t.pay("Ben", 6000, ["Asha", "Noor"])
+t.balance("Ben") == 3000
+t.settle() == [("Asha", "Mia", 6000), ("Noor", "Ben", 3000)]
+t.balance("Asha") == -6000
+even = Trip()
+even.pay("Mia", 100, ["Ben"])
+even.pay("Ben", 100, ["Mia"])
+even.settle() == []
+```
+
+### Question
+What is the smallest thing you have to remember about each person? What do all balances add up to at any time?
+
+### Logic
+1. One dictionary from the name to the balance is enough. Who paid what is not needed.
+2. `pay`: the payer gets the whole amount, and every person in the list loses one share.
+3. Always true: the sum of all balances is 0.
+4. `settle` works on a copy. Find the lowest and the highest balance, move the smaller of the two amounts, and repeat until everything is 0.
+5. For equal amounts: `min` over the names in alphabetical order takes the first one.
+
+### Code
+```py
+class Trip:
+    def __init__(self):
+        self._balance = {}
+
+    def pay(self, who, cents, people):
+        share = cents // len(people)
+        self._add(who, cents)
+        for name in people:
+            self._add(name, -share)
+
+    def balance(self, name):
+        return self._balance.get(name, 0)
+
+    def settle(self):
+        left = dict(sorted(self._balance.items()))
+        payments = []
+        while any(left.values()):
+            debtor = min(left, key=left.get)
+            creditor = max(left, key=left.get)
+            cents = min(-left[debtor], left[creditor])
+            left[debtor] += cents
+            left[creditor] -= cents
+            payments.append((debtor, creditor, cents))
+        return payments
+
+    def _add(self, name, cents):
+        self._balance[name] = self._balance.get(name, 0) + cents
+```
+Each payment brings at least one person to 0, so with n people there are at most n - 1 payments. That is the sentence the interviewer wants to hear. The next wish is mostly "amounts that cannot be divided evenly": then somebody has to bear the last cent, and you should say who.
+
+## Two ways to say no
+easy | 4 | design, exceptions, python
+kind: match
+part: In Python: quick, but not careless
+labels: None or False | exception
+
+You write the public methods of a system. How should each of them report this case?
+
+```pairs
+The garage has no free place any more => None or False | It happens every day, and the caller has to deal with it anyway
+A client looks for an order number that does not exist => None or False | A question may have the answer "there is none"
+Somebody calls pay with a negative amount => exception | The caller has a mistake in their code, and it should not go unnoticed
+The settings file is missing when the program starts => exception | Nothing sensible can be done without it
+An order is refused because the limit is reached => None or False | That is what the check is there for
+The program makes an order without a symbol => exception | An object that makes no sense must not come into existence
+```
+
+### Question
+Does this belong to normal daily business? Or does it mean that somebody has made a mistake?
+
+### Logic
+1. Normal cases are results. The caller sees them in the type: `Ticket | None`.
+2. Mistakes and missing foundations are exceptions. Nobody can overlook them.
+
+### Code
+The danger of `None` is that somebody forgets to ask, and the error shows up three functions later. Types help here: with `-> Ticket | None`, mypy complains about every place that does not ask.

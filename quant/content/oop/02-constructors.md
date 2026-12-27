@@ -1,7 +1,7 @@
 ---
 title: Born complete, cleaned up in time
 about: Constructors make sure that no half-finished object exists, and destructors clean up behind it
-minutes: 25
+minutes: 30
 ---
 In the last lesson you built an object and then filled its fields one by one. Between these lines there was an order without a price. Somebody will forget a line one day. A **constructor** closes this gap: an object is finished when it is born, or it is not born at all.
 
@@ -53,8 +53,25 @@ class Order
 ```out
 AAPL 19050.0
 ```
+```py run same
+class Order:
+    def __init__(self, symbol, quantity, price):
+        self.symbol = symbol
+        self.quantity = quantity
+        self.price = price
 
-- A constructor has the **name of the class** and no return type, not even `void`.
+    @property
+    def value(self):
+        return self.quantity * self.price
+
+o = Order("AAPL", 100, 190.5)
+print(o.symbol, o.value)
+```
+```out
+AAPL 19050.0
+```
+
+- A constructor has the **name of the class** and no return type, not even `void`. In Python it is always called `__init__`, with two underscores on each side.
 - It runs by itself when the object is made. The values in the brackets go to it.
 - In C++, `: symbol(s), quantity(q)` is the **initialiser list**. It fills the fields right when they are made. Prefer it to `=` in the body: some fields, such as a `const` or a reference, can only be filled there.
 - As soon as you write a constructor, `Order o;` and `new Order()` without values stop working. That is what you want: nobody can make an order without a price any more.
@@ -120,8 +137,27 @@ class Quantity
 100
 quantity must be above 0
 ```
+```py run same
+class Quantity:
+    def __init__(self, value):
+        if value <= 0:
+            raise ValueError("quantity must be above 0")
+        self.value = value
 
-`throw` stops the constructor, and the object never comes into existence. The program jumps to the nearest `catch`. If there is none, it ends with an error message. That is much better than a wrong order that causes damage an hour later and far away.
+ok = Quantity(100)
+print(ok.value)
+try:
+    bad = Quantity(-5)
+    print("never printed")
+except ValueError as e:
+    print(e)
+```
+```out
+100
+quantity must be above 0
+```
+
+`throw`, in Python `raise`, stops the constructor, and the object never comes into existence. The program jumps to the nearest `catch` or `except`. If there is none, it ends with an error message. That is much better than a wrong order that causes damage an hour later and far away.
 
 `explicit` in C++ forbids that a plain `5` is turned into a `Quantity` in secret. Write it in front of every constructor with one parameter.
 
@@ -167,14 +203,29 @@ class Candle
 ```out
 100 100 100
 ```
+```py run same
+class Candle:
+    def __init__(self, open, high, low, close):
+        self.open, self.high, self.low, self.close = open, high, low, close
 
-If a check changes later, it changes in one place only.
+    @classmethod
+    def starting_at(cls, first):
+        return cls(first, first, first, first)
+
+c = Candle.starting_at(100)
+print(c.open, c.high, c.close)
+```
+```out
+100 100 100
+```
+
+If a check changes later, it changes in one place only. Python allows just one `__init__` per class. For the other ways you write a **class method** with a name that says what it does. It gets the class itself as `cls`, and builds the object with it.
 
 ## Cleaning up at the end
 
-Some objects hold something that must be given back: an open file, a lock, a connection. Here the two languages go different ways.
+Some objects hold something that must be given back: an open file, a lock, a connection. Here the languages go different ways.
 
-In **C++** an object of a block is destroyed exactly at the closing `}`. Its **destructor**, `~Name()`, runs then. In **C#** the garbage collector removes objects at some later time. So for things that must be given back at once, you write a method `Dispose`, and `using` calls it at the end of the block:
+In **C++** an object of a block is destroyed exactly at the closing `}`. Its **destructor**, `~Name()`, runs then. In **C#** the garbage collector removes objects at some later time. So for things that must be given back at once, you write a method `Dispose`, and `using` calls it at the end of the block. In **Python** it is the word `with`: it calls `__enter__` at the start of the block and `__exit__` at its end:
 
 ```cpp run
 #include <iostream>
@@ -239,6 +290,34 @@ end
 close C
 close A
 ```
+```py run same
+class Session:
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        print(f"open {self.name}")
+        return self
+
+    def __exit__(self, kind, error, trace):
+        print(f"close {self.name}")
+
+with Session("A") as a:
+    with Session("B") as b:
+        print("working")
+    with Session("C") as c:
+        print("end")
+```
+```out
+open A
+open B
+working
+close B
+open C
+end
+close C
+close A
+```
 
 Two things to remember:
 
@@ -246,6 +325,56 @@ Two things to remember:
 - It also happens when an exception flies through the block. So nothing stays open, no matter how the block ends.
 
 In C++ this idea has a famous name: **RAII**. You get hold of a thing in the constructor and give it back in the destructor. You will read about it in the lesson on memory.
+
+## In Python: defaults and dataclasses
+
+Python has no second constructor, but it has **default values**: `def __init__(self, symbol, quantity=100)`. That covers most cases. One of them is a famous trap, though:
+
+```py run
+class Basket:
+    def __init__(self, items=[]):
+        self.items = items
+
+a = Basket()
+a.items.append("AAPL")
+b = Basket()
+print(b.items)
+```
+```out
+['AAPL']
+```
+
+The basket b is new, and there is something in it. The reason: Python makes the default value **once**, when it reads the class. All baskets share this one list. Numbers and texts are harmless, because nobody can change them. For lists, dictionaries and sets you write `None` and make a new one inside:
+
+```py
+def __init__(self, items=None):
+    self.items = [] if items is None else items
+```
+
+For classes that mostly hold data, Python writes the constructor for you. `@dataclass` turns a list of fields into `__init__`, a readable output and a comparison:
+
+```py run
+from dataclasses import dataclass, field
+
+@dataclass
+class Order:
+    symbol: str
+    quantity: int
+    tags: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.quantity <= 0:
+            raise ValueError("quantity must be above 0")
+
+print(Order("AAPL", 100))
+print(Order("AAPL", 100) == Order("AAPL", 100))
+```
+```out
+Order(symbol='AAPL', quantity=100, tags=[])
+True
+```
+
+The checks go into `__post_init__`, which runs right after the fields are filled. `default_factory=list` makes a new list for each object. If you write `tags: list = []` here, Python refuses it, so the trap from above cannot happen.
 
 # Practice
 
@@ -320,7 +449,7 @@ In C# it is the same with `new Order()`. If you still want it, write the empty c
 easy | 7 | constructor, checks
 part: Refuse what makes no sense
 
-Write a class `Quote` with a bid and an ask, given to the constructor. If the bid is not above 0, or the ask is below the bid, it throws an exception: `std::invalid_argument` in C++, `ArgumentException` in C#. `bid()`, `ask()` and `spread()` give the values. In C# they are the properties `Bid`, `Ask` and `Spread`.
+Write a class `Quote` with a bid and an ask, given to the constructor. If the bid is not above 0, or the ask is below the bid, it throws an exception: `std::invalid_argument` in C++, `ArgumentException` in C#, `ValueError` in Python. `bid()`, `ask()` and `spread()` give the values. In C# they are the properties `Bid`, `Ask` and `Spread`.
 
 ```cpp given
 #include <stdexcept>
@@ -363,6 +492,24 @@ Throws<ArgumentException>(() => new Quote(100m, 99m))
 new Quote(5m, 5m).Spread == 0m
 ```
 
+```py head
+class Quote:
+    def __init__(self, bid, ask): ...
+    def bid(self): ...
+    def ask(self): ...
+    def spread(self): ...
+```
+
+```py tests
+q = Quote(99.5, 100)
+q.bid() == 99.5
+q.ask() == 100
+q.spread() == 0.5
+raises(ValueError, lambda: Quote(0, 1))
+raises(ValueError, lambda: Quote(100, 99))
+Quote(5, 5).spread() == 0
+```
+
 ### Question
 Which two conditions make a quote impossible? Are equal prices allowed?
 
@@ -403,7 +550,26 @@ public class Quote
     }
 }
 ```
-`{ get; }` in C# is a property that can only be filled in the constructor. After that, a quote never changes. Such objects are the easiest ones to work with.
+```py
+class Quote:
+    def __init__(self, bid, ask):
+        if bid <= 0:
+            raise ValueError("bid must be above 0")
+        if ask < bid:
+            raise ValueError("ask is below bid")
+        self._bid = bid
+        self._ask = ask
+
+    def bid(self):
+        return self._bid
+
+    def ask(self):
+        return self._ask
+
+    def spread(self):
+        return self._ask - self._bid
+```
+In Python the values are kept in `_bid` and `_ask`. The underscore says "please do not touch from outside", and the next lesson is about that. `{ get; }` in C# is a property that can only be filled in the constructor. After that, a quote never changes. Such objects are the easiest ones to work with.
 
 ## Where the check belongs
 easy | 4 | constructor, checks
@@ -527,7 +693,7 @@ Here it does no harm. But in `: high(b), low(high - 5)` the field `low` would re
 medium | 8 | constructor, chaining
 part: Several ways to be born
 
-Write a class `Price` that stores cents in a whole number. It can be made from cents, `Price(1050)`, or from dollars and cents, `Price(10, 50)`. In both cases negative values, and cents above 99 in the second case, throw an exception (`std::invalid_argument`, `ArgumentException`). `cents()` gives the total in cents, `text()` gives `"10.50"`. In C# these are the properties `Cents` and `Text`.
+Write a class `Price` that stores cents in a whole number. It can be made from cents, `Price(1050)`, or from dollars and cents, `Price(10, 50)`. In both cases negative values, and cents above 99 in the second case, throw an exception (`std::invalid_argument`, `ArgumentException`, `ValueError`). `cents()` gives the total in cents, `text()` gives `"10.50"`. In C# these are the properties `Cents` and `Text`. In Python the second way is the class method `Price.of(10, 50)`.
 
 ```cpp given
 #include <stdexcept>
@@ -568,6 +734,25 @@ new Price(3, 5).Text == "3.05"
 Throws<ArgumentException>(() => new Price(-1))
 Throws<ArgumentException>(() => new Price(1, 100))
 Throws<ArgumentException>(() => new Price(1, -1))
+```
+
+```py head
+class Price:
+    def __init__(self, cents): ...
+    @classmethod
+    def of(cls, dollars, cents): ...
+    def cents(self): ...
+    def text(self): ...
+```
+
+```py tests
+Price(1050).text() == "10.50"
+Price.of(10, 50).cents() == 1050
+Price(7).text() == "0.07"
+Price.of(3, 5).text() == "3.05"
+raises(ValueError, lambda: Price(-1))
+raises(ValueError, lambda: Price.of(1, 100))
+raises(ValueError, lambda: Price.of(1, -1))
 ```
 
 ### Question
@@ -618,6 +803,25 @@ public class Price
     }
 }
 ```
+```py
+class Price:
+    def __init__(self, cents):
+        if cents < 0:
+            raise ValueError("negative price")
+        self._cents = cents
+
+    @classmethod
+    def of(cls, dollars, cents):
+        if not 0 <= cents <= 99:
+            raise ValueError("cents must be 0 to 99")
+        return cls(dollars * 100 + cents)
+
+    def cents(self):
+        return self._cents
+
+    def text(self):
+        return f"{self._cents // 100}.{self._cents % 100:02}"
+```
 `Price(1, -1)` would give 99 cents without the second check. That is a value that looks fine and is wrong, the worst kind.
 
 ## Which one runs
@@ -662,7 +866,7 @@ In C#, `: this(quantity, 10)` does the same, in the same order.
 medium | 8 | destructor, RAII
 part: Cleaning up at the end
 
-A `Room` counts how many people are in it. Write a class `Seat`: its constructor takes a room and raises `taken` by 1, and the seat is given back at the end of the block. In C++ this is the destructor, in C# the method `Dispose`.
+A `Room` counts how many people are in it. Write a class `Seat`: its constructor takes a room and raises `taken` by 1, and the seat is given back at the end of the block. In C++ this is the destructor, in C# the method `Dispose`, in Python `__exit__`.
 
 ```cpp given
 struct Room {
@@ -710,12 +914,40 @@ try { using var a = new Seat(r); throw new Exception(); } catch { }
 r.Taken == 0
 ```
 
+```py given
+class Room:
+    def __init__(self):
+        self.taken = 0
+```
+
+```py head
+class Seat:
+    def __init__(self, room): ...
+    def __enter__(self): ...
+    def __exit__(self, kind, error, trace): ...
+```
+
+```py tests
+r = Room()
+with Seat(r) as a: pass
+r.taken == 0
+inside = 0
+with Seat(r) as a, Seat(r) as b: inside = r.taken
+inside == 2
+def fail():
+    with Seat(r) as a:
+        raise KeyError("x")
+
+raises(KeyError, fail)
+r.taken == 0
+```
+
 ### Question
 The seat must know its room at the end as well. How does it remember the room without copying it?
 
 ### Logic
 1. Keep the room in a field. In C++ this must be a reference, `Room& room`, otherwise you count in a copy.
-2. The constructor raises the count, the destructor or `Dispose` lowers it.
+2. The constructor raises the count, the destructor or `Dispose` lowers it. In Python, `__enter__` raises it and `__exit__` lowers it.
 3. A reference field can only be filled in the initialiser list.
 
 ### Code
@@ -745,6 +977,18 @@ public class Seat : IDisposable
     public void Dispose() => room.Taken--;
 }
 ```
+```py
+class Seat:
+    def __init__(self, room):
+        self.room = room
+
+    def __enter__(self):
+        self.room.taken += 1
+        return self
+
+    def __exit__(self, kind, error, trace):
+        self.room.taken -= 1
+```
 The third check throws an exception, and the seat is still given back. Locks work exactly like this. `= delete` forbids copies in C++, because two copies of one seat would give it back twice.
 
 ## Who cleans up
@@ -773,3 +1017,96 @@ Which language knows the exact moment at which an object ends?
 
 ### Code
 "What is the difference between a destructor and Dispose?" is a common interview question. Answer with the moment: the destructor of C++ runs at a known point, a finalizer in C# does not, and that is why Dispose exists.
+
+## The basket that remembers
+medium | 6 | defaults, python
+kind: bug
+part: In Python: defaults and dataclasses
+
+Every new watchlist should be empty. After the first one was used, the second one already contains symbols. Click the line with the mistake, then repair the class.
+
+```py buggy
+class Watchlist:
+    def __init__(self, owner, symbols=[]): #!bug
+        self.owner = owner
+        self.symbols = symbols
+
+    def add(self, symbol):
+        self.symbols.append(symbol)
+```
+```py tests
+a = Watchlist("Mia")
+a.add("AAPL")
+b = Watchlist("Ben")
+b.symbols == []
+a.symbols == ["AAPL"]
+Watchlist("Asha", ["MSFT"]).symbols == ["MSFT"]
+```
+
+### Question
+How often is the empty list made: once per object, or once in all?
+
+### Logic
+1. The line with `def` runs once. The list in it is made then.
+2. All objects without their own list get this same one.
+3. Use `None` as the default, and make a new list in the body.
+
+### Code
+```py
+class Watchlist:
+    def __init__(self, owner, symbols=None):
+        self.owner = owner
+        self.symbols = [] if symbols is None else symbols
+
+    def add(self, symbol):
+        self.symbols.append(symbol)
+```
+This is asked in nearly every Python interview. A good answer names the reason (made once, when the function is defined), not only the repair.
+
+## A limit order in ten lines
+medium | 8 | dataclass, python
+part: In Python: defaults and dataclasses
+
+Write a dataclass `LimitOrder` with the fields `symbol`, `quantity`, `price` and `tags`, which is an empty list if nothing is given. A quantity or a price that is not above 0 raises `ValueError`. The property `value` is quantity times price.
+
+```py given
+from dataclasses import dataclass, field
+```
+```py tests
+o = LimitOrder("AAPL", 10, 2.5)
+o.value == 25
+o.tags.append("urgent")
+LimitOrder("AAPL", 10, 2.5).tags == []
+LimitOrder("X", 1, 1) == LimitOrder("X", 1, 1)
+raises(ValueError, lambda: LimitOrder("X", 0, 1))
+raises(ValueError, lambda: LimitOrder("X", 1, -1))
+"AAPL" in repr(o)
+```
+
+### Question
+Which parts does `@dataclass` write for you, and which three things do you still have to do?
+
+### Logic
+1. The fields with their types, in this order.
+2. `tags` needs `field(default_factory=list)`.
+3. The two checks go into `__post_init__`.
+4. `value` is a method with `@property` above it.
+
+### Code
+```py
+@dataclass
+class LimitOrder:
+    symbol: str
+    quantity: int
+    price: float
+    tags: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.quantity <= 0 or self.price <= 0:
+            raise ValueError("quantity and price must be above 0")
+
+    @property
+    def value(self):
+        return self.quantity * self.price
+```
+With `@dataclass(frozen=True)` nobody can change a field afterwards. For orders and prices that is usually the better choice.
