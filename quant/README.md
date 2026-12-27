@@ -1,22 +1,22 @@
 # Quant desk
 
-Learn Python, SQL, T-SQL, C++ and C# on trading examples, and train until you can pass a coding round for quant developers. A second course teaches backends from zero to advanced, and a third turns a website for one person into one for many users. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
+Learn Python, SQL, T-SQL, C++, C#, object-oriented programming and DSA on trading examples, and train until you can pass a coding round for quant developers. A second course teaches backends from zero to advanced, and a third turns a website for one person into one for many users. Everything runs in the browser: you write code, press **Check**, and it is run and tested on your own device.
 
 ## What is in it
 
 | Page | What it does |
 |---|---|
 | Today | One question per language, new every day. Below it the next lesson, and the questions you needed help with. They come back after 2, 5 and 12 days, until you solve them alone |
-| Learn | 117 lessons with 780 questions, as one route in twelve stages or by subject. Every example can be run and changed |
+| Learn | 140 lessons with 992 questions, as one route in 16 stages or by subject. C++, C# and OOP start from zero. Every example can be run and changed, and each stage has a button for a mixed set |
 | Backend | From zero to advanced: 27 lessons with 253 questions of its own on HTTP, REST, FastAPI, databases, security, background work, speed and running a service. It shares nine lessons with Multi-user |
 | Multi-user | From one user to many: 22 lessons with 218 questions on backends, signing in, roles, whose row is it, tables, FastAPI, live updates, the admin panel, attacks and going live |
-| DSA | Data structures and algorithms on trading examples: 20 lessons with 201 questions, answers in Python, C++ or C# |
+| DSA | Data structures and algorithms on trading examples: 24 lessons with 238 questions, from "what is an algorithm" to graphs and streams, answers in Python, C++ or C# |
 | Practice | All questions, filtered by language, level and topic, or a mixed set in random order |
 | Logic | 12 modules for "I understand the code, but I cannot start it": from words to steps, windows, stacks, search, recursion, dynamic programming, graphs |
-| Mock | Nine kinds of timed rounds without help, with a review at the end |
+| Mock | Ten kinds of timed rounds without help, with a review at the end |
 | Progress | What you solve alone, by language and level, the topics where you needed help, your other devices and the backups |
 
-Eleven subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (14), C# (15), git (16), DSA (a tab of its own), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
+Twelve subjects: Python (16 modules), SQL (14), T-SQL (11), C++ (21), C# (18), object-oriented programming in C++ and C# (13), git (16), DSA (a tab of its own), logic (12), systems (7: races, locks, memory, profiling, recovery, clocks, reviewing AI code), backtest checks (6: point in time, costs, leaks, survivorship, overfitting, an audit) and reliability around AI (6: data contracts, monitoring, drift, kill switches, wrapping a model, releases).
 
 The solution to a question is hidden. Help opens in steps: **Explain the question**, then **Explain the logic**, and only after that **Show the code**. If you used the logic or the code, the question counts as "with help" and comes back.
 
@@ -111,6 +111,8 @@ Lessons are text files in `content/`. After the lesson comes the line `# Practic
     def bought(trades):
         return sum(qty for side, qty in trades if side == "B")
     ```
+
+An example that exists in several languages is written as run blocks directly below each other, where the second and third say `run same`, for example ` ```cs run same `. The page shows one of them with buttons for the languages and remembers the choice.
 
 The editor is empty at the start, so the question has to say every name that the tests use. Blocks before the tests show what belongs to it: `py given` is code that runs before the answer (data, imports, helpers), `py after` runs after it, `py head` shows a signature, and `py now` shows the present code of a question that asks for a better version. It is only read, and not run.
 

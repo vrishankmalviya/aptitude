@@ -176,7 +176,7 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
 
   app('keeps both languages of a question in a mock round', {}, async (t) => {
     const { page } = t; await t.go('/mock'); await page.click('[data-r="oa"]'); await page.waitForSelector('.exam .cm-content'); const at = await page.evaluate(() => { const m = JSON.parse(localStorage['quantdesk.v1']).round; return m.qs; }), i = at.findIndex((id) => full(id).langs.length > 1), text = () => page.locator('.cm-content').innerText(), tab = async (l) => { await page.click(`.langs [data-l="${l}"]`); await page.waitForSelector(`.bench.${l} .cm-content`); };
-    await page.click(`[data-i="${i}"]`); await page.waitForSelector('.langs button'); await t.write('# mine'); await tab('cpp'); await t.write('// also mine'); await tab('py'); assert.match(await text(), /# mine/); await tab('cpp'); assert.match(await text(), /also mine/); await page.click(`[data-i="${(i + 1) % 3}"]`); await page.waitForFunction(() => !/also mine/.test(document.querySelector('.cm-content')?.innerText || '')); await page.click(`[data-i="${i}"]`); await page.waitForSelector('.bench.cpp .cm-content'); assert.match(await text(), /also mine/); await tab('py'); assert.match(await text(), /# mine/);
+    await page.click(`[data-i="${i}"]`); await page.waitForSelector('.langs button'); await tab('py'); await t.write('# mine'); await tab('cpp'); await t.write('// also mine'); await tab('py'); assert.match(await text(), /# mine/); await tab('cpp'); assert.match(await text(), /also mine/); await page.click(`[data-i="${(i + 1) % 3}"]`); await page.waitForFunction(() => !/also mine/.test(document.querySelector('.cm-content')?.innerText || '')); await page.click(`[data-i="${i}"]`); await page.waitForSelector('.bench.cpp .cm-content'); assert.match(await text(), /also mine/); await tab('py'); assert.match(await text(), /# mine/);
   });
 
   app('gives nothing away in a code review round, and keeps what is half done', {}, async (t) => {
@@ -190,6 +190,18 @@ describe('the app', { skip: !playwright && 'Playwright is not installed', concur
     const { page } = t; await t.go('/practice'); assert.match(await t.say('.more'), new RegExp(`of ${modules.flatMap((m) => m.questions).length}`)); await page.uncheck('[value="cpp"]', { force: true }); await page.uncheck('[value="hard"]', { force: true }); const all = await page.$$eval('.list .qrow', (l) => l.map((a) => a.textContent)); assert.ok(all.length && all.every((x) => !/Hard/.test(x)));
     await page.click('[data-start]'); await page.waitForSelector('.work'); assert.match(await t.say('.crumb'), /Mixed set, 1 of 8/); const set = await page.evaluate(() => JSON.parse(sessionStorage['quantdesk.set'])), qs = set.map((id) => modules.flatMap((m) => m.questions.map((q) => ({ ...q, id: `${m.id}/${q.id}` }))).find((q) => q.id === id)); assert.equal(new Set(set).size, 8); assert.ok(new Set(qs.flatMap((q) => q.langs.filter((l) => l !== 'cpp'))).size >= 4); const L = qs.map((q) => ['easy', 'medium', 'hard'].indexOf(q.level)); assert.deepEqual(L, [...L].sort(), 'easy ones first'); await page.click('.skip'); await page.waitForFunction(() => /2 of 8/.test(document.querySelector('.crumb')?.textContent));
     await t.go('/practice'); await page.fill('[name=find]', 'heap'); assert.ok(await page.locator('.list .qrow').count() > 2); await page.fill('[name=find]', 'zzzz'); assert.equal(await t.say('[data-start]'), 'Nothing matches');
+  });
+
+  app('switches an example between languages, and remembers which', { phone: true }, async (t) => {
+    const { page } = t, now = () => page.$$eval('.both', (l) => l.map((b) => [...b.querySelectorAll('.snip')].filter((x) => !x.hidden).map((x) => x.dataset.l).join()));
+    await t.go('/m/oop/class-and-object'); await page.waitForSelector('.both .langs'); const first = await now(); assert.ok(first.length > 2 && first.every((l) => l === 'cpp'), first.join()); await page.click('.both .langs [data-l="cs"]'); assert.ok((await now()).every((l) => l === 'cs'), 'all examples change together');
+    await t.go('/m/dsa/think-in-steps'); await page.waitForSelector('.both .langs'); assert.ok((await now()).every((l) => l === 'cs'), 'the next lesson remembers it');
+    await t.go('/q/oop/class-and-object/your-first-class'); await page.waitForSelector('.work'); assert.match(await page.locator('.work').innerText(), /public class Turnstile/, 'and so does a question');
+  });
+
+  app('starts a mixed set of ten from one stage of the route', {}, async (t) => {
+    const { page } = t; await t.go('/learn'); const button = page.locator('.stage', { hasText: 'Think in objects' }).locator('[data-set]').first(), mods = (await button.getAttribute('data-set')).split(' '); assert.ok(mods.includes('oop/class-and-object')); await button.click(); await page.waitForSelector('.work'); assert.match(await t.say('.crumb'), /1 of 10/);
+    const set = await page.evaluate(() => JSON.parse(sessionStorage['quantdesk.set'])); assert.equal(new Set(set).size, 10); assert.ok(set.every((q) => mods.includes(q.split('/').slice(0, 2).join('/'))), set.join());
   });
 
   app('saves and loads a backup', {}, async (t) => {
